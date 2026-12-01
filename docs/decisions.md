@@ -277,6 +277,23 @@ Task 0 so far (1 December 2026):
 - Tauri's `beforeBuildCommand` calls plain `pnpm`, so corepack's default must be pnpm 10: `corepack install -g pnpm@10`.
 - The author set git's name and email globally and put cargo on PATH in `~/.bashrc`.
 
+## Spike 1: drawing the picture (2 December 2026)
+
+The interface now has a second page, `app/render.html` (`src/render/main.tsx`). It draws only `Wallpaper`, reading `window.backlith = { input, baseImageUrl }` from an `input.js` written beside it. A classic script, so it loads from a `file://` URL. It sets `body[data-ready]` once drawn with its fonts loaded. Vite now builds with `base: "./"` so the page's assets load from files.
+
+Headless Edge, measured on this PC with the mockup week at 1920×1080 over 20 runs, launched from PowerShell, waiting until every Edge process of the run had exited:
+- time: median 725 ms, at most 909 ms (target: under 3 s)
+- peak memory of the run's processes: about 180–187 MB private; the working-set total is about 500–520 MB, but that counts shared pages once per process (target: about 250 MB)
+- all 20 pictures byte-identical (117,621 bytes), so "don't set an identical picture again" can compare bytes
+- the command: `msedge.exe --headless --disable-gpu --hide-scrollbars --no-first-run --allow-file-access-from-files --user-data-dir=<Backlith's own folder> --force-device-scale-factor=<scale> --window-size=<screen ÷ scale> --virtual-time-budget=5000 --screenshot=<png> file:///…/render.html`
+- `--force-device-scale-factor=1.5` with a 1280×720 window gives a 1920×1080 PNG, so scaled screens get physical-pixel pictures.
+- Without `--allow-file-access-from-files` the picture is blank, because Chromium won't load module scripts from `file://`. The flag lets the page read local files. It's acceptable here because the page is Backlith's own bundle and calendar text goes through React, which escapes it. Bundling the render page as one classic script would remove the flag; that's for later if wanted.
+- Its own `--user-data-dir` keeps it apart from the user's Edge, open or not.
+
+WebView2 instead: the runtime's `msedgewebview2.exe` won't run on its own. With the same flags it exits at once and writes nothing. So the WebView2 route means a hidden Tauri window plus `CapturePreview`, written in Backlith.
+
+**Ruling (Claude, 2 December 2026): the renderer uses headless Edge.** It meets every target, gives identical pictures and needs no capture code. The hosted WebView2 capture was not built or measured. Cost if wrong: in the EU, Edge can be uninstalled (since 2024), and Backlith can't draw there. If that matters, add the WebView2 capture as the fallback when `msedge.exe` is missing.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.

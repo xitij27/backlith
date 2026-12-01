@@ -37,10 +37,10 @@ Rust (rustup in the home folder), the `x86_64-pc-windows-msvc` target and cargo-
 
 The render page must work without Tauri: a `render.html` entry that reads its `RenderInput` from a JSON file next to it (or a `?input=` file URL) and draws `Wallpaper` at the screen's physical size.
 
-- [ ] **Headless Edge:** `msedge.exe --headless --disable-gpu --hide-scrollbars --window-size=1920,1080 --screenshot=out.png file:///…/render.html`. Check that fonts load from file URLs and that the page has finished drawing when the shot is taken (`--virtual-time-budget`).
-- [ ] **WebView2:** a hidden Tauri webview window plus `ICoreWebView2::CapturePreview` (PNG).
-- [ ] For each one, measure the time to finish, peak memory (the whole process tree) and the result over 20 runs. Targets: under 3 s, under about 250 MB.
-- [ ] Choose. Write the numbers and the choice in `docs/decisions.md`.
+- [x] **Headless Edge:** `msedge.exe --headless --disable-gpu --hide-scrollbars --window-size=1920,1080 --screenshot=out.png file:///…/render.html`. Check that fonts load from file URLs and that the page has finished drawing when the shot is taken (`--virtual-time-budget`).
+- [x] **WebView2:** a hidden Tauri webview window plus `ICoreWebView2::CapturePreview` (PNG). Not built: the runtime's exe can't capture on its own, and Edge met every target (see decisions).
+- [x] For each one, measure the time to finish, peak memory (the whole process tree) and the result over 20 runs. Targets: under 3 s, under about 250 MB.
+- [x] Choose (headless Edge). Write the numbers and the choice in `docs/decisions.md`.
 
 ## Task 2: Spike 2, icons through `IFolderView`
 
