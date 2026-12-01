@@ -8,6 +8,8 @@ use std::path::Path;
 use backlith_core::{DesktopIcon, IconGrid, PointPx, RectPx};
 
 pub mod fake;
+#[cfg(windows)]
+pub mod windows;
 
 pub trait Desktop: Send + Sync {
     /// The main screen, in physical pixels.

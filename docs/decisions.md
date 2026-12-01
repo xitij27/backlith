@@ -294,6 +294,15 @@ WebView2 instead: the runtime's `msedgewebview2.exe` won't run on its own. With 
 
 **Ruling (Claude, 2 December 2026): the renderer uses headless Edge.** It meets every target, gives identical pictures and needs no capture code. The hosted WebView2 capture was not built or measured. Cost if wrong: in the EU, Edge can be uninstalled (since 2024), and Backlith can't draw there. If that matters, add the WebView2 capture as the fallback when `msedge.exe` is missing.
 
+## Spike 2: icons through `IFolderView2` (2 December 2026)
+
+Read-only part, done. `app/src-tauri/src/desktop/windows.rs` finds the desktop's view through `IShellWindows::FindWindowSW(SWC_DESKTOP)` → `SID_STopLevelBrowser` → `QueryActiveShellView` → `IFolderView2`. `cargo xwin build … --example desktop_probe` builds a probe that prints what it reads and changes nothing. On this PC (100% scaling):
+- 14 items: the 12 files from the two desktop folders plus This PC and the Recycle Bin. Their parsing names are full paths (`C:\Users\Public\Desktop\Steam.lnk`, `C:\Users\Kshitij\Desktop\Discord.lnk`), or `::{GUID}` for This PC and the Recycle Bin. So ids from the two folders can't collide.
+- Auto arrange was already off.
+- `GetSpacing` gives 76 × 100. Positions are an icon's top-left inside its cell: x = 14, 90, … and y = 2, 102, 202, …, so the first cell starts at (14, 2) and cells step by the spacing.
+- In windows-rs 0.62, `FindWindowSW` takes the Win32 `VARIANT` (`System::Variant`), built by hand as `VT_I4` 0; `GetSpacing` takes an out-pointer.
+- Not yet known: whether these numbers are physical pixels at other scalings (spike 4), and moving icons and an Explorer restart (need the author's yes).
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.
