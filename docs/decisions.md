@@ -101,7 +101,7 @@ Decisions 2 to 5 below were replaced on 22 November 2026 by the v1 design in `do
 - The calendar should be elaborate, with each day as a column.
 - All three calendar mockups should be offered to users as styles to choose from.
 - Asked about performance: "I would want something which works efficiently in the background without taking too many resources." After hearing that a live web wallpaper keeps about 100–150 MB in use, chose option 1 in picture mode: one Tauri app, a small tray part, the wallpaper redrawn as an image.
-- For testing on Windows, the author has a Windows tablet ("a tablet with windows should be accessible now"). Its Windows version and whether it is x64 or ARM-based are not known yet.
+- (Since 1 December 2026 the author develops on a Windows PC through WSL; see "Moving to a Windows machine with WSL".) For testing on Windows, the author has a Windows tablet ("a tablet with windows should be accessible now"). Its Windows version and whether it is x64 or ARM-based are not known yet.
 - How Claude reaches the tablet (found 22 November 2026):
   - Claude in Chrome: the browser extension, in Edge on the tablet, is how the author's earlier testing "happened on the tablet" with no setup. The portfolio project's notes say the same: the only browser connected to it was an Edge on Windows with a touchscreen. It drives the browser only, so it can test the planner's interface by touch, but it cannot install Backlith, move icons or set the wallpaper. On 22 November it listed no connected browser; Edge has to be open on the tablet with the extension connected.
   - The tablet and the Ubuntu laptop are on the same private network, and the tablet answers there, but it had no remote shell, Remote Desktop or PowerShell remoting open. For the Windows parts, Claude proposed turning on Windows' OpenSSH server with key-only login, limited to that network, and made a key for it on the laptop at `~/.ssh/backlith_tablet`. Not set up yet.
@@ -243,6 +243,37 @@ Every call Claude made on the author's behalf while building plan 1, with what i
 - Final: Ruling: "booked this week" also shows in Next-7-days mode — wording only — cost if wrong: slightly odd wording.
 - Final: Ruling: Credential Manager's size limit for very long links — needs Windows to test, plan 2 — cost if wrong: a very long link may not save on Windows.
 - Final: Ruling: put_icons_back doesn't turn Auto arrange back on — the spec promises positions only — cost if wrong: the user turns it back on by hand.
+
+## Moving to a Windows machine with WSL (1 December 2026)
+
+The author: development now happens on a Windows machine, inside WSL, "so that means we can do testing", which the Ubuntu laptop could not. Plan 2 starts here.
+
+The machine (checked 1 December 2026):
+- Windows 11 Pro, build 26300, x64 (AMD64). AMD Radeon 780M, one screen at 1920×1080, 100% scaling (96 DPI). No battery, so battery saver can't be tested here.
+- Edge and the WebView2 runtime (158.0.4370.45) are installed; winget is there.
+- No Windows-side toolchain: no Rust, Node, Git, Visual Studio Build Tools, CMake or NASM.
+- WSL: Ubuntu 26.04 LTS, 16 cores, 14 GB RAM, systemd on. The repository lives in WSL at `~/projects/backlith`.
+- The desktop holds 12 items; the wallpaper is a user picture, which the undo record must keep.
+
+Found out:
+- Windows programs started from WSL (through WSL's interop, e.g. `powershell.exe`) run in the signed-in user's session (session 1, window station `WinSta0\Default`), the same one as Explorer. They can reach the desktop's windows and the shell's COM objects. So unlike SSH, Backlith's icon and wallpaper code can be run and tested from WSL.
+- The desktop is the usual tree on this build: `Progman` (the shell window) → `SHELLDLL_DefView` → `SysListView32`.
+- When calling `user32` from PowerShell, use the `W` entry points explicitly (`EntryPoint="FindWindowExW"`, `CharSet.Unicode`); without them the lookups silently fail. And output written inside a PowerShell callback is dropped, so collect it in a list.
+
+Setting up WSL for plan 1's checks:
+- Rust comes from rustup in the home folder (`. ~/.cargo/env` before cargo). Claude was not allowed to edit `~/.profile` or `~/.bashrc`, so add that line yourself if you want it in every shell.
+- pnpm: `corepack pnpm@10 …` (CI pins pnpm 10; corepack's default pnpm 12 fails to start here).
+- `backlith-core` and `backlith-sources` tests pass (112), and so do the interface tests (53) and build. The Tauri crate needs the README's `apt` line first, which needs sudo.
+
+Decided:
+- **Windows builds are cross-compiled in WSL with cargo-xwin** (target `x86_64-pc-windows-msvc`), chosen by the author on 1 December 2026 over installing Visual Studio Build Tools on Windows. One checkout; Windows test binaries run straight from WSL through interop. cargo-xwin downloads Microsoft's CRT and Windows SDK, which means accepting Microsoft's licence for them; the author accepted that by choosing this route. The GitHub Windows runner stays the native check. If a crate won't cross-compile (aws-lc-sys is the likely one), fall back to the native toolchain for that step.
+- Extra WSL packages for this: `clang lld llvm nsis`, on top of the README's apt line.
+- Plan 2 is `docs/superpowers/plans/2026-12-01-backlith-windows.md`, written by Claude on 1 December 2026. It starts with the toolchain and the spec's spikes, and it asks the author before anything changes the real desktop (icons, Auto arrange, wallpaper).
+
+Task 0 so far (1 December 2026):
+- cargo-xwin 0.24.2 builds `backlith-core` for Windows without clang (pure Rust, linked with Rust's own lld), and its 101 tests pass on Windows. The one unit test fewer than on Linux is `#[cfg(unix)]` in `settings.rs`.
+- cargo-xwin runs Windows tests under wine by default. In WSL, run them directly instead: `WSLENV=TS_RS_EXPORT_DIR/p CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER=env cargo xwin test --target x86_64-pc-windows-msvc …`. WSL passes environment variables to Windows programs only when `WSLENV` names them (`/p` translates a path); without it ts-rs writes stray `bindings/` folders.
+- `backlith-sources` (aws-lc's C code) and the app wait for the apt line (clang, and webkit for the Linux side).
 
 ## Calendar data
 
