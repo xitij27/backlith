@@ -55,6 +55,30 @@ cd app && pnpm build          # type-check and build the interface
 
 The interface tests use `app/src/render/__tests__/mockup-week.json`, which is made by `cargo run -p backlith-core --example mockup_render_input > app/src/render/__tests__/mockup-week.json`.
 
+## Developing in WSL on Windows
+
+Windows builds are cross-compiled in WSL with [cargo-xwin](https://github.com/rust-cross/cargo-xwin). Programs started from WSL run in the signed-in Windows session, so Windows tests and the app run straight from WSL.
+
+Set-up, once, on top of the Ubuntu set-up above:
+
+```bash
+sudo apt install -y clang lld llvm nsis
+rustup target add x86_64-pc-windows-msvc
+cargo install --locked cargo-xwin
+corepack enable --install-directory ~/.local/bin pnpm && corepack install -g pnpm@10
+```
+
+Checks:
+
+```bash
+# Rust tests, run on Windows. WSLENV passes the types' export folder to Windows;
+# the runner override runs the .exe directly instead of under wine.
+WSLENV=TS_RS_EXPORT_DIR/p CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER=env \
+  cargo xwin test --target x86_64-pc-windows-msvc -p backlith-core -p backlith-sources
+cargo xwin build --target x86_64-pc-windows-msvc -p backlith-app
+cd app && pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
+```
+
 ## Secrets
 
 Calendar links (secret ICS addresses) give full read access to a calendar. Backlith keeps them only in the system's secret store: Windows Credential Manager, or the Secret Service on Linux. They are never in its files, logs or the wallpaper.

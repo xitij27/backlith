@@ -28,10 +28,10 @@ Rust (rustup in the home folder), the `x86_64-pc-windows-msvc` target and cargo-
 
 ## Task 0: Cross-compiling works
 
-- [ ] `WSLENV=TS_RS_EXPORT_DIR/p CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER=env cargo xwin test --target x86_64-pc-windows-msvc -p backlith-core -p backlith-sources`: the test binaries run on Windows through interop (the runner override stops cargo-xwin from using wine), and all pass. `backlith-core` done 1 December 2026. Record the time zone and keyring tests' behaviour on Windows (Credential Manager is the real store here).
-- [ ] `cargo xwin build --target x86_64-pc-windows-msvc -p backlith-app` builds. If aws-lc-sys fails, try its prebuilt NASM objects, then the ring provider (plan 1's note). Record what worked.
-- [ ] `cd app && corepack pnpm@10 tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis` gives an installer. Not installed yet.
-- [ ] README: a "Developing in WSL on Windows" section with these commands.
+- [x] `WSLENV=TS_RS_EXPORT_DIR/p CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER=env cargo xwin test --target x86_64-pc-windows-msvc -p backlith-core -p backlith-sources`: the test binaries run on Windows through interop (the runner override stops cargo-xwin from using wine), and all pass. `backlith-core` done 1 December 2026. Record the time zone and keyring tests' behaviour on Windows (Credential Manager is the real store here).
+- [x] `cargo xwin build --target x86_64-pc-windows-msvc -p backlith-app` builds. If aws-lc-sys fails, try its prebuilt NASM objects, then the ring provider (plan 1's note). Record what worked.
+- [x] `cd app && corepack pnpm@10 tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis` gives an installer. Not installed yet.
+- [x] README: a "Developing in WSL on Windows" section with these commands.
 
 ## Task 1: Spike 1, drawing the picture without a window
 

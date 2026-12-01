@@ -273,7 +273,9 @@ Decided:
 Task 0 so far (1 December 2026):
 - cargo-xwin 0.24.2 builds `backlith-core` for Windows without clang (pure Rust, linked with Rust's own lld), and its 101 tests pass on Windows. The one unit test fewer than on Linux is `#[cfg(unix)]` in `settings.rs`.
 - cargo-xwin runs Windows tests under wine by default. In WSL, run them directly instead: `WSLENV=TS_RS_EXPORT_DIR/p CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER=env cargo xwin test --target x86_64-pc-windows-msvc …`. WSL passes environment variables to Windows programs only when `WSLENV` names them (`/p` translates a path); without it ts-rs writes stray `bindings/` folders.
-- `backlith-sources` (aws-lc's C code) and the app wait for the apt line (clang, and webkit for the Linux side).
+- After the author ran the apt line (2 December 2026): `backlith-sources` cross-compiles with aws-lc as it is (no NASM or ring switch needed) and its tests pass on Windows, Credential Manager included. The Linux workspace passes all 139 tests. The app builds as `backlith.exe`, and `pnpm tauri build --runner cargo-xwin … --bundles nsis` makes an unsigned 4.7 MB `Backlith_0.1.0_x64-setup.exe`, not yet installed. makensis warns that `-OUTPUTCHARSET` is off on Linux; harmless so far, to check when the installer is tried.
+- Tauri's `beforeBuildCommand` calls plain `pnpm`, so corepack's default must be pnpm 10: `corepack install -g pnpm@10`.
+- The author set git's name and email globally and put cargo on PATH in `~/.bashrc`.
 
 ## Calendar data
 
