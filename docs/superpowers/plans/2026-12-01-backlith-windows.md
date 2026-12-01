@@ -45,9 +45,9 @@ The render page must work without Tauri: a `render.html` entry that reads its `R
 ## Task 2: Spike 2, icons through `IFolderView`
 
 - [x] Read-only: find the desktop's folder view (`IShellWindows::FindWindowSW` with `SWC_DESKTOP`, then `IServiceProvider` → `IShellBrowser` → `IShellView` → `IFolderView2`), list items with their parsing names (full paths) and positions, the icon spacing and the Auto arrange flag. Compare with what Explorer shows.
-- [ ] With the author's yes: turn Auto arrange off, move one icon, read it back, put it back, restore the flag.
-- [ ] With the author's yes: restart Explorer and check that positions survive.
-- [ ] Record the findings, including whether positions are in physical pixels.
+- [x] With the author's yes: turn Auto arrange off (already off), move one icon, read it back, put it back, restore the flag.
+- [x] With the author's yes: restart Explorer and check that positions survive.
+- [x] Record the findings. Whether positions are physical pixels at other scalings moves to spike 4.
 
 ## Task 3: Spike 3, setting the wallpaper often
 

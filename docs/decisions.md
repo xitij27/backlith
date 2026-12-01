@@ -301,7 +301,12 @@ Read-only part, done. `app/src-tauri/src/desktop/windows.rs` finds the desktop's
 - Auto arrange was already off.
 - `GetSpacing` gives 76 × 100. Positions are an icon's top-left inside its cell: x = 14, 90, … and y = 2, 102, 202, …, so the first cell starts at (14, 2) and cells step by the spacing.
 - In windows-rs 0.62, `FindWindowSW` takes the Win32 `VARIANT` (`System::Variant`), built by hand as `VT_I4` 0; `GetSpacing` takes an out-pointer.
-- Not yet known: whether these numbers are physical pixels at other scalings (spike 4), and moving icons and an Explorer restart (need the author's yes).
+- Not yet known: whether these numbers are physical pixels at other scalings (spike 4).
+
+Changing part, with the author's yes ("Both", 2 December 2026). Positions were saved first, and the desktop was checked identical afterwards:
+- `move_icons` (`SelectAndPositionItems` with `SVSI_POSITIONITEM`) moved Gemini from (14, 802) to (90, 802), and `GetItemPosition` read back exactly (90, 802). So moving and reading use the same coordinates, and the point is the icon's top-left in its cell, not the cell's corner. Moving it back restored the list exactly.
+- With Gemini moved, Explorer was killed (`Stop-Process -Force`). Windows restarted it at once (new process). Gemini was still at (90, 802), so Explorer had already stored the move. Backlith's own re-apply after an Explorer restart (spec) is still worth keeping, for crashes before Explorer stores a move and for icons Windows rearranges.
+- Auto arrange stayed off throughout; turning it off and on wasn't needed here and is left for Task 4's tests.
 
 ## Calendar data
 

@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Read-only look at the real desktop (plan 2, spike 2): the icons, their
-//! positions, the grid spacing and Auto arrange. Changes nothing.
+//! A look at the real desktop (plan 2, spike 2). With no arguments it only
+//! reads: the icons, their positions, the grid spacing and Auto arrange.
+//! `desktop_probe move <id> <x> <y>` moves one icon; run it only with the
+//! author's yes.
 
 #[cfg(windows)]
 fn main() -> anyhow::Result<()> {
     use backlith_app::desktop::windows as desk;
+    use backlith_core::PointPx;
     unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED).ok()? };
     let view = desk::folder_view()?;
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [cmd, id, x, y] = args.as_slice() {
+        anyhow::ensure!(cmd == "move", "usage: desktop_probe [move <id> <x> <y>]");
+        desk::move_icons(&view, &[(id.clone(), PointPx { x: x.parse()?, y: y.parse()? })])?;
+    }
     println!("auto arrange: {}", desk::auto_arrange(&view)?);
     let s = desk::spacing(&view)?;
     println!("spacing: {} x {}", s.x, s.y);

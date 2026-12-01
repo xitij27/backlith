@@ -10,7 +10,7 @@ use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, IServiceProvi
 use windows::Win32::UI::Shell::Common::{ITEMIDLIST, STRRET};
 use windows::Win32::UI::Shell::{
     IFolderView2, IShellBrowser, IShellFolder, IShellWindows, ShellWindows, StrRetToStrW, FWF_AUTOARRANGE, SHGDNF, SHGDN_FORPARSING,
-    SHGDN_NORMAL, SID_STopLevelBrowser, SVGIO_ALLVIEW, SWC_DESKTOP, SWFO_NEEDDISPATCH,
+    SHGDN_NORMAL, SID_STopLevelBrowser, SVGIO_ALLVIEW, SVSI_POSITIONITEM, SWC_DESKTOP, SWFO_NEEDDISPATCH,
 };
 
 /// The desktop's folder view, found the documented way: the shell window
@@ -60,6 +60,43 @@ pub fn icons(view: &IFolderView2) -> anyhow::Result<Vec<DesktopIcon>> {
             out.push(result?);
         }
         Ok(out)
+    }
+}
+
+/// Moves icons, by id, to view coordinates. Ids that aren't on the desktop
+/// are skipped. Positions only stick with Auto arrange off.
+pub fn move_icons(view: &IFolderView2, moves: &[(String, PointPx)]) -> anyhow::Result<()> {
+    if auto_arrange(view)? {
+        anyhow::bail!("icons can't be moved while Auto arrange is on");
+    }
+    unsafe {
+        let folder: IShellFolder = view.GetFolder()?;
+        let (mut items, mut points) = (Vec::new(), Vec::new());
+        let mut result = Ok(());
+        for i in 0..view.ItemCount(SVGIO_ALLVIEW)? {
+            let item = view.Item(i)?;
+            match display_name(&folder, item, SHGDN_FORPARSING) {
+                Ok(id) => match moves.iter().find(|(m, _)| *m == id) {
+                    Some((_, at)) => {
+                        items.push(item as *const ITEMIDLIST);
+                        points.push(POINT { x: at.x, y: at.y });
+                        continue;
+                    }
+                    None => {}
+                },
+                Err(e) => result = Err(e),
+            }
+            CoTaskMemFree(Some(item as _));
+        }
+        if result.is_ok() && !items.is_empty() {
+            result = view
+                .SelectAndPositionItems(items.len() as u32, items.as_ptr(), Some(points.as_ptr()), SVSI_POSITIONITEM.0 as u32)
+                .map_err(Into::into);
+        }
+        for item in items {
+            CoTaskMemFree(Some(item as _));
+        }
+        result
     }
 }
 
