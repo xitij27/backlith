@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The wallpaper page: draws one RenderInput at the screen's size, for the
-// picture capture. Sets body[data-ready] once drawn with its fonts loaded.
+// picture capture. The app sets window.backlith in an initialization script;
+// body[data-ready] is set once drawn with its fonts loaded.
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import "@fontsource/inter/400.css";

@@ -5,8 +5,6 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   clearScreen: false,
-  // Relative asset paths, so the wallpaper page also loads from a file:// URL.
-  base: "./",
   build: { rollupOptions: { input: { main: "index.html", render: "render.html" } } },
   server: { port: 1420, strictPort: true },
   test: {

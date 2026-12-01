@@ -279,20 +279,37 @@ Task 0 so far (1 December 2026):
 
 ## Spike 1: drawing the picture (2 December 2026)
 
-The interface now has a second page, `app/render.html` (`src/render/main.tsx`). It draws only `Wallpaper`, reading `window.backlith = { input, baseImageUrl }` from an `input.js` written beside it. A classic script, so it loads from a `file://` URL. It sets `body[data-ready]` once drawn with its fonts loaded. Vite now builds with `base: "./"` so the page's assets load from files.
+The interface now has a second page, `app/render.html` (`src/render/main.tsx`). It draws only `Wallpaper` from `window.backlith = { input, baseImageUrl }`, which the app sets with an initialization script, and sets `body[data-ready]` once drawn with its fonts loaded. Vite builds it alongside the planner.
 
-Headless Edge, measured on this PC with the mockup week at 1920×1080 over 20 runs, launched from PowerShell, waiting until every Edge process of the run had exited:
-- time: median 725 ms, at most 909 ms (target: under 3 s)
-- peak memory of the run's processes: about 180–187 MB private; the working-set total is about 500–520 MB, but that counts shared pages once per process (target: about 250 MB)
-- all 20 pictures byte-identical (117,621 bytes), so "don't set an identical picture again" can compare bytes
-- the command: `msedge.exe --headless --disable-gpu --hide-scrollbars --no-first-run --allow-file-access-from-files --user-data-dir=<Backlith's own folder> --force-device-scale-factor=<scale> --window-size=<screen ÷ scale> --virtual-time-budget=5000 --screenshot=<png> file:///…/render.html`
-- `--force-device-scale-factor=1.5` with a 1280×720 window gives a 1920×1080 PNG, so scaled screens get physical-pixel pictures.
-- Without `--allow-file-access-from-files` the picture is blank, because Chromium won't load module scripts from `file://`. The flag lets the page read local files. It's acceptable here because the page is Backlith's own bundle and calendar text goes through React, which escapes it. Bundling the render page as one classic script would remove the flag; that's for later if wanted.
-- Its own `--user-data-dir` keeps it apart from the user's Edge, open or not.
+Both routes were measured on this PC with the mockup week at 1920×1080, 20 runs each, launched from PowerShell, counting every process of the run until all had exited. "Private" is the peak private memory summed over those processes; the working-set totals (about 380–520 MB) count shared pages once per process.
 
-WebView2 instead: the runtime's `msedgewebview2.exe` won't run on its own. With the same flags it exits at once and writes nothing. So the WebView2 route means a hidden Tauri window plus `CapturePreview`, written in Backlith.
+| Route | Time, median (max) | Peak private | Picture |
+|---|---|---|---|
+| Headless Edge (`--disable-gpu`) | 725 ms (909) | about 185 MB | identical every run |
+| WebView2, hidden Tauri window, GPU on | 1,503 ms (1,747) | about 310–326 MB | identical every run |
+| **WebView2, hidden Tauri window, `--disable-gpu`** | **about 530 ms (1,300)** | **about 120–133 MB** | identical every run, and byte-identical to Edge's |
 
-**Ruling (Claude, 2 December 2026): the renderer uses headless Edge.** It meets every target, gives identical pictures and needs no capture code. The hosted WebView2 capture was not built or measured. Cost if wrong: in the EU, Edge can be uninstalled (since 2024), and Backlith can't draw there. If that matters, add the WebView2 capture as the fallback when `msedge.exe` is missing.
+Targets: under 3 s, about 250 MB.
+
+Found out:
+- **WebView2 (the chosen route):** `app/src-tauri/examples/render_capture.rs`. A Tauri window built with `visible(false)` draws and captures fine (`ICoreWebView2::CapturePreview`, PNG, written through `SHCreateStreamOnFileEx`). Placing a visible window off-screen isn't needed. Readiness is polled every 20 ms with `ExecuteScript("document.body?.dataset.ready === '1'")`; polling without a pause made no difference to the time.
+- `--disable-gpu`, passed with `additional_browser_args`, halves the time and cuts memory by about 60%. Setting those args replaces wry's defaults, so they're repeated: `--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-gpu`. WebView2 needs every webview sharing a user data folder to use the same args, so the wallpaper window either gets its own data folder or the planner uses the same args (Task 5).
+- In a process that stays running, as the tray does: once the capture window is destroyed, all WebView2 processes exit within about 0.5 s, and the host keeps about 5 MB private (25 MB working set). So no web engine runs between redraws, as the spec asks.
+- Every picture was byte-identical, so "don't set an identical picture again" can compare bytes.
+- Examples build in dev mode, so they load the page from the dev server (`localhost:1420`) and show "can't reach this page". Build them with `--features tauri/custom-protocol` to use the bundle.
+- Examples die at start with exit code 57 (`STATUS_ENTRYPOINT_NOT_FOUND`), because tauri-build links its resource, with the Common Controls v6 manifest, into binaries only. `build.rs` now links it into examples too. Cargo refuses the same line for tests until the package has a `tests/` folder.
+- `WSLENV=NAME/u` did not pass a variable to Windows programs here; plain `WSLENV=NAME` did (`/p` for paths works).
+- **Headless Edge:** `msedge.exe --headless --disable-gpu --hide-scrollbars --no-first-run --allow-file-access-from-files --user-data-dir=<own folder> --force-device-scale-factor=<scale> --window-size=<screen ÷ scale> --virtual-time-budget=5000 --screenshot=<png> file:///…/render.html`. Without `--allow-file-access-from-files` the picture is blank, because Chromium won't load module scripts from `file://`. A 1280×720 window at scale factor 1.5 gave a 1920×1080 PNG.
+- The WebView2 runtime's own `msedgewebview2.exe` won't run on its own: with Edge's flags it exits at once and writes nothing.
+
+**Ruling: the renderer uses WebView2 in a hidden Tauri window, with `--disable-gpu`.** Claude first chose headless Edge without building the WebView2 route. The author asked "why go with headless? I want you to test here", so both were measured, and WebView2 was better on every count:
+- faster, and less memory
+- no dependency on Edge, which EU users can uninstall
+- no `--allow-file-access-from-files`
+- the page comes from the app's own bundle, so the app's CSP applies
+- the same engine as the planner
+
+Cost if wrong: none found. Not yet measured: capture at other scalings (spike 4) and with the planner open at the same time.
 
 ## Spike 2: icons through `IFolderView2` (2 December 2026)
 

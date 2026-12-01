@@ -307,6 +307,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "ts-rs",
+ "webview2-com",
  "windows",
 ]
 

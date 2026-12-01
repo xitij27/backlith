@@ -35,12 +35,12 @@ Rust (rustup in the home folder), the `x86_64-pc-windows-msvc` target and cargo-
 
 ## Task 1: Spike 1, drawing the picture without a window
 
-The render page must work without Tauri: a `render.html` entry that reads its `RenderInput` from a JSON file next to it (or a `?input=` file URL) and draws `Wallpaper` at the screen's physical size.
+The render page: a `render.html` entry that draws `Wallpaper` at the screen's physical size from an input it's given.
 
 - [x] **Headless Edge:** `msedge.exe --headless --disable-gpu --hide-scrollbars --window-size=1920,1080 --screenshot=out.png file:///…/render.html`. Check that fonts load from file URLs and that the page has finished drawing when the shot is taken (`--virtual-time-budget`).
-- [x] **WebView2:** a hidden Tauri webview window plus `ICoreWebView2::CapturePreview` (PNG). Not built: the runtime's exe can't capture on its own, and Edge met every target (see decisions).
+- [x] **WebView2:** a hidden Tauri webview window plus `ICoreWebView2::CapturePreview` (PNG). Built and measured (`examples/render_capture.rs`).
 - [x] For each one, measure the time to finish, peak memory (the whole process tree) and the result over 20 runs. Targets: under 3 s, under about 250 MB.
-- [x] Choose (headless Edge). Write the numbers and the choice in `docs/decisions.md`.
+- [x] Choose (WebView2 in a hidden window, `--disable-gpu`). Write the numbers and the choice in `docs/decisions.md`.
 
 ## Task 2: Spike 2, icons through `IFolderView`
 
@@ -75,7 +75,7 @@ COM runs on a thread of its own (STA) that owns the folder view; the trait's met
 
 ## Task 5: Redraw and set the wallpaper
 
-- [ ] The renderer from Task 1, called from `timers.rs` when `tick` returns a render input. It writes `wallpaper-a.png` / `wallpaper-b.png` in turn into the data folder. If the picture's bytes match the last one, it isn't set again.
+- [ ] The renderer from Task 1 (a hidden WebView2 window, `--disable-gpu`, `CapturePreview`; see `examples/render_capture.rs`), called from `timers.rs` when `tick` returns a render input. It writes `wallpaper-a.png` / `wallpaper-b.png` in turn into the data folder. If the picture's bytes match the last one, it isn't set again.
 - [ ] Redraw every 15 minutes on battery saver, never while locked (already in `decide_redraw`; wire the real signals).
 - [ ] If the wallpaper is found replaced by something else, pause and say so in the tray.
 - [ ] Redraw after a change of resolution or scaling (`WM_DISPLAYCHANGE`, `WM_DPICHANGED`) and after wake (`WM_POWERBROADCAST` / `PBT_APMRESUMEAUTOMATIC`).
