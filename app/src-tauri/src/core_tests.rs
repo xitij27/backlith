@@ -368,3 +368,15 @@ fn icons_go_back_into_zones_only_after_apply() {
     assert_eq!(e.core.keep_icons_in_zones().unwrap().moves.len(), 1);
     assert_eq!(positions(&e.desktop), placed);
 }
+
+#[tokio::test]
+async fn a_change_wakes_the_timer_at_once() {
+    let e = env();
+    applied(&e);
+    let start = std::time::Instant::now();
+    e.core.wait_for_change(std::time::Duration::from_secs(10)).await;
+    assert!(start.elapsed() < std::time::Duration::from_secs(1), "Apply should wake the timer");
+    let start = std::time::Instant::now();
+    e.core.wait_for_change(std::time::Duration::from_millis(200)).await;
+    assert!(start.elapsed() >= std::time::Duration::from_millis(200), "nothing changed, so it waits");
+}

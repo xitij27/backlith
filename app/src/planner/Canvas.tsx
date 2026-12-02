@@ -25,6 +25,13 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
   const input: RenderInput = { layout, week: state.week, calendars: state.settings.calendars, screen, workArea: wa, scale: grid.scale };
   const origin = { x: screen.x, y: screen.y };
   const minSize = { w: grid.cellW, h: grid.cellH };
+  // What the work area leaves out of the screen: the taskbar, on whichever edge it sits.
+  const taskbar = [
+    { x: screen.x, y: screen.y, w: screen.w, h: wa.y - screen.y },
+    { x: screen.x, y: wa.y + wa.h, w: screen.w, h: screen.y + screen.h - (wa.y + wa.h) },
+    { x: screen.x, y: wa.y, w: wa.x - screen.x, h: wa.h },
+    { x: wa.x + wa.w, y: wa.y, w: screen.x + screen.w - (wa.x + wa.w), h: wa.h },
+  ].filter((r) => r.w > 0 && r.h > 0);
 
   const others = (id: string) => items.filter((o) => o.item.id !== id).map((o) => o.rect);
   const withRect = (id: string, r: RectPx): Layout => ({ ...layout, items: layout.items.map((i) => (i.id === id ? { ...i, rect: toFraction(r, wa) } : i)) });
@@ -57,6 +64,32 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k * grid.scale})`, transformOrigin: "0 0", pointerEvents: "none" }}>
         <Wallpaper input={input} locale={locale} />
       </div>
+      {taskbar.map((r) => (
+        <div
+          key={`${r.x},${r.y}`}
+          data-testid="taskbar"
+          style={{
+            position: "absolute",
+            left: (r.x - origin.x) * k,
+            top: (r.y - origin.y) * k,
+            width: r.w * k,
+            height: r.h * k,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(20, 22, 28, 0.92)",
+            borderTop: r.y > wa.y ? "1px solid rgba(255,255,255,0.18)" : undefined,
+            color: "rgba(255,255,255,0.55)",
+            font: "600 11px Inter, sans-serif",
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            pointerEvents: "none",
+            overflow: "hidden",
+          }}
+        >
+          Taskbar
+        </div>
+      ))}
       {items.map(({ item, rect }) => {
         const shown = live?.id === item.id ? live.rect : rect;
         return (

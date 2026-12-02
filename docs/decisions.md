@@ -399,6 +399,21 @@ Calls Claude made:
 - `keep_icons_in_zones` does nothing before the first Apply, while paused, or once the user has turned Auto arrange back on.
 - "Replaced" is only noticed within one run of Backlith. After a restart, the first redraw sets the picture whatever is there.
 
+## First real run on Windows (2 December 2026)
+
+With the author's yes, Backlith ran on this PC (debug build with the bundled interface).
+- The planner opened on first run, and the wallpaper was copied into `%APPDATA%\Backlith\base`.
+- The author pressed Apply. The undo record was written, the icons moved into the proposed "Shortcuts" zone on the left, and the calendar was drawn over the author's own picture and set as the wallpaper.
+
+What the author said:
+- "it takes time for it to switch": Apply marked a redraw due, but the timer only woke once a minute. **Fixed:** whatever marks a redraw due now also wakes the timer (`tokio::sync::Notify` in `AppCore`), so a change shows at once.
+- "the visualization in the app should use the taskbar also … because currently it does not show where the taskbar goes … and whether it has accounted for that space or not." **Done:** the planner's canvas draws the part of the screen outside the work area as a labelled "Taskbar" band, on whichever edge the taskbar sits.
+
+Found out:
+- **Zone labels get covered when "Align icons to grid" is on.** The icons cover the zone's label. Backlith places them 28 px below the zone's top, under the label strip, but Windows snaps each icon to its nearest grid slot, which is the zone's first row. Ways out: turn "Align icons to grid" off along with Auto arrange; make the label take a whole grid row; or move the label out of the icons' way. That's the author's call (open question).
+- The planner window opened partly off the left edge of the screen.
+- The code isn't laid out by rustfmt's defaults (lines run to about 150 characters, and there's no rustfmt config), so `cargo fmt` must not be run on it. A run was undone.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.

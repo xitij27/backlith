@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One background task. Every 15 minutes it fetches calendar links. Every
-//! minute it asks whether the wallpaper is due a redraw; on Windows it then
+//! minute, and at once after any change, it asks whether the wallpaper is due a redraw; on Windows it then
 //! draws the picture and sets it. It also notices a change of screen or
 //! scaling (Windows rearranges icons then) and waking from sleep.
 
@@ -47,7 +47,8 @@ pub fn spawn(app: AppHandle, core: Arc<AppCore>) {
                 #[cfg(windows)]
                 redraw(&app, &core, &input).await;
             }
-            tokio::time::sleep(TICK_EVERY).await;
+            // A change (Apply, an upload, new calendar data) wakes this at once.
+            core.wait_for_change(TICK_EVERY).await;
         }
     });
 }

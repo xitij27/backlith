@@ -99,6 +99,8 @@ pub struct AppCore {
     data_dir: PathBuf,
     tz: Tz,
     state: Mutex<CoreState>,
+    /// Wakes the timer when a redraw is marked due, so changes show at once.
+    changed: tokio::sync::Notify,
 }
 
 /// The computer's time zone, or UTC if it can't be read.
@@ -159,6 +161,7 @@ impl AppCore {
             data_dir,
             tz: system_zone(),
             state: Mutex::new(CoreState { settings, first_run, failures: HashMap::new(), redraw: RedrawState::default(), last_wallpaper: None }),
+            changed: tokio::sync::Notify::new(),
         })
     }
 
@@ -269,6 +272,7 @@ impl AppCore {
         self.save(&state)?;
         state.first_run = false;
         state.redraw.dirty = true;
+        self.changed.notify_one();
         Ok(())
     }
 
@@ -295,6 +299,7 @@ impl AppCore {
         let plan = self.place_icons(&state.settings.layout, &icons)?;
         state.first_run = false;
         state.redraw.dirty = true;
+        self.changed.notify_one();
         self.save(&state)?;
         Ok(ApplyResult { moved: plan.moves.len(), overflow: plan.overflow })
     }
@@ -439,6 +444,7 @@ impl AppCore {
             return Err(e);
         }
         state.redraw.dirty = true;
+        self.changed.notify_one();
         Ok(SourceStatus { id, ok: true, message: None, event_count })
     }
 
@@ -494,6 +500,7 @@ impl AppCore {
         }
         self.save(&state).map_err(|e| UploadError::Invalid { errors: vec![e] })?;
         state.redraw.dirty = true;
+        self.changed.notify_one();
         let source = state.settings.calendars.iter().find(|s| s.id == id).expect("just added").clone();
         Ok(self.status(&state, &source, today))
     }
@@ -506,6 +513,7 @@ impl AppCore {
         source.enabled = enabled;
         self.save(&state)?;
         state.redraw.dirty = true;
+        self.changed.notify_one();
         Ok(())
     }
 
@@ -525,6 +533,7 @@ impl AppCore {
         }
         state.failures.remove(&id);
         state.redraw.dirty = true;
+        self.changed.notify_one();
         Ok(())
     }
 
@@ -566,6 +575,7 @@ impl AppCore {
                 FetchOutcome::Updated => {
                     state.failures.remove(&id);
                     state.redraw.dirty = true;
+                    self.changed.notify_one();
                 }
                 FetchOutcome::NotModified => {
                     state.failures.remove(&id);
@@ -600,6 +610,12 @@ impl AppCore {
 
     pub fn mark_dirty(&self) {
         self.lock().redraw.dirty = true;
+        self.changed.notify_one();
+    }
+
+    /// Waits until something marks a redraw due, or `limit` passes.
+    pub async fn wait_for_change(&self, limit: std::time::Duration) {
+        let _ = tokio::time::timeout(limit, self.changed.notified()).await;
     }
 
     /// Pauses or resumes redrawing. Returns whether Backlith is now paused.
@@ -608,6 +624,7 @@ impl AppCore {
         state.settings.paused = !state.settings.paused;
         if !state.settings.paused {
             state.redraw.dirty = true;
+            self.changed.notify_one();
             // Resuming takes the wallpaper back from whatever is there now.
             state.last_wallpaper = None;
         }

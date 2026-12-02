@@ -64,3 +64,21 @@ test("an overfull zone shows its count and Make bigger", () => {
   const r = zoneRect(onChange.mock.calls[0][0], "zone-1");
   expect(r.h * 1032).toBeCloseTo(828);
 });
+
+test("the taskbar shows where the work area ends", () => {
+  setup();
+  const bar = screen.getByTestId("taskbar");
+  expect(bar).toHaveTextContent("Taskbar");
+  // The fixture's screen is 1080 high and its work area 1032.
+  expect(bar.style.top).toBe("1032px");
+  expect(bar.style.height).toBe("48px");
+  expect(bar.style.width).toBe("1920px");
+});
+
+test("a taskbar on the left is drawn on the left", () => {
+  const state = plannerState();
+  const onChange = vi.fn<(l: Layout) => void>();
+  render(<Canvas state={{ ...state, workArea: { x: 60, y: 0, w: 1860, h: 1080 } }} layout={state.settings.layout} onChange={onChange} viewScale={0.5} locale="en-GB" />);
+  const bar = screen.getByTestId("taskbar");
+  expect([bar.style.left, bar.style.top, bar.style.width, bar.style.height]).toEqual(["0px", "0px", "30px", "540px"]);
+});
