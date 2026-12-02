@@ -369,6 +369,20 @@ Found out:
 - The picture: a hidden WebView2 window sized 1920×1080 physical, with the input's `scale` set, gives a 1920×1080 PNG at every scale, with blocks where the layout's fractions put them. The 100% picture is unchanged (same bytes as before).
 - At 150% the time-grid style clips the titles of 30-minute events ("Standup"), drops the times on 1-hour events, and clips the narrow zone's label ("DOWNL…"). That's the style's fitting at large text, for later; the capture itself is right.
 
+## Task 4: the Windows `Desktop` (2 December 2026)
+
+`WindowsDesktop` (`app/src-tauri/src/desktop/windows.rs`) is the app's desktop on Windows; Linux keeps the pretend one.
+- **One COM thread:** every call runs on a thread of its own (STA), sent there through a channel.
+- **Explorer restarts:** the folder view is looked up on each call, so a restart needs nothing reset.
+- **Physical pixels:** the process asks for per-monitor DPI awareness v2 itself; tao asks for the same later.
+
+Calls Claude made:
+- **Positions are cell corners, as the core plans them.** Windows reports where the icon sits inside its cell, so `list_icons` subtracts that inset and `move_icons` adds it back. The inset is `((cell width − icon size × scale) ÷ 2, 2)`, from spike 4. On this PC every icon now reads as an exact corner, (0, 100), (76, 0) and so on, which confirms the 48 px icon size. Without this, each Apply would see every icon as out of place. Cost if wrong: icons land one slot off at a scale or icon size not measured; the planner shows it.
+- **Lock state:** the session counts as locked when the input desktop can't be opened or switched to. That also covers a UAC prompt, where not redrawing is right too.
+- **Battery saver:** `GetSystemPowerStatus`'s `SystemStatusFlag`. It can't be tested on this PC, which has no battery.
+- Tests: `app/src-tauri/tests/windows_desktop.rs`. The read-only ones pass on this PC: screen and work area nested, unique ids and real files, wallpaper readable, session unlocked. The ones that move an icon or set the wallpaper are `#[ignore]`d and run only with the author's yes. With a `tests/` folder in place, `build.rs` also links Tauri's manifest into tests.
+- The app's own 27 tests now pass on Windows as well as Linux, and the Linux workspace is still at 139.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.

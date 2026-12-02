@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The real Windows desktop. Icons go through the desktop's shell view
-//! (`IFolderView2`). Every function here must run on a COM thread (STA).
+//! (`IFolderView2`), the wallpaper through `IDesktopWallpaper`. The free
+//! functions must run on a COM thread (STA); [`WindowsDesktop`] owns one.
+//! Findings behind the numbers here are in docs/decisions.md, spikes 2–4.
 
-use backlith_core::{DesktopIcon, PointPx, RectPx};
+use std::path::Path;
+use std::sync::mpsc;
+use std::sync::Mutex;
+
+use backlith_core::{DesktopIcon, IconGrid, PointPx, RectPx};
 use windows::core::{Interface, HSTRING, PWSTR};
 use windows::Win32::Foundation::POINT;
 use windows::Win32::System::Variant::{VARIANT, VT_I4};
@@ -72,22 +78,18 @@ pub fn move_icons(view: &IFolderView2, moves: &[(String, PointPx)]) -> anyhow::R
     unsafe {
         let folder: IShellFolder = view.GetFolder()?;
         let (mut items, mut points) = (Vec::new(), Vec::new());
-        let mut result = Ok(());
-        for i in 0..view.ItemCount(SVGIO_ALLVIEW)? {
+        let mut result = (0..view.ItemCount(SVGIO_ALLVIEW)?).try_for_each(|i| -> anyhow::Result<()> {
             let item = view.Item(i)?;
-            match display_name(&folder, item, SHGDN_FORPARSING) {
-                Ok(id) => match moves.iter().find(|(m, _)| *m == id) {
-                    Some((_, at)) => {
-                        items.push(item as *const ITEMIDLIST);
-                        points.push(POINT { x: at.x, y: at.y });
-                        continue;
-                    }
-                    None => {}
-                },
-                Err(e) => result = Err(e),
+            let id = display_name(&folder, item, SHGDN_FORPARSING);
+            match id.as_ref().ok().and_then(|id| moves.iter().find(|(m, _)| m == id)) {
+                Some((_, at)) => {
+                    items.push(item as *const ITEMIDLIST);
+                    points.push(POINT { x: at.x, y: at.y });
+                }
+                None => CoTaskMemFree(Some(item as _)),
             }
-            CoTaskMemFree(Some(item as _));
-        }
+            id.map(drop)
+        });
         if result.is_ok() && !items.is_empty() {
             result = view
                 .SelectAndPositionItems(items.len() as u32, items.as_ptr(), Some(points.as_ptr()), SVSI_POSITIONITEM.0 as u32)
@@ -109,10 +111,8 @@ fn primary_monitor(wallpaper: &IDesktopWallpaper) -> anyhow::Result<HSTRING> {
             let id = HSTRING::from_wide(path.as_wide());
             CoTaskMemFree(Some(path.0 as _));
             // A detached monitor has no rectangle; skip it.
-            if let Ok(r) = wallpaper.GetMonitorRECT(&id) {
-                if r.left == 0 && r.top == 0 {
-                    return Ok(id);
-                }
+            if wallpaper.GetMonitorRECT(&id).is_ok_and(|r| r.left == 0 && r.top == 0) {
+                return Ok(id);
             }
         }
     }
@@ -136,7 +136,7 @@ pub fn current_wallpaper() -> anyhow::Result<Option<String>> {
     }
 }
 
-pub fn set_wallpaper(file: &std::path::Path) -> anyhow::Result<()> {
+pub fn set_wallpaper(file: &Path) -> anyhow::Result<()> {
     let wallpaper = desktop_wallpaper()?;
     let id = primary_monitor(&wallpaper)?;
     unsafe { wallpaper.SetWallpaper(&id, &HSTRING::from(file.as_os_str()))? };
@@ -169,4 +169,148 @@ pub fn spacing(view: &IFolderView2) -> anyhow::Result<PointPx> {
 
 pub fn auto_arrange(view: &IFolderView2) -> anyhow::Result<bool> {
     Ok(unsafe { view.GetCurrentFolderFlags()? } & FWF_AUTOARRANGE.0 as u32 != 0)
+}
+
+pub fn set_auto_arrange(view: &IFolderView2, on: bool) -> anyhow::Result<()> {
+    let flag = FWF_AUTOARRANGE.0 as u32;
+    unsafe { view.SetCurrentFolderFlags(flag, if on { flag } else { 0 })? };
+    Ok(())
+}
+
+/// The icon image's size, unscaled like `GetSpacing` (48 for medium icons).
+pub fn icon_size(view: &IFolderView2) -> anyhow::Result<i32> {
+    let (mut mode, mut size) = (Default::default(), 0);
+    unsafe { view.GetViewModeAndIconSize(&mut mode, &mut size)? };
+    Ok(size)
+}
+
+/// The icon grid in physical pixels, and where an icon sits inside its
+/// cell. Spike 4: `GetSpacing` and the icon size are unscaled, positions are
+/// physical; the icon is centred across its cell and 2 px from its top at
+/// 100%, 125% and 150%.
+pub fn grid(view: &IFolderView2, scale: f64) -> anyhow::Result<(IconGrid, PointPx)> {
+    let spacing = spacing(view)?;
+    let px = |v: i32| (f64::from(v) * scale).round() as i32;
+    let grid = IconGrid { cell_w: px(spacing.x), cell_h: px(spacing.y), scale };
+    let inset = PointPx { x: (grid.cell_w - px(icon_size(view)?)) / 2, y: 2 };
+    Ok((grid, inset))
+}
+
+/// Battery saver is on.
+pub fn battery_saver() -> bool {
+    use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+    let mut status = SYSTEM_POWER_STATUS::default();
+    unsafe { GetSystemPowerStatus(&mut status) }.is_ok() && status.SystemStatusFlag == 1
+}
+
+/// The session is locked (or another desktop, like a UAC prompt, has the
+/// input): the input desktop can't be opened or switched to.
+pub fn session_locked() -> bool {
+    use windows::Win32::System::StationsAndDesktops::{CloseDesktop, OpenInputDesktop, SwitchDesktop, DESKTOP_CONTROL_FLAGS, DESKTOP_SWITCHDESKTOP};
+    unsafe {
+        match OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_SWITCHDESKTOP) {
+            Ok(desk) => {
+                let locked = SwitchDesktop(desk).is_err();
+                let _ = CloseDesktop(desk);
+                locked
+            }
+            Err(_) => true,
+        }
+    }
+}
+
+type Job = Box<dyn FnOnce() + Send>;
+
+/// The real desktop. Every call runs on one COM thread owned by this value.
+/// The folder view is looked up on each call, so an Explorer restart is
+/// picked up without anything to reset.
+pub struct WindowsDesktop {
+    jobs: Mutex<mpsc::Sender<Job>>,
+}
+
+impl WindowsDesktop {
+    pub fn new() -> anyhow::Result<Self> {
+        use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
+        use windows::Win32::UI::HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
+        // Physical pixels everywhere. Fails harmlessly if already set (tao sets the same).
+        let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+        let (tx, rx) = mpsc::channel::<Job>();
+        let (ready_tx, ready_rx) = mpsc::channel();
+        std::thread::Builder::new().name("backlith-desktop".into()).spawn(move || {
+            let _ = ready_tx.send(unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.ok());
+            for job in rx {
+                job();
+            }
+        })?;
+        ready_rx.recv()??;
+        Ok(Self { jobs: Mutex::new(tx) })
+    }
+
+    fn on_com<T: Send + 'static>(&self, f: impl FnOnce() -> anyhow::Result<T> + Send + 'static) -> anyhow::Result<T> {
+        let (tx, rx) = mpsc::channel();
+        let jobs = self.jobs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        jobs.send(Box::new(move || {
+            let _ = tx.send(f());
+        }))
+        .map_err(|_| anyhow::anyhow!("the desktop thread has stopped"))?;
+        drop(jobs);
+        rx.recv().map_err(|_| anyhow::anyhow!("the desktop thread has stopped"))?
+    }
+
+    fn view_and_grid() -> anyhow::Result<(IFolderView2, IconGrid, PointPx)> {
+        let view = folder_view()?;
+        let (grid, inset) = grid(&view, primary_screen()?.2)?;
+        Ok((view, grid, inset))
+    }
+}
+
+impl super::Desktop for WindowsDesktop {
+    fn screen(&self) -> anyhow::Result<RectPx> {
+        self.on_com(|| Ok(primary_screen()?.0))
+    }
+    fn work_area(&self) -> anyhow::Result<RectPx> {
+        self.on_com(|| Ok(primary_screen()?.1))
+    }
+    fn icon_grid(&self) -> anyhow::Result<IconGrid> {
+        self.on_com(|| Ok(Self::view_and_grid()?.1))
+    }
+    /// Positions are cell corners, as the core plans them: Windows' own
+    /// position minus where the icon sits inside its cell.
+    fn list_icons(&self) -> anyhow::Result<Vec<DesktopIcon>> {
+        self.on_com(|| {
+            let (view, _, inset) = Self::view_and_grid()?;
+            let mut list = icons(&view)?;
+            for icon in &mut list {
+                icon.position = PointPx { x: icon.position.x - inset.x, y: icon.position.y - inset.y };
+            }
+            Ok(list)
+        })
+    }
+    fn auto_arrange(&self) -> anyhow::Result<bool> {
+        self.on_com(|| auto_arrange(&folder_view()?))
+    }
+    fn set_auto_arrange(&self, on: bool) -> anyhow::Result<()> {
+        self.on_com(move || set_auto_arrange(&folder_view()?, on))
+    }
+    fn move_icons(&self, moves: &[(String, PointPx)]) -> anyhow::Result<()> {
+        let moves = moves.to_vec();
+        self.on_com(move || {
+            let (view, _, inset) = Self::view_and_grid()?;
+            let moves: Vec<_> = moves.into_iter().map(|(id, at)| (id, PointPx { x: at.x + inset.x, y: at.y + inset.y })).collect();
+            move_icons(&view, &moves)
+        })
+    }
+    fn current_wallpaper(&self) -> anyhow::Result<Option<String>> {
+        self.on_com(current_wallpaper)
+    }
+    fn set_wallpaper(&self, png: &Path) -> anyhow::Result<()> {
+        let png = png.to_path_buf();
+        self.on_com(move || set_wallpaper(&png))
+    }
+    fn battery_saver(&self) -> bool {
+        battery_saver()
+    }
+    fn session_locked(&self) -> bool {
+        session_locked()
+    }
 }

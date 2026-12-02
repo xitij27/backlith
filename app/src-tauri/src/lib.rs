@@ -15,6 +15,7 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::core::AppCore;
+#[cfg(not(windows))]
 use crate::desktop::fake::FakeDesktop;
 use crate::desktop::Desktop;
 
@@ -87,7 +88,15 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
 
 pub fn run() {
     let data_dir = dirs::data_dir().unwrap_or_else(std::env::temp_dir).join("Backlith");
-    // Plan 2 puts the real Windows desktop here.
+    #[cfg(windows)]
+    let desktop: Arc<dyn Desktop> = match crate::desktop::windows::WindowsDesktop::new() {
+        Ok(d) => Arc::new(d),
+        Err(e) => {
+            eprintln!("Backlith could not reach the desktop: {e}");
+            std::process::exit(1);
+        }
+    };
+    #[cfg(not(windows))]
     let desktop: Arc<dyn Desktop> = Arc::new(FakeDesktop::new(None));
     let secrets: Arc<dyn SecretStore> = Arc::new(KeyringStore);
     let core = match AppCore::new(desktop, secrets, data_dir) {

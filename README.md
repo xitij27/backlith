@@ -74,7 +74,7 @@ Checks:
 # Rust tests, run on Windows. WSLENV passes the types' export folder to Windows;
 # the runner override runs the .exe directly instead of under wine.
 WSLENV=TS_RS_EXPORT_DIR/p CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER=env \
-  cargo xwin test --target x86_64-pc-windows-msvc -p backlith-core -p backlith-sources
+  cargo xwin test --target x86_64-pc-windows-msvc -p backlith-core -p backlith-sources -p backlith-app
 cargo xwin build --target x86_64-pc-windows-msvc -p backlith-app
 cd app && pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
 ```
