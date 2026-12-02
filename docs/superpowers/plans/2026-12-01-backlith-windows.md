@@ -74,7 +74,7 @@ The render page: a `render.html` entry that draws `Wallpaper` at the screen's ph
 COM runs on a thread of its own (STA) that owns the folder view; the trait's methods send it requests.
 
 - [x] Read-only integration tests under `cfg(windows)`: the screen is non-zero, every listed icon has a path that exists, and the work area lies inside the screen.
-- [ ] `#[ignore]` tests that move one icon and put it back, and set the wallpaper and restore it; run them with the author's yes.
+- [x] `#[ignore]` tests that move one icon and put it back, and set the wallpaper and restore it; run them with the author's yes.
 - [x] `lib.rs` picks `WindowsDesktop` on Windows.
 
 ## Task 5: Redraw and set the wallpaper
