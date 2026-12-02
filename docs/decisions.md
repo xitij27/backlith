@@ -552,6 +552,16 @@ The side panel has a "Background" section:
 
 Tests: a core test for the picture check (right type, wrong bytes, wrong type, over 50 MB); planner tests for the colour, the chosen picture and the preview.
 
+## First Windows CI runs (2 December 2026)
+
+- The author pushed `main` up to `d50bf6a`. With "yes lets proceed", Claude pushed `6770327` and `299006b` and the `v0.4.0` tag.
+- Both `main` runs passed both jobs.
+- **The Windows job** (run 46951715248), built natively by MSVC on `windows-latest`:
+  - tests: core 101, sources 10, app 39
+  - installers: `Backlith_0.4.0_x64-setup.exe` (4.6 MB) and `Backlith_0.4.0_arm64-setup.exe` (4.2 MB), uploaded as the `backlith-windows-installers` artifact (kept until 2027-03-02)
+- The tag's run had only the Linux job, because `v0.4.0` points at a commit from before the Windows job was added.
+- Already public in `docs/decisions.md` and one test: the author's Windows user name (in `C:\Users\Kshitij\…` paths), the wallpaper's file name, and one desktop shortcut's name. Nothing sensitive. Claude offered to use neutral examples from now on; the author hasn't decided.
+
 ## Versions (2 December 2026)
 
 The author: "name it in versions. Let me know when we are ready to release v1 for windows." Claude's scheme, in `CHANGELOG.md`:

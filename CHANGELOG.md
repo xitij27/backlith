@@ -4,8 +4,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 
 ## 1.0.0 — first Windows release (not ready yet)
 
-What's left before it:
-- **The Windows CI job's first run:** it needs the commits pushed to GitHub.
+What's left before it: bump the version to 1.0.0, build the release installers, run the checklist's key items on that build, and tag `v1.0.0`. The Windows CI job passed on 2 December 2026.
 
 ## Unreleased (since 0.4.0)
 
