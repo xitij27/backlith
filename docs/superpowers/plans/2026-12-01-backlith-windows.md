@@ -109,6 +109,16 @@ COM runs on a thread of its own (STA) that owns the folder view; the trait's met
 - [ ] `docs/windows-checklist.md`: what the author checks by hand on each Windows release. The first run, Apply, the Auto arrange question, a new file landing in its zone, an Explorer restart, sleep and wake, locking, a change of scaling to 125% and 150% (spike 4), uninstalling, and Credential Manager with a very long link.
 - [ ] Measure idle RAM and CPU of the tray process and one redraw's time and peak; compare with the spec's targets; record in `docs/decisions.md`.
 
+## Progress (2 December 2026)
+
+Done: task 0, spikes 1–4, task 4, task 5. Backlith has run for real on Windows (see `docs/decisions.md`, "First real run" and "Plan 2 so far").
+
+Found while testing, to fold into the tasks below:
+- Starting Backlith again should open the planner (task 7, one copy at a time); the author couldn't find it in the hidden tray icons.
+- The planner window opened partly off the left edge of the screen.
+- At 150% scaling the time-grid style clips short events and the narrow zone's label.
+- Task 9's checklist: include "Align icons to grid" being turned off on Apply, and a look at a wallpaper swap.
+
 ## Not in this plan
 
 The tablet (ARM64) run: it follows from Task 8's ARM64 installer when the author has the tablet at hand. Signing the installer: v1 is unsigned (spec).

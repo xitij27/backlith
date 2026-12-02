@@ -414,6 +414,82 @@ Found out:
 - The planner window opened partly off the left edge of the screen.
 - The code isn't laid out by rustfmt's defaults (lines run to about 150 characters, and there's no rustfmt config), so `cargo fmt` must not be run on it. A run was undone.
 
+## Plan 2 so far: tests, failures and where things stand (2 December 2026)
+
+The author asked for "everything including tests and failures" to be documented. The sections above record each step; this one gathers it.
+
+### Tests, as of 2 December 2026
+
+| Tests | Linux | Windows | Notes |
+|---|---|---|---|
+| `backlith-core` | 102 pass | 101 pass | One test is `#[cfg(unix)]`. |
+| `backlith-sources` | 10 pass | 10 pass | On Windows the secret store is the real Credential Manager. |
+| `backlith-app` unit tests | 32 pass | 33 pass | Windows adds `render::asset_url`'s test. New in plan 2: `show_picture` (alternating files, identical pictures skipped, replaced wallpaper pauses, resume after restore), `keep_icons_in_zones`, the timer waking on a change, and Apply turning off grid alignment. |
+| `tests/windows_desktop.rs` | — | 3 pass, 2 ignored | The 2 ignored ones move an icon and set the wallpaper. Run once with the author's yes; both passed, and the desktop was checked identical afterwards. |
+| Interface (`pnpm test`) | 56 pass | — | New in plan 2: the taskbar band (2) and the grid-alignment question (1). |
+
+Checked by hand or by measurement, not by automated tests:
+- **Spike 1:** 20-run timings and memory for headless Edge and WebView2.
+- **Spike 2:** an icon moved and read back, and an Explorer restart.
+- **Spike 3:** 10 recorded wallpaper swaps.
+- **Spike 4:** 125% and 150% scaling.
+- **First real run:** Apply, the redraw time, the zone label and the taskbar band.
+
+### Every failure or problem met in plan 2, and what came of it
+
+Set-up and tools:
+1. Claude may not edit `~/.bashrc` (refused), and `sudo` needs the author's password, so the author ran the apt line and the PATH and git identity lines.
+2. corepack's default pnpm 12 fails to start here (`MODULE_NOT_FOUND`); CI pins pnpm 10. Fixed with `corepack install -g pnpm@10`; Tauri's `beforeBuildCommand` calls plain `pnpm`, which needed it.
+3. cargo-xwin runs Windows tests under wine. Fixed with the `CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER=env` override.
+4. Windows test runs wrote stray `bindings/` folders, because WSL passes no environment variables to Windows programs unless `WSLENV` names them. Fixed with `WSLENV=TS_RS_EXPORT_DIR/p`; `WSLENV=NAME/u` did not work here, plain `NAME` did.
+5. `cargo fmt` reformatted files nobody had changed. The code isn't laid out by rustfmt's defaults, so the run was undone; don't run `cargo fmt`.
+6. Copying a freshly stopped `backlith.exe` failed with "Invalid argument" until Windows released the file; a retry a few seconds later worked.
+
+Probes and spikes:
+7. The first desktop probe found "no Progman window". That was Claude's PowerShell declarations, which called the ANSI functions; with the `W` entry points the usual desktop tree was there.
+8. Headless Edge gave a blank picture: Chromium won't load module scripts from `file://` without `--allow-file-access-from-files`.
+9. The WebView2 runtime's `msedgewebview2.exe` does nothing when run on its own.
+10. Claude first chose headless Edge without building the WebView2 route. The author: "why go with headless? I want you to test here." Measured, WebView2 won, and the choice was reversed (spike 1).
+11. Examples exited at once with code 57 (`STATUS_ENTRYPOINT_NOT_FOUND`): tauri-build linked its manifest into binaries only. `build.rs` now links it into examples and tests. Cargo refused the tests line until a `tests/` folder existed.
+12. Examples loaded the dev server ("localhost refused to connect"). Fixed with `--features tauri/custom-protocol`.
+13. WebView2 with the GPU took 1.5 s and about 320 MB; with `--disable-gpu`, 0.5 s and about 125 MB.
+14. The wallpaper recorder first saw nothing, because a maximized window covered the desktop. It minimizes all windows during a recording and brings them back.
+15. The Windows API calls didn't compile at first: `VARIANT`, `SHGDNF` and `GetSpacing` have different shapes in windows-rs 0.62. Fixed.
+16. A hand-made PNG for the wallpaper test would need correct checksums, so the test writes a 1×1 BMP instead.
+17. Review of Claude's own code: `move_icons` leaked the shell's item handles when a lookup failed halfway, and clippy flagged two spots. Fixed.
+
+The first real run:
+18. Apply took about a minute to change the wallpaper (the timer woke once a minute). Fixed: a change wakes it at once, and the next run switched in the same second.
+19. The planner didn't show the taskbar (author's request). Fixed: a "Taskbar" band.
+20. Icons covered their zone's label: "Align icons to grid" snapped them onto it. Fixed by the author's choice: Apply turns grid alignment off after asking. Checked on the desktop.
+21. After a restart the author couldn't find Backlith ("backlith aint open"). It was running, with its tray icon among the hidden icons. **Open:** task 7's one-copy rule will make starting it again open the planner.
+22. The planner opened partly off the left edge of the screen. **Open.**
+23. At 150% scaling the time-grid style clips short events and the narrow zone's label (spike 4). **Open.**
+24. Not checked: battery saver (this PC has no battery); the icon inset at scales or icon sizes other than 100/125/150% with medium icons; capture while the planner is open.
+
+### The state this PC is in now
+
+The first real run is still in place, at the author's choice:
+- **Backlith:** a debug build, running from `%LOCALAPPDATA%\Temp\backlith-run\backlith.exe`.
+- **Its files:** `%APPDATA%\Backlith` holds:
+  - its settings
+  - `undo.json`: the icon positions and wallpaper from before the first Apply
+  - `wallpaper-a.png` and `wallpaper-b.png`
+  - the `base` copy of the author's wallpaper
+  - `render-webview`
+- **The planner's WebView2 data:** `%LOCALAPPDATA%\dev.backlith.app`.
+- **The desktop:** icons are in Backlith's "Shortcuts" zone, and the calendar is the wallpaper. Before the run:
+  - Auto arrange was off, and still is.
+  - **"Align icons to grid" was on; Apply turned it off.**
+  - The author's wallpaper was `C:\Users\Kshitij\Downloads\patrick-meme-nobg.png`.
+- **Scaling:** 100%, as it was.
+- **To restore:**
+  1. Tray › "Put my icons back" and "Restore my old wallpaper" (both read `undo.json`).
+  2. Desktop right-click › View › "Align icons to grid" on.
+  3. Tray › Quit.
+- **Spike leftovers:** `%LOCALAPPDATA%\Temp\backlith-spike1` and `backlith-spike3`.
+- **Not pushed:** the plan-2 commits exist only on this machine. Pushing is the author's call.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.
@@ -448,10 +524,11 @@ Found out:
 
 ## Open questions
 
-- Which language for the script. TypeScript on Node is a candidate, since the author works in it and the page is JavaScript anyway; Python, PowerShell and C# are the others.
-- Which calendars to read: Google, Outlook (personal or work), iCloud, others.
-- Working hours, and what counts as busy.
-- How the wallpaper looks.
+Settled since 22 November 2026: the language (Rust and TypeScript, one Tauri app), the calendars (ICS links first, sign-in later) and the look (the three styles). Open now:
+- What counts as busy beyond hours booked: working hours, the longest free block, back-to-back meetings (see "Ideas for how busy").
+- Whether to push plan 2's commits to GitHub, and when.
+- The open items in "Every failure or problem met in plan 2" above: finding Backlith after a restart, the planner opening off-screen, and clipping at 150%.
+- A way to pick a different base picture, and showing the base in the planner's preview (left from plan 1).
 
 ## Sources
 
