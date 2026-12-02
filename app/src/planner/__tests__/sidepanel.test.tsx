@@ -13,7 +13,7 @@ const GRID = { cellW: 100, cellH: 100, scale: 1 };
 function setup(layout: Layout, selectedId: string | null = null) {
   const state = plannerState(layout);
   const setLayout = vi.fn<(l: Layout) => void>();
-  render(<SidePanel api={{} as Api} state={state} layout={layout} selectedId={selectedId} setLayout={setLayout} reload={async () => {}} />);
+  render(<SidePanel tab="layout" api={{} as Api} state={state} layout={layout} selectedId={selectedId} onSelect={() => {}} setLayout={setLayout} reload={async () => {}} />);
   return setLayout;
 }
 const zone = (l: Layout, id: string) => l.items.find((i) => i.id === id)!;
@@ -65,23 +65,11 @@ test("removing the new-icons zone hands its job to another zone", () => {
   expect(z2.kind === "iconZone" && z2.takesNewIcons).toBe(true);
 });
 
-test("the start-at-sign-in box saves at once and reloads", async () => {
-  const state = plannerState();
-  const setStartAtSignIn = vi.fn(async () => {});
-  const reload = vi.fn(async () => {});
-  render(<SidePanel api={{ setStartAtSignIn } as unknown as Api} state={state} layout={state.settings.layout} selectedId={null} setLayout={vi.fn()} reload={reload} />);
-  const box = screen.getByRole("checkbox", { name: "Start Backlith when I sign in to Windows" });
-  expect(box).toBeChecked();
-  fireEvent.click(box);
-  expect(setStartAtSignIn).toHaveBeenCalledWith(false);
-  await vi.waitFor(() => expect(reload).toHaveBeenCalled());
-});
-
 test("the background can be a solid colour or a chosen picture", async () => {
   const state = plannerState();
   const setLayout = vi.fn<(l: Layout) => void>();
   const saveBasePicture = vi.fn(async () => "C:\\Users\\me\\AppData\\Roaming\\Backlith\\base\\picture-1.png");
-  render(<SidePanel api={{ saveBasePicture } as unknown as Api} state={state} layout={state.settings.layout} selectedId={null} setLayout={setLayout} reload={async () => {}} />);
+  render(<SidePanel tab="background" api={{ saveBasePicture } as unknown as Api} state={state} layout={state.settings.layout} selectedId={null} onSelect={() => {}} setLayout={setLayout} reload={async () => {}} />);
   fireEvent.input(screen.getByLabelText("Solid colour"), { target: { value: "#203040" } });
   expect(setLayout.mock.calls.at(-1)![0].base).toEqual({ kind: "color", hex: "#203040" });
   const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "Holiday.PNG", { type: "image/png" });

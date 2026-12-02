@@ -2,6 +2,12 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
+## Unreleased
+
+- The planner is redesigned to look and feel like a Windows 11 app, in light or dark mode as Windows is set. The screen preview fills the window. Calendars, Style, Layout and Background each have their own tab, and Undo and the start-at-sign-in setting are in the command bar's menus.
+- The first run leads you through four steps (calendars, style, layout, background) and ends on Apply. You can skip them.
+- The calendar style is picked from small drawings of each style, and on/off settings are switches.
+
 ## 1.0.0 — first Windows release (2 December 2026)
 
 The first release for Windows 10 22H2 and Windows 11, x64 and ARM64. The release checklist passed on the final x64 build on 2 December 2026. Since 0.4.0:

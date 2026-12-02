@@ -26,9 +26,10 @@ function HandleDot({ handle, scale, onResize, onResizeEnd }: { handle: Handle; s
       aria-hidden="true"
       data-handle={handle}
       {...drag}
-      style={{ position: "absolute", left: place.left, top: place.top, width: HIT, height: HIT, transform: "translate(-50%, -50%)", cursor: place.cursor, touchAction: "none", display: "grid", placeItems: "center" }}
+      className="handle"
+      style={{ left: place.left, top: place.top, width: HIT, height: HIT, cursor: place.cursor }}
     >
-      <span style={{ width: 10, height: 10, borderRadius: 5, background: "#E6EBF2", boxShadow: "0 0 0 2px #0D1117" }} />
+      <span />
     </div>
   );
 }
@@ -56,20 +57,17 @@ export function ItemFrame(props: {
       aria-label={label}
       onPointerDownCapture={props.onSelect}
       {...drag}
+      className="frame"
+      data-selected={selected || undefined}
+      data-invalid={invalid || undefined}
       style={{
-        position: "absolute",
         left: `${(rect.x - origin.x) * scale}px`,
         top: `${(rect.y - origin.y) * scale}px`,
         width: `${rect.w * scale}px`,
         height: `${rect.h * scale}px`,
-        boxSizing: "border-box",
-        border: `2px ${selected ? "solid" : "dashed"} ${invalid ? "#FF7A66" : selected ? "#E6EBF2" : "rgba(230,235,242,0.45)"}`,
-        borderRadius: 8,
-        cursor: "move",
-        touchAction: "none",
       }}
     >
-      <span style={{ position: "absolute", left: 6, top: 4, fontSize: 12, fontWeight: 600, color: "#0D1117", background: "#E6EBF2", borderRadius: 4, padding: "1px 6px", pointerEvents: "none" }}>{label}</span>
+      <span className="tag">{label}</span>
       {selected && HANDLES.map((h) => <HandleDot key={h} handle={h} scale={scale} onResize={props.onResize} onResizeEnd={props.onResizeEnd} />)}
     </div>
   );

@@ -55,11 +55,11 @@ Each CI run also builds both installers, which you can download from the run's a
 
 ## Getting started
 
-1. **Start Backlith.** On first run the planner opens. It shows your screen, with your taskbar where it really is.
-2. **Place the blocks.** Drag and resize the calendar and the icon zones. They snap to the desktop's icon grid.
-3. **Add your calendars.** Paste a secret ICS link, or upload a schedule file.
-4. **Pick a style and a background.** Choose a calendar style, and a picture or a solid colour for behind it.
-5. **Press Apply.** Your icons move into their zones and the new wallpaper appears within about a second.
+1. **Start Backlith.** On first run the planner opens and leads you through four steps. It shows your screen, with your taskbar where it really is.
+2. **Add your calendars.** Paste a secret ICS link, or upload a schedule file.
+3. **Pick a style.** Time grid, Day stacks or Load skyline.
+4. **Place the blocks.** Drag and resize the calendar and the icon zones. They snap to the desktop's icon grid.
+5. **Pick a background and press Apply.** Choose a picture or a solid colour for behind the calendar. Your icons move into their zones and the new wallpaper appears within about a second.
 
 Backlith then runs in the tray. It redraws the wallpaper every 5 minutes, or straight away when something changes. Windows may hide the tray icon behind the **^** arrow.
 
@@ -74,7 +74,7 @@ Backlith then runs in the tray. It redraws the wallpaper every 5 minutes, or str
 | **Restore my old wallpaper** | Bring back the wallpaper you had before Backlith. |
 | **Quit** | Stop Backlith until the next sign-in. |
 
-Backlith starts when you sign in to Windows. You can turn that off in the planner.
+Backlith starts when you sign in to Windows. You can turn that off in the planner, under **More options** (**⋯**).
 
 ### Uninstalling
 

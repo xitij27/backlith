@@ -10,7 +10,7 @@ import type { SourceStatus } from "../generated/SourceStatus";
 import type { UploadError } from "../generated/UploadError";
 import { copyText } from "./clipboard";
 import { nextColor, PALETTE } from "./palette";
-import { field, Note, primary, secondary, Section } from "./ui";
+import { Dialog, GLYPH, Icon, Note, Section } from "./ui";
 
 type Props = { api: Api; state: PlannerState; reload: () => Promise<void> };
 
@@ -30,48 +30,58 @@ function SourceRow({ source, status, api, reload }: { source: CalendarSource; st
     }
   };
   return (
-    <li style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 6 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <button type="button" aria-label={`Colour for ${source.name}`} onClick={() => setPicking(!picking)} style={{ width: 28, height: 28, borderRadius: 8, border: "2px solid rgba(255,255,255,0.2)", background: source.color, cursor: "pointer", flex: "none" }} />
-        <label style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0, fontSize: 14 }}>
-          <input type="checkbox" aria-label={`Show ${source.name}`} checked={source.enabled} onChange={() => void update(source.color, !source.enabled)} style={{ width: 20, height: 20, flex: "none" }} />
-          <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{source.name}</span>
-        </label>
+    <li>
+      <div className="row">
+        <button type="button" className="swatch" aria-label={`Colour for ${source.name}`} aria-expanded={picking} onClick={() => setPicking(!picking)} style={{ background: source.color }} />
+        <div className="grow">
+          <div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{source.name}</div>
+          {status && !status.ok && status.message ? (
+            <>
+              <p className="caption bad">{status.message}</p>
+              <p className="caption">Backlith keeps showing the last copy it got. Check the link and your internet connection.</p>
+            </>
+          ) : status ? <p className="caption">{upcoming(status.eventCount)}</p> : null}
+        </div>
         {confirming ? (
-          <span style={{ display: "flex", gap: 6 }}>
-            <button type="button" style={{ ...secondary, minHeight: 32 }} onClick={() => void api.removeSource(source.id).then(reload, (e) => setError(errorText(e)))}>
+          <span className="cluster">
+            <button type="button" className="btn" onClick={() => void api.removeSource(source.id).then(reload, (e) => setError(errorText(e)))}>
               Remove
             </button>
-            <button type="button" style={{ ...secondary, minHeight: 32 }} onClick={() => setConfirming(false)}>
+            <button type="button" className="btn" onClick={() => setConfirming(false)}>
               Keep
             </button>
           </span>
         ) : (
-          <button type="button" aria-label={`Remove ${source.name}`} onClick={() => setConfirming(true)} style={{ ...secondary, minHeight: 32, padding: "0 10px" }}>
-            ×
-          </button>
+          <>
+            <input type="checkbox" role="switch" className="switch" aria-label={`Show ${source.name}`} checked={source.enabled} onChange={() => void update(source.color, !source.enabled)} />
+            <button type="button" className="btn subtle square danger" aria-label={`Remove ${source.name}`} onClick={() => setConfirming(true)}>
+              <Icon glyph={GLYPH.delete} />
+            </button>
+          </>
         )}
       </div>
       {picking && (
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", paddingLeft: 38 }}>
+        <div className="swatches">
           {PALETTE.map((c) => (
             <button
               key={c}
               type="button"
               aria-label={`Colour ${c}`}
+              aria-pressed={c === source.color}
               onClick={() => {
                 setPicking(false);
                 void update(c, source.enabled);
               }}
-              style={{ width: 28, height: 28, borderRadius: 8, border: c === source.color ? "2px solid #E6EBF2" : "2px solid transparent", background: c, cursor: "pointer" }}
+              style={{ background: c }}
             />
           ))}
         </div>
       )}
-      <div style={{ paddingLeft: 38 }}>
-        {status && !status.ok && status.message ? <Note tone="error">{status.message}</Note> : status ? <Note>{upcoming(status.eventCount)}</Note> : null}
-        {error && <Note tone="error">{error}</Note>}
-      </div>
+      {error && (
+        <div style={{ padding: "0 16px 16px" }}>
+          <Note tone="error">{error}</Note>
+        </div>
+      )}
     </li>
   );
 }
@@ -102,20 +112,28 @@ function AddLinkForm({ api, state, reload }: Props) {
         e.preventDefault();
         void add();
       }}
-      style={{ display: "flex", flexDirection: "column", gap: 8 }}
+      className="card stack"
+      style={{ padding: 16, gap: 12 }}
     >
-      <label htmlFor="link-name" style={{ fontSize: 14 }}>
-        Name
-      </label>
-      <input id="link-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Work" style={field} />
-      <label htmlFor="link-url" style={{ fontSize: 14 }}>
-        Calendar link
-      </label>
-      <input id="link-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://… or webcal://…" autoComplete="off" spellCheck={false} style={field} />
-      <Note>Use your calendar's secret iCal address. It is kept in your system's password store, never in Backlith's files.</Note>
       <div>
-        <button type="submit" disabled={busy || url.trim() === ""} style={primary}>
-          Add
+        <label htmlFor="link-name" className="label">
+          Name
+        </label>
+        <input id="link-name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Work" />
+      </div>
+      <div>
+        <label htmlFor="link-url" className="label">
+          Calendar link
+        </label>
+        <input id="link-url" className="field" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://… or webcal://…" autoComplete="off" spellCheck={false} aria-describedby="link-url-help" />
+      </div>
+      <p id="link-url-help" className="caption">
+        Use your calendar's secret iCal address. It is kept in your system's password store, never in Backlith's files.
+      </p>
+      <div>
+        <button type="submit" className="btn accent" disabled={busy || url.trim() === ""}>
+          <Icon glyph={GLYPH.link} />
+          {busy ? "Adding…" : "Add"}
         </button>
       </div>
       {result && <Note tone={result.ok ? "good" : "error"}>{result.text}</Note>}
@@ -169,57 +187,60 @@ function Uploads({ api, reload }: Props) {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <div className="stack" style={{ gap: 12 }}>
       <div
+        className="drop"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
           void take(e.dataTransfer.files[0]);
         }}
-        style={{ border: "1px dashed rgba(255,255,255,0.24)", borderRadius: 10, padding: 14, display: "flex", flexDirection: "column", gap: 8, fontSize: 14 }}
       >
-        <span>Drop a timetable here: a Backlith .json schedule or an .ics calendar file.</span>
-        <label style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <span style={{ ...secondary, display: "inline-flex", alignItems: "center" }}>Choose a file</span>
-          <input type="file" aria-label="Choose a file" accept=".json,.ics" onChange={(e) => void take(e.target.files?.[0])} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} />
+        <Icon glyph={GLYPH.upload} />
+        <p>Drop a timetable here: a Backlith .json schedule or an .ics calendar file.</p>
+        <label>
+          <span className="btn">Choose a file</span>
+          <input type="file" aria-label="Choose a file" accept=".json,.ics" onChange={(e) => void take(e.target.files?.[0])} className="visually-hidden" />
         </label>
       </div>
-      <Note>To turn a timetable into a schedule file, copy the prompt, paste it into any LLM with your timetable, and drop the file it gives you here.</Note>
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <button type="button" style={secondary} onClick={() => void api.llmPrompt().then((p) => copy("prompt", p))}>
-          Copy prompt for an LLM
+      <div className="card row">
+        <div className="grow">
+          <p>Have a timetable in another format?</p>
+          <p className="caption">Copy the prompt, paste it into any LLM with your timetable, and drop the file it gives you here.</p>
+        </div>
+        <button type="button" className="btn" onClick={() => void api.llmPrompt().then((p) => copy("prompt", p))}>
+          <Icon glyph={copied === "prompt" ? GLYPH.check : GLYPH.copy} />
+          {copied === "prompt" ? "Copied" : "Copy prompt for an LLM"}
         </button>
-        {copied === "prompt" && <Note tone="good">Copied</Note>}
       </div>
       {note && <Note tone={note.ok ? "good" : "error"}>{note.text}</Note>}
       {errors.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <Note tone="error">The file has these problems:</Note>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "#FFC9BD", display: "flex", flexDirection: "column", gap: 4 }}>
-            {errors.map((e, i) => (
-              <li key={i}>{e}</li>
-            ))}
-          </ul>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <button type="button" style={secondary} onClick={() => void copy("errors", errors.join("\n"))}>
-              Copy errors
+        <div className="infobar error" role="alert">
+          <Icon glyph={GLYPH.error} />
+          <div className="grow">
+            <p className="strong">The file has these problems:</p>
+            <ul>
+              {errors.map((e, i) => (
+                <li key={i}>{e}</li>
+              ))}
+            </ul>
+            <button type="button" className="btn" style={{ marginTop: 12 }} onClick={() => void copy("errors", errors.join("\n"))}>
+              <Icon glyph={copied === "errors" ? GLYPH.check : GLYPH.copy} />
+              {copied === "errors" ? "Copied" : "Copy errors"}
             </button>
-            {copied === "errors" && <Note tone="good">Copied</Note>}
           </div>
         </div>
       )}
       {replacing && (
-        <div role="dialog" aria-modal="true" aria-label={`Replace “${replacing.name}”?`} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", display: "grid", placeItems: "center", zIndex: 10 }}>
-          <div style={{ width: 380, maxWidth: "calc(100vw - 32px)", background: "#161B22", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
-            <h2 style={{ margin: 0, fontSize: 17 }}>{`Replace “${replacing.name}”?`}</h2>
-            <p style={{ margin: 0, fontSize: 14, color: "#C9D2DE" }}>A calendar with this name is already here. Replacing it keeps its colour and switch.</p>
-            <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
-              <button type="button" style={secondary} onClick={() => setReplacing(null)}>
-                Cancel
-              </button>
+        <Dialog
+          title={`Replace “${replacing.name}”?`}
+          onCancel={() => setReplacing(null)}
+          buttons={
+            <>
               <button
                 type="button"
-                style={primary}
+                className="btn accent"
+                autoFocus
                 onClick={() => {
                   const r = replacing;
                   setReplacing(null);
@@ -228,9 +249,14 @@ function Uploads({ api, reload }: Props) {
               >
                 Replace
               </button>
-            </div>
-          </div>
-        </div>
+              <button type="button" className="btn" onClick={() => setReplacing(null)}>
+                Cancel
+              </button>
+            </>
+          }
+        >
+          <p>A calendar with this name is already here. Replacing it keeps its colour and switch.</p>
+        </Dialog>
       )}
     </div>
   );
@@ -241,11 +267,14 @@ export function SourcesPanel(props: Props) {
   const statuses = new Map(state.sources.map((s) => [s.id, s]));
   return (
     <>
-      <Section title="Calendars">
+      <Section title="Your calendars">
         {state.settings.calendars.length === 0 ? (
-          <Note>No calendars yet. Add a calendar link or upload a timetable below.</Note>
+          <div className="card row">
+            <Icon glyph={GLYPH.calendar} />
+            <p className="grow hint">No calendars yet. Add a calendar link or upload a timetable below.</p>
+          </div>
         ) : (
-          <ul style={{ margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+          <ul className="card" style={{ margin: 0, padding: 0, listStyle: "none" }}>
             {state.settings.calendars.map((c) => (
               <SourceRow key={c.id} source={c} status={statuses.get(c.id)} api={props.api} reload={props.reload} />
             ))}

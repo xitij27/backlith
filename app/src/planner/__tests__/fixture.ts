@@ -24,7 +24,7 @@ export function plannerState(layout: Layout = structuredClone(input.layout)): Pl
     sources: [],
     autoArrange: true,
     alignToGrid: true,
-    firstRun: true,
+    firstRun: false,
   };
 }
 

@@ -1,21 +1,196 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Small pieces of the planner's side panel.
-import type { CSSProperties, ReactNode } from "react";
+// Small Fluent pieces of the planner, styled by fluent.css.
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes } from "react";
 
-export const field: CSSProperties = { minHeight: 40, boxSizing: "border-box", padding: "0 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.16)", background: "#0D1117", color: "#E6EBF2", fontSize: 14 };
-export const primary: CSSProperties = { minHeight: 44, padding: "0 16px", borderRadius: 8, border: "none", background: "#E6EBF2", color: "#0D1117", fontWeight: 600, fontSize: 14, cursor: "pointer" };
-export const secondary: CSSProperties = { minHeight: 44, padding: "0 14px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.2)", background: "transparent", color: "#E6EBF2", fontWeight: 600, fontSize: 14, cursor: "pointer" };
+/** Glyphs in Windows' icon font (Segoe Fluent Icons, or Segoe MDL2 Assets on Windows 10). */
+export const GLYPH = {
+  add: 0xe710,
+  cancel: 0xe711,
+  more: 0xe712,
+  chevronDown: 0xe70d,
+  delete: 0xe74d,
+  undo: 0xe7a7,
+  calendar: 0xe787,
+  link: 0xe71b,
+  upload: 0xe898,
+  copy: 0xe8c8,
+  picture: 0xe8b9,
+  color: 0xe790,
+  check: 0xe73e,
+  info: 0xe946,
+  success: 0xe930,
+  error: 0xe783,
+} as const;
 
+export function Icon({ glyph }: { glyph: number }) {
+  return (
+    <span className="icon" aria-hidden="true">
+      {String.fromCharCode(glyph)}
+    </span>
+  );
+}
+
+export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className="select">
+      <select {...props} className="field" />
+      <Icon glyph={GLYPH.chevronDown} />
+    </span>
+  );
+}
+
+/** A pane's heading and what it is for. */
+export function PaneHeading({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="stack">
+      <h2 className="subtitle">{title}</h2>
+      <p className="hint">{children}</p>
+    </div>
+  );
+}
+
+/** A titled group of controls inside a pane. */
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: 12, padding: 16, borderRadius: 12, background: "#11161D", border: "1px solid rgba(255,255,255,0.08)" }}>
-      <h2 style={{ margin: 0, fontSize: 13, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: "#8C96A5" }}>{title}</h2>
+    <section className="group">
+      <h3>{title}</h3>
       {children}
     </section>
   );
 }
 
+/** Muted help text, or an InfoBar for a result or an error. */
 export function Note({ tone = "muted", children }: { tone?: "muted" | "error" | "good"; children: ReactNode }) {
-  const color = tone === "error" ? "#FF9F8A" : tone === "good" ? "#8FD15A" : "#8C96A5";
-  return <div style={{ fontSize: 13, color, lineHeight: 1.4 }}>{children}</div>;
+  if (tone === "muted") return <p className="hint">{children}</p>;
+  return (
+    <div className={`infobar ${tone}`} role={tone === "error" ? "alert" : "status"}>
+      <Icon glyph={tone === "error" ? GLYPH.error : GLYPH.success} />
+      <div className="grow">{children}</div>
+    </div>
+  );
+}
+
+export type MenuItem = { label: string; glyph?: number; checked?: boolean; onSelect: () => void } | "divider";
+
+/** A button that opens a Fluent flyout menu. Escape or a click outside closes it. */
+export function Menu({ label, glyph, showLabel = true, items }: { label: string; glyph: number; showLabel?: boolean; items: MenuItem[] }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    box.current?.querySelector<HTMLElement>("[role^='menuitem']")?.focus();
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      setOpen(false);
+      button.current?.focus();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const all = [...(box.current?.querySelectorAll<HTMLElement>("[role^='menuitem']") ?? [])];
+      const at = all.indexOf(document.activeElement as HTMLElement);
+      all[(at + (e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length]?.focus();
+    }
+  };
+  return (
+    <div className="menu-anchor" ref={box} onKeyDown={onKeyDown}>
+      <button ref={button} type="button" className={`btn subtle${showLabel ? "" : " square"}`} aria-haspopup="menu" aria-expanded={open} aria-label={showLabel ? undefined : label} onClick={() => setOpen(!open)}>
+        <Icon glyph={glyph} />
+        {showLabel && label}
+        {showLabel && <Icon glyph={GLYPH.chevronDown} />}
+      </button>
+      {open && (
+        <div className="flyout" role="menu" aria-label={label}>
+          {items.map((item, i) =>
+            item === "divider" ? (
+              <hr key={i} />
+            ) : (
+              <button
+                key={item.label}
+                type="button"
+                role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+                aria-checked={item.checked}
+                onClick={() => {
+                  setOpen(false);
+                  item.onSelect();
+                }}
+              >
+                {item.checked !== undefined ? <span className="tick">{item.checked && <Icon glyph={GLYPH.check} />}</span> : item.glyph !== undefined && <Icon glyph={item.glyph} />}
+                {item.label}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A Fluent content dialog: a question, then its answers along the bottom. */
+export function Dialog({ title, children, buttons, onCancel }: { title: string; children: ReactNode; buttons: ReactNode; onCancel: () => void }) {
+  const id = useRef(`dialog-${Math.random().toString(36).slice(2)}`).current;
+  return (
+    <div
+      className="smoke"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onCancel();
+      }}
+    >
+      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={id}>
+        <div className="body">
+          <h2 id={id} className="subtitle">
+            {title}
+          </h2>
+          {children}
+        </div>
+        <footer>{buttons}</footer>
+      </div>
+    </div>
+  );
+}
+
+/** Fluent's selector bar: tabs with the accent pill sliding under the chosen one. */
+export function Selector<T extends string>({ label, tabs, value, onChange }: { label: string; tabs: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
+  const bar = useRef<HTMLDivElement>(null);
+  const [pillX, setPillX] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const tab = bar.current?.querySelector<HTMLElement>("[aria-selected='true']");
+    if (tab) setPillX(tab.offsetLeft + tab.offsetWidth / 2 - 8);
+  }, [value]);
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const at = tabs.findIndex((t) => t.id === value);
+    const next = tabs[(at + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+    onChange(next.id);
+    bar.current?.querySelector<HTMLElement>(`#tab-${next.id}`)?.focus();
+  };
+  return (
+    <div className="selector" role="tablist" aria-label={label} ref={bar} onKeyDown={onKeyDown}>
+      {tabs.map((t) => (
+        <button key={t.id} id={`tab-${t.id}`} type="button" role="tab" aria-selected={t.id === value} aria-controls="pane-content" tabIndex={t.id === value ? 0 : -1} onClick={() => onChange(t.id)}>
+          {t.label}
+        </button>
+      ))}
+      {pillX !== null && <span className="pill" style={{ left: 0, transform: `translateX(${pillX}px)` }} />}
+    </div>
+  );
+}
+
+/** The setup's steps, in order, with the current one marked. */
+export function Steps({ steps, current }: { steps: readonly { label: string }[]; current: number }) {
+  return (
+    <ol className="steps" aria-label="Setup steps">
+      {steps.map((s, i) => (
+        <li key={s.label} aria-current={i === current ? "step" : undefined} data-state={i < current ? "done" : undefined}>
+          <span className="dot num">{i < current ? <Icon glyph={GLYPH.check} /> : i + 1}</span>
+          {s.label}
+        </li>
+      ))}
+    </ol>
+  );
 }

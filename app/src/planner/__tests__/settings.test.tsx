@@ -8,8 +8,9 @@ const settings: CalendarToolSettings = { style: "timeGrid", week: { mode: "thisW
 
 test("style choices", () => {
   render(<CalendarSettings settings={settings} onChange={() => {}} />);
-  const options = within(screen.getByLabelText("Style")).getAllByRole("option").map((o) => o.textContent);
+  const options = within(screen.getByRole("radiogroup", { name: "Style" })).getAllByRole("radio").map((o) => o.closest("label")!.textContent);
   expect(options).toEqual(["Time grid", "Day stacks", "Load skyline"]);
+  expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
 });
 
 test("week choices", () => {
@@ -27,7 +28,7 @@ test("week choices", () => {
 test("changes reach the layout", () => {
   const onChange = vi.fn();
   render(<CalendarSettings settings={settings} onChange={onChange} />);
-  fireEvent.change(screen.getByLabelText("Style"), { target: { value: "skyline" } });
+  fireEvent.click(screen.getByRole("radio", { name: "Load skyline" }));
   expect(onChange).toHaveBeenLastCalledWith({ ...settings, style: "skyline" });
   fireEvent.change(screen.getByLabelText("Full day (hours)"), { target: { value: "6" } });
   expect(onChange).toHaveBeenLastCalledWith({ ...settings, week: { ...settings.week, fullDayMinutes: 360 } });

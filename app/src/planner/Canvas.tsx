@@ -61,7 +61,7 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
   };
 
   return (
-    <div style={{ position: "relative", width: screen.w * k, height: screen.h * k, overflow: "hidden", borderRadius: 8, boxShadow: "0 0 0 1px rgba(255,255,255,0.12)", userSelect: "none" }}>
+    <div className="screen" style={{ width: screen.w * k, height: screen.h * k }}>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k * grid.scale})`, transformOrigin: "0 0", pointerEvents: "none" }}>
         <Wallpaper input={input} baseImageUrl={layout.base.kind === "image" ? props.baseImageUrl : undefined} locale={locale} />
       </div>
@@ -103,12 +103,12 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
           }
         };
         return (
-          <div key={`over-${item.id}`} style={{ position: "absolute", left: (rect.x - origin.x) * k, top: (rect.y + rect.h - origin.y) * k + 4, zIndex: 4, display: "flex", gap: 8, alignItems: "center", background: "#161B22", border: "1px solid #FF9F8A", borderRadius: 8, padding: "6px 8px", fontSize: 12, color: "#E6EBF2" }}>
+          <div key={`over-${item.id}`} className="overflow" style={{ left: (rect.x - origin.x) * k, top: (rect.y + rect.h - origin.y) * k + 4 }}>
             <span>{extra === 1 ? "1 icon doesn't fit" : `${extra} icons don't fit`}</span>
-            <button type="button" onClick={grow} style={{ minHeight: 32, padding: "0 10px", borderRadius: 6, border: "none", background: "#E6EBF2", color: "#0D1117", fontWeight: 600, cursor: "pointer" }}>
+            <button type="button" className="btn accent small" onClick={grow}>
               Make bigger
             </button>
-            {noRoom === item.id && <span style={{ color: "#FF9F8A" }}>No room to grow this zone.</span>}
+            {noRoom === item.id && <span className="bad">No room to grow this zone.</span>}
           </div>
         );
       })}

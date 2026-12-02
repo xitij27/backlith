@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The planner's side panel: the calendar's settings, icon zones, and the
-// calendars Backlith reads.
+// The planner's pane: one of four tabs (or setup steps) at a time. The
+// calendars Backlith reads, the calendar's style, the icon zones, and the
+// background.
 import { useState } from "react";
 import type { Api } from "../api";
 import type { Layout } from "../generated/Layout";
@@ -11,55 +12,62 @@ import { toFraction } from "../render/geometry";
 import { CalendarSettings } from "./CalendarSettings";
 import { findFreeSpot } from "./geometry";
 import { readBytes, SourcesPanel } from "./SourcesPanel";
-import { field, Note, primary, secondary, Section } from "./ui";
+import { GLYPH, Icon, Note, PaneHeading, Section } from "./ui";
 
-type Props = { api: Api; state: PlannerState; layout: Layout; selectedId: string | null; setLayout: (l: Layout) => void; reload: () => Promise<void> };
+export const TABS = [
+  { id: "calendars", label: "Calendars" },
+  { id: "style", label: "Style" },
+  { id: "layout", label: "Layout" },
+  { id: "background", label: "Background" },
+] as const;
+export type Tab = (typeof TABS)[number]["id"];
+
+type Props = { tab: Tab; api: Api; state: PlannerState; layout: Layout; selectedId: string | null; onSelect: (id: string) => void; setLayout: (l: Layout) => void; reload: () => Promise<void> };
 
 function zoneOf(item: LayoutItem): ZoneSettings | null {
   return item.item.kind === "iconZone" ? item.item : null;
 }
 
-export function SidePanel({ api, state, layout, selectedId, setLayout, reload }: Props) {
-  const [noRoom, setNoRoom] = useState(false);
-  const [undoNote, setUndoNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const [startError, setStartError] = useState<string | null>(null);
-  const [pictureError, setPictureError] = useState<string | null>(null);
-  const choosePicture = async (file: File | undefined) => {
-    if (!file) return;
-    setPictureError(null);
-    try {
-      const extension = (file.name.split(".").pop() ?? "").toLowerCase();
-      const path = await api.saveBasePicture(await readBytes(file), extension);
-      setLayout({ ...layout, base: { kind: "image", path } });
-    } catch (e) {
-      setPictureError(typeof e === "string" ? e : String(e));
-    }
-  };
-  const base = layout.base;
-  const setStartAtSignIn = async (on: boolean) => {
-    setStartError(null);
-    try {
-      await api.setStartAtSignIn(on);
-      await reload();
-    } catch (e) {
-      setStartError(typeof e === "string" ? e : String(e));
-    }
-  };
-  const undo = async (run: () => Promise<void>, done: string) => {
-    try {
-      await run();
-      setUndoNote({ ok: true, text: done });
-      await reload();
-    } catch (e) {
-      setUndoNote({ ok: false, text: typeof e === "string" ? e : String(e) });
-    }
-  };
-  const calendar = layout.items.find((i) => i.item.kind === "calendar");
-  const selected = layout.items.find((i) => i.id === selectedId && i.item.kind === "iconZone");
-  const zones = layout.items.filter((i) => i.item.kind === "iconZone");
+export function SidePanel(props: Props) {
+  switch (props.tab) {
+    case "calendars":
+      return (
+        <>
+          <PaneHeading title="Add your calendars">Backlith shows your week from every calendar you add here. These changes take effect straight away.</PaneHeading>
+          <SourcesPanel api={props.api} state={props.state} reload={props.reload} />
+        </>
+      );
+    case "style":
+      return <StylePane {...props} />;
+    case "layout":
+      return <LayoutPane {...props} />;
+    case "background":
+      return <BackgroundPane {...props} />;
+  }
+}
 
-  const setItem = (id: string, f: (i: LayoutItem) => LayoutItem) => setLayout({ ...layout, items: layout.items.map((i) => (i.id === id ? f(i) : i)) });
-  const setZone = (id: string, patch: Partial<ZoneSettings>) => setItem(id, (i) => ({ ...i, item: { ...(i.item as { kind: "iconZone" } & ZoneSettings), ...patch } }));
+function StylePane({ layout, setLayout }: Props) {
+  const calendar = layout.items.find((i) => i.item.kind === "calendar");
+  return (
+    <>
+      <PaneHeading title="Choose a style">How your week is drawn. The preview shows each choice straight away.</PaneHeading>
+      {calendar && calendar.item.kind === "calendar" ? (
+        <CalendarSettings settings={calendar.item} onChange={(s) => setLayout({ ...layout, items: layout.items.map((i) => (i.id === calendar.id ? { ...i, item: { kind: "calendar", ...s } } : i)) })} />
+      ) : (
+        <Note>There is no calendar on this layout.</Note>
+      )}
+    </>
+  );
+}
+
+function LayoutPane({ state, layout, selectedId, onSelect, setLayout }: Props) {
+  const [noRoom, setNoRoom] = useState(false);
+  const zones = layout.items.filter((i) => i.item.kind === "iconZone");
+  const selected = zones.find((i) => i.id === selectedId);
+  const zone = selected ? zoneOf(selected) : null;
+
+  const setZone = (id: string, patch: Partial<ZoneSettings>) =>
+    setLayout({ ...layout, items: layout.items.map((i) => (i.id === id ? { ...i, item: { ...(i.item as { kind: "iconZone" } & ZoneSettings), ...patch } } : i)) });
 
   const addZone = () => {
     const spot = findFreeSpot(layout, state.workArea, state.grid);
@@ -74,6 +82,7 @@ export function SidePanel({ api, state, layout, selectedId, setLayout, reload }:
       ...layout,
       items: [...layout.items, { id: `zone-${n}`, rect: toFraction(spot, state.workArea), item: { kind: "iconZone", name: `Zone ${n}`, takesNewIcons: zones.length === 0, iconOrder: [] } }],
     });
+    onSelect(`zone-${n}`);
   };
 
   const takeNewIcons = (id: string) =>
@@ -89,74 +98,125 @@ export function SidePanel({ api, state, layout, selectedId, setLayout, reload }:
     setLayout({ ...layout, items });
   };
 
-  const zone = selected ? zoneOf(selected) : null;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {calendar && calendar.item.kind === "calendar" && (
-        <Section title="Calendar">
-          <CalendarSettings settings={calendar.item} onChange={(s) => setItem(calendar.id, (i) => ({ ...i, item: { kind: "calendar", ...s } }))} />
-        </Section>
-      )}
+    <>
+      <PaneHeading title="Arrange your screen">Drag the calendar and the icon zones on the preview, and drag their edges to resize them. When you apply, your desktop icons move into the zones so they never cover the calendar.</PaneHeading>
       <Section title="Icon zones">
-        {selected && zone ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <label htmlFor="zone-name" style={{ fontSize: 14 }}>
-              Zone name
-            </label>
-            <input id="zone-name" value={zone.name} onChange={(e) => setZone(selected.id, { name: e.target.value })} style={field} />
-            <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, minHeight: 32 }}>
-              <input type="checkbox" checked={zone.takesNewIcons} disabled={zone.takesNewIcons} onChange={() => takeNewIcons(selected.id)} style={{ width: 20, height: 20 }} />
-              New icons go here
-            </label>
-            <div>
-              <button type="button" style={secondary} onClick={() => removeZone(selected.id)}>
-                Remove zone
-              </button>
-            </div>
+        {zones.length > 0 && (
+          <div
+            className="card"
+            role="listbox"
+            aria-label="Icon zones"
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+              e.preventDefault();
+              const at = zones.findIndex((z) => z.id === selectedId);
+              const next = zones[Math.min(zones.length - 1, Math.max(0, at + (e.key === "ArrowDown" ? 1 : -1)))];
+              onSelect(next.id);
+              e.currentTarget.querySelector<HTMLElement>(`[data-zone="${next.id}"]`)?.focus();
+            }}
+          >
+            {zones.map((z, i) => {
+              const s = zoneOf(z)!;
+              const current = selected ? z.id === selected.id : i === 0;
+              return (
+                <div
+                  key={z.id}
+                  data-zone={z.id}
+                  role="option"
+                  aria-selected={z.id === selectedId}
+                  tabIndex={current ? 0 : -1}
+                  className="row zone-row"
+                  onClick={() => onSelect(z.id)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" && e.key !== " ") return;
+                    e.preventDefault();
+                    onSelect(z.id);
+                  }}
+                >
+                  <span className="grow">{s.name}</span>
+                  {s.takesNewIcons && <span className="caption">New icons go here</span>}
+                </div>
+              );
+            })}
           </div>
-        ) : (
-          <Note>Select a zone on the screen to rename it or choose where new icons go.</Note>
         )}
         <div>
-          <button type="button" style={primary} onClick={addZone}>
+          <button type="button" className="btn" onClick={addZone}>
+            <Icon glyph={GLYPH.add} />
             Add icon zone
           </button>
         </div>
         {noRoom && <Note tone="error">No free space for a new zone. Make room first.</Note>}
       </Section>
-      <SourcesPanel api={api} state={state} reload={reload} />
-      <Section title="Background">
-        <Note>{base.kind === "image" ? `A picture: ${base.path.split(/[\\/]/).pop()}` : `A solid colour: ${base.hex}`}. It changes at Apply.</Note>
-        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-          <label style={{ ...secondary, position: "relative", display: "inline-flex", alignItems: "center" }}>
-            Choose picture…
-            <input type="file" accept="image/png,image/jpeg,image/bmp,image/webp" onChange={(e) => void choosePicture(e.target.files?.[0])} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} />
+      {selected && zone ? (
+        <Section title="Selected zone">
+          <div className="card stack" style={{ padding: 16, gap: 12 }}>
+            <div>
+              <label htmlFor="zone-name" className="label">
+                Zone name
+              </label>
+              <input id="zone-name" className="field" value={zone.name} onChange={(e) => setZone(selected.id, { name: e.target.value })} />
+            </div>
+            <label className="cluster" style={{ gap: 12, minHeight: 32 }}>
+              <input type="checkbox" className="check" checked={zone.takesNewIcons} disabled={zone.takesNewIcons} onChange={() => takeNewIcons(selected.id)} />
+              New icons go here
+            </label>
+            {zone.takesNewIcons && zones.length > 1 && <p className="caption">To send new icons elsewhere, select another zone and tick this there.</p>}
+            <div>
+              <button type="button" className="btn danger" onClick={() => removeZone(selected.id)}>
+                <Icon glyph={GLYPH.delete} />
+                Remove zone
+              </button>
+            </div>
+          </div>
+        </Section>
+      ) : (
+        zones.length > 0 && <Note>Select a zone here or on the preview to rename it or choose where new icons go.</Note>
+      )}
+    </>
+  );
+}
+
+function BackgroundPane({ api, layout, setLayout }: Props) {
+  const [pictureError, setPictureError] = useState<string | null>(null);
+  const base = layout.base;
+  const choosePicture = async (file: File | undefined) => {
+    if (!file) return;
+    setPictureError(null);
+    try {
+      const extension = (file.name.split(".").pop() ?? "").toLowerCase();
+      const path = await api.saveBasePicture(await readBytes(file), extension);
+      setLayout({ ...layout, base: { kind: "image", path } });
+    } catch (e) {
+      setPictureError(typeof e === "string" ? e : String(e));
+    }
+  };
+  return (
+    <>
+      <PaneHeading title="Choose a background">What shows behind your calendar. It changes when you apply.</PaneHeading>
+      <div className="card">
+        <div className="row">
+          <Icon glyph={GLYPH.picture} />
+          <div className="grow">
+            <p>Picture</p>
+            <p className="caption">{base.kind === "image" ? `In use: ${base.path.split(/[\\/]/).pop()}` : "PNG, JPEG, BMP or WebP"}</p>
+          </div>
+          <label>
+            <span className="btn">Choose picture…</span>
+            <input type="file" aria-label="Choose picture…" accept="image/png,image/jpeg,image/bmp,image/webp" onChange={(e) => void choosePicture(e.target.files?.[0])} className="visually-hidden" />
           </label>
-          <label style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 14 }}>
-            <input type="color" value={base.kind === "color" ? base.hex : "#0D1117"} onChange={(e) => setLayout({ ...layout, base: { kind: "color", hex: e.target.value } })} style={{ width: 44, height: 32, border: "none", background: "transparent" }} />
+        </div>
+        <label className="row">
+          <Icon glyph={GLYPH.color} />
+          <span className="grow">
             Solid colour
-          </label>
-        </div>
-        {pictureError && <Note tone="error">{pictureError}</Note>}
-      </Section>
-      <Section title="Backlith">
-        <label style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44, cursor: "pointer" }}>
-          <input type="checkbox" checked={state.settings.startAtSignIn} onChange={(e) => void setStartAtSignIn(e.target.checked)} style={{ width: 18, height: 18 }} />
-          Start Backlith when I sign in to Windows
+            {base.kind === "color" && <span className="caption" style={{ display: "block" }}>In use</span>}
+          </span>
+          <input type="color" className="swatch" aria-label="Solid colour" value={base.kind === "color" ? base.hex : "#0D1117"} onChange={(e) => setLayout({ ...layout, base: { kind: "color", hex: e.target.value } })} style={{ padding: 2 }} />
         </label>
-        {startError && <Note tone="error">{startError}</Note>}
-      </Section>
-      <Section title="Undo">
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button type="button" style={secondary} onClick={() => void undo(api.putIconsBack, "Your icons are back where they were.")}>
-            Put my icons back
-          </button>
-          <button type="button" style={secondary} onClick={() => void undo(api.restoreWallpaper, "Your old wallpaper is back. Backlith is paused until you resume it from the tray.")}>
-            Restore my old wallpaper
-          </button>
-        </div>
-        {undoNote && <Note tone={undoNote.ok ? "good" : "error"}>{undoNote.text}</Note>}
-      </Section>
-    </div>
+      </div>
+      {pictureError && <Note tone="error">{pictureError}</Note>}
+    </>
   );
 }

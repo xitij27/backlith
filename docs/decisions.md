@@ -748,6 +748,72 @@ Found while restoring:
 - **Moving icons one at a time can nudge them.** If a target cell is still taken by an icon that hasn't moved yet, Windows puts the arriving icon in a nearby cell; three of the 14 landed one cell off. Moving those three again, in an order that freed each target first, fixed it. Backlith's own "Put my icons back" moves every icon in one `SelectAndPositionItems` call; whether that avoids the nudging is not yet checked.
 - **Explorer saves desktop settings to disk later.** Right after grid alignment was turned on, the live view reported it on while the saved `FFlags` still read off (0x40200220). This is the same delay that caused task 6's Explorer-restart bug.
 
+## Planner redesign (2 December 2026)
+
+The author: "make the planner better, because the current GUI is very basic … try doing it with impeccable skill." Impeccable is Paul Bakaus's design skill for coding agents (github.com/pbakaus/impeccable, Apache-2.0). Claude installed it for the user (`~/.claude/skills/impeccable`, its agents in `~/.claude/agents/`) by copying the repository's `.claude/` folders, not by running its installer. It is a tool, not part of Backlith; nothing of it ships.
+
+What the author said, in impeccable's interview:
+- The planner is designed first for **non-technical Windows users**, the 1.0 audience.
+- It is **set up once and revisited rarely**.
+- What was wrong: one long settings column, a generic and unfinished look, a plain canvas, and a confusing first run (all four).
+- **Scope: the planner only.** The wallpaper renderer (`app/src/render/`) is unchanged.
+- **First run: guided steps, then the planner.**
+- **The look: "first windows like and then we add the gamer RGB mode as well"**, confirmed as "Windows 11 native first". The RGB theme is a later, separate task.
+
+Built:
+- **Windows 11 Fluent**, following the system's light or dark mode (`app/src/planner/fluent.css`):
+  - Segoe UI Variable and Segoe Fluent Icons, both from Windows itself (Segoe UI and Segoe MDL2 Assets on Windows 10), so nothing is bundled.
+  - Every colour is a CSS custom property, so the RGB theme can override them in one place.
+  - The accent is Windows' default blue. Reading the user's own accent colour would need Rust; not done.
+- **The shell:** a command bar with Undo (a menu with "Put my icons back" and "Restore my old wallpaper"), More (start at sign-in, as a ticked menu item) and Apply. Next to Apply, "Not applied yet" shows when the layout has unapplied changes.
+- **The screen preview** fills the left, drawn like Windows' Personalization preview. A selected block gets an accent frame with round handles. Block labels show only on hover or selection, because the wallpaper already titles each block.
+- **The pane** on the right has four tabs: Calendars, Style, Layout, Background. Selecting a block on the preview opens its tab.
+- **The calendar style** is chosen from three small drawings of the styles. On/off settings are toggle switches.
+- **First run** (`firstRun` from the core, true until the first Apply or save): the same window, with the tabs as numbered steps and Back / Next, ending on Apply. "Skip setup" leaves the steps.
+
+Calls Claude made:
+- **Buttons are 32 px tall, as in Windows, with a 44 px touch area around them** (PRODUCT.md keeps the 44 px rule). Cost if wrong: none found.
+- The selection pill beside the selected zone in the zone list is Windows' own list selection mark.
+
+Checked:
+- Interface tests: 66 pass. The tests now follow the new structure: style radios, switches, the menus, and new tests for the setup steps, skipping setup, selecting a block, and the More menu.
+- The production build passes.
+- **Screenshots in Windows' own Edge** (headless, from WSL), so with the real Segoe fonts, at the window's default 1280×820, light and dark. They covered every tab, the setup, the Undo menu and the dialog. The page was a throwaway build of the planner with the test data, deleted afterwards. The app itself was not run.
+- Impeccable's detector found nothing.
+
+**Impeccable's finish review.** A fresh agent did the review, with no access to this conversation.
+
+First answer: "fix", with eight items, all done:
+- **Icons:** the preview's desktop icons are Windows' own glyphs by kind (Recycle Bin, This PC, folder, shortcut, document), not the first letter of the name.
+- **Steps:** the current setup step gets the same accent pill as the selected tab.
+- **No jargon:** no hex code in the copy.
+- **Errors say what to do:** an unreachable calendar now reads "Backlith keeps showing the last copy it got. Check the link and your internet connection."
+- **Keyboard:** the zone list is one Tab stop, with arrow keys.
+- **Disabled checkbox:** the ticked "New icons go here" box looks disabled, not broken, and a caption says how to move it.
+- **Dialog title:** balanced over two lines.
+- **Screenshots:** a new capture at the 900×600 minimum window.
+
+Second answer: those fixes caused two problems, both fixed:
+- **Which background is in use:** the Background tab no longer showed it. The row in use now says "In use".
+- **The Recycle Bin outside English:** it was recognised by its English name. It is now recognised by its shell GUID (`{645FF040-5081-101B-9F08-00AA002F954E}`), so it works on any Windows language.
+
+Final verdict: "ship", for the fixes it scored. Interface tests: 67 pass.
+
+Left open:
+- **Small window:** at the 900×600 minimum, the preview's icon names are too small to read.
+- **Suggested, not done:**
+  - real Mica (needs the Tauri window to be transparent)
+  - "On"/"Off" text beside switches
+  - icons on the Style tab's setting rows
+  - a pointer tip during the first run
+  - a Retry button for a failing calendar (no command exists for it)
+
+Impeccable's own files in the repository:
+- `PRODUCT.md`: product truth
+- `.impeccable/surfaces/`: the planner's design brief
+- `DESIGN.md`: the design system, once written
+- `.impeccable/review/` and `.impeccable/mocks/`: ignore themselves
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.

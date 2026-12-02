@@ -7,6 +7,18 @@ import type { IconGrid } from "../generated/IconGrid";
 import type { PointPx } from "../generated/PointPx";
 import { usePointerDrag } from "./usePointerDrag";
 
+/** The Segoe Fluent Icons glyph for a desktop item: shell items (`::{GUID}`), folders, shortcuts and files. */
+export function iconGlyph(icon: DesktopIcon): number {
+  const id = icon.id.toLowerCase();
+  // By the shell's GUID, not the name, which Windows translates.
+  if (id.includes("645ff040-5081-101b-9f08-00aa002f954e")) return 0xe74d; // Recycle Bin
+  if (id.includes("20d04fe0-3aea-1069-a2d8-08002b30309d")) return 0xe7f4; // This PC
+  if (id.startsWith("::")) return 0xe8b7; // other shell folders
+  const ext = id.match(/\.([a-z0-9-]+)$/)?.[1];
+  if (!ext) return 0xe8b7; // folder
+  return ["lnk", "url", "exe", "appref-ms"].includes(ext) ? 0xecaa : 0xe8a5; // app, document
+}
+
 function Icon({ icon, at, grid, origin, scale, onDrop }: { icon: DesktopIcon; at: PointPx; grid: IconGrid; origin: { x: number; y: number }; scale: number; onDrop: (id: string, center: PointPx) => void }) {
   const [offset, setOffset] = useState<[number, number] | null>(null);
   const drag = usePointerDrag({
@@ -22,27 +34,21 @@ function Icon({ icon, at, grid, origin, scale, onDrop }: { icon: DesktopIcon; at
     <div
       data-testid={`icon-${icon.name}`}
       title={icon.name}
+      className="desk-icon"
+      data-dragging={offset ? true : undefined}
       {...drag}
       style={{
-        position: "absolute",
         left: `${(at.x + dx - origin.x) * scale}px`,
         top: `${(at.y + dy - origin.y) * scale}px`,
         width: `${grid.cellW * scale}px`,
         height: `${grid.cellH * scale}px`,
-        boxSizing: "border-box",
-        padding: 4,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 4,
-        cursor: "grab",
-        touchAction: "none",
         zIndex: offset ? 3 : 2,
       }}
     >
-      <span style={{ width: "42%", aspectRatio: "1", borderRadius: 6, border: "1.5px solid #A9BBD0", background: "rgba(169,187,208,0.12)" }} />
-      <span style={{ maxWidth: "100%", fontSize: 11, color: "#E6EBF2", textShadow: "0 1px 2px #000", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{icon.name}</span>
+      <span className="glyph icon" aria-hidden="true" style={{ fontSize: Math.max(8, grid.cellW * scale * 0.3) }}>
+        {String.fromCharCode(iconGlyph(icon))}
+      </span>
+      <span className="name">{icon.name}</span>
     </div>
   );
 }

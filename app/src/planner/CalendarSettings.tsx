@@ -1,55 +1,145 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The calendar's look: its style, shown as small drawings of each, and the week it covers.
+import type { ReactElement } from "react";
 import type { CalendarStyle } from "../generated/CalendarStyle";
 import type { CalendarToolSettings } from "../generated/CalendarToolSettings";
 import type { WeekMode } from "../generated/WeekMode";
-import { field } from "./ui";
+import { Select } from "./ui";
 
-const row = { display: "flex", flexDirection: "column", gap: 6, fontSize: 14 } as const;
-const check = { display: "flex", alignItems: "center", gap: 10, minHeight: 32, fontSize: 14 } as const;
+// The wallpaper's own colours (app/src/render/theme.ts and the palette), so
+// each drawing looks like the style it names.
+const GROUND = "#0D1117";
+const BLUE = "#5A8CF0";
+const ORANGE = "#F5B65C";
+const LINE = "rgba(255,255,255,0.12)";
+const NOW = "#FF7A66";
+const COLUMNS = [0, 1, 2, 3, 4];
+
+function TimeGridDrawing() {
+  const blocks = [
+    [0, 10, 14, BLUE],
+    [0, 34, 10, ORANGE],
+    [1, 18, 22, BLUE],
+    [2, 8, 8, ORANGE],
+    [2, 40, 16, BLUE],
+    [3, 14, 30, ORANGE],
+    [4, 24, 12, BLUE],
+  ] as const;
+  return (
+    <svg viewBox="0 0 120 72" aria-hidden="true">
+      <rect width="120" height="72" fill={GROUND} />
+      {COLUMNS.map((c) => (
+        <rect key={c} x={6 + c * 22.4} y="4" width="21" height="4" rx="1" fill={LINE} />
+      ))}
+      {blocks.map(([c, y, h, color], i) => (
+        <rect key={i} x={6 + c * 22.4} y={y} width="21" height={h} rx="1.5" fill={color} opacity="0.85" />
+      ))}
+      <rect x={6 + 22.4} y="30" width="21" height="1.2" fill={NOW} />
+    </svg>
+  );
+}
+
+function DayStacksDrawing() {
+  return (
+    <svg viewBox="0 0 120 72" aria-hidden="true">
+      <rect width="120" height="72" fill={GROUND} />
+      {COLUMNS.map((c) => (
+        <g key={c}>
+          <rect x={5 + c * 22.4} y="5" width="20.5" height="62" rx="2" fill="rgba(255,255,255,0.06)" stroke={c === 1 ? NOW : "none"} strokeWidth="0.8" />
+          <rect x={8 + c * 22.4} y="9" width="9" height="5" rx="1" fill="rgba(255,255,255,0.55)" />
+          {[0, 1, 2].slice(0, 1 + ((c * 2) % 3)).map((r) => (
+            <rect key={r} x={8 + c * 22.4} y={20 + r * 8} width="14.5" height="5" rx="1" fill={(c + r) % 2 ? ORANGE : BLUE} opacity="0.85" />
+          ))}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function SkylineDrawing() {
+  const fill = [0.35, 0.7, 0.5, 0.9, 0.25];
+  return (
+    <svg viewBox="0 0 120 72" aria-hidden="true">
+      <rect width="120" height="72" fill={GROUND} />
+      {COLUMNS.map((c) => {
+        const h = 58 * fill[c];
+        return (
+          <g key={c}>
+            <rect x={6 + c * 22.4} y={68 - h} width="21" height={h} rx="1.5" fill={fill[c] > 0.8 ? NOW : BLUE} opacity="0.55" />
+            <rect x={8 + c * 22.4} y={8} width="13" height="3" rx="1" fill="rgba(255,255,255,0.5)" />
+            <rect x={8 + c * 22.4} y={14} width="17" height="3" rx="1" fill={LINE} />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+const STYLES: { value: CalendarStyle; label: string; drawing: () => ReactElement }[] = [
+  { value: "timeGrid", label: "Time grid", drawing: TimeGridDrawing },
+  { value: "dayStacks", label: "Day stacks", drawing: DayStacksDrawing },
+  { value: "skyline", label: "Load skyline", drawing: SkylineDrawing },
+];
 
 export function CalendarSettings({ settings, onChange }: { settings: CalendarToolSettings; onChange: (s: CalendarToolSettings) => void }) {
   const week = (patch: Partial<CalendarToolSettings["week"]>) => onChange({ ...settings, week: { ...settings.week, ...patch } });
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={row}>
-        <label htmlFor="cal-style">Style</label>
-        <select id="cal-style" value={settings.style} onChange={(e) => onChange({ ...settings, style: e.target.value as CalendarStyle })} style={field}>
-          <option value="timeGrid">Time grid</option>
-          <option value="dayStacks">Day stacks</option>
-          <option value="skyline">Load skyline</option>
-        </select>
+    <>
+      <div className="choices" role="radiogroup" aria-label="Style">
+        {STYLES.map(({ value, label, drawing: Drawing }) => (
+          <label key={value} className="choice">
+            <input type="radio" name="cal-style" value={value} checked={settings.style === value} onChange={() => onChange({ ...settings, style: value })} />
+            <Drawing />
+            <span>{label}</span>
+          </label>
+        ))}
       </div>
-      <div style={row}>
-        <label htmlFor="cal-week">Week</label>
-        <select id="cal-week" value={settings.week.mode} onChange={(e) => week({ mode: e.target.value as WeekMode })} style={field}>
-          <option value="thisWeek">This week (Mon–Sun)</option>
-          <option value="next7Days">Next 7 days</option>
-        </select>
+      <div className="card">
+        <div className="row">
+          <div className="grow">
+            <label htmlFor="cal-week">Week</label>
+            <p id="cal-week-help" className="caption">
+              Which seven days the calendar shows
+            </p>
+          </div>
+          <div style={{ width: 190 }}>
+            <Select id="cal-week" aria-describedby="cal-week-help" value={settings.week.mode} onChange={(e) => week({ mode: e.target.value as WeekMode })}>
+              <option value="thisWeek">This week (Mon–Sun)</option>
+              <option value="next7Days">Next 7 days</option>
+            </Select>
+          </div>
+        </div>
+        <div className="row">
+          <div className="grow">
+            <label htmlFor="cal-full-day">Full day (hours)</label>
+            <p id="cal-full-day-help" className="caption">
+              How many booked hours make a day count as full
+            </p>
+          </div>
+          <input
+            id="cal-full-day"
+            aria-describedby="cal-full-day-help"
+            className="field short num"
+            type="number"
+            min={1}
+            max={16}
+            step={1}
+            value={Math.round(settings.week.fullDayMinutes / 60)}
+            onChange={(e) => {
+              const hours = Number(e.target.value);
+              if (Number.isFinite(hours) && hours >= 1 && hours <= 16) week({ fullDayMinutes: Math.round(hours) * 60 });
+            }}
+          />
+        </div>
+        <label className="row">
+          <span className="grow">Show the weekend</span>
+          <input type="checkbox" role="switch" className="switch" checked={settings.week.showWeekend} onChange={(e) => week({ showWeekend: e.target.checked })} />
+        </label>
+        <label className="row">
+          <span className="grow">Show event titles</span>
+          <input type="checkbox" role="switch" className="switch" checked={settings.showTitles} onChange={(e) => onChange({ ...settings, showTitles: e.target.checked })} />
+        </label>
       </div>
-      <div style={row}>
-        <label htmlFor="cal-full-day">Full day (hours)</label>
-        <input
-          id="cal-full-day"
-          type="number"
-          min={1}
-          max={16}
-          step={1}
-          value={Math.round(settings.week.fullDayMinutes / 60)}
-          onChange={(e) => {
-            const hours = Number(e.target.value);
-            if (Number.isFinite(hours) && hours >= 1 && hours <= 16) week({ fullDayMinutes: Math.round(hours) * 60 });
-          }}
-          style={{ ...field, width: 96 }}
-        />
-      </div>
-      <label style={check}>
-        <input type="checkbox" checked={settings.week.showWeekend} onChange={(e) => week({ showWeekend: e.target.checked })} style={{ width: 20, height: 20 }} />
-        Show the weekend
-      </label>
-      <label style={check}>
-        <input type="checkbox" checked={settings.showTitles} onChange={(e) => onChange({ ...settings, showTitles: e.target.checked })} style={{ width: 20, height: 20 }} />
-        Show event titles
-      </label>
-    </div>
+    </>
   );
 }

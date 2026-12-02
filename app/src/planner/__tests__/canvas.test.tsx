@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { iconGlyph } from "../IconLayer";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import type { Layout } from "../../generated/Layout";
@@ -88,4 +89,14 @@ test("the preview shows the base picture", () => {
   const layout = { ...state.settings.layout, base: { kind: "image" as const, path: "C:\\pic.png" } };
   render(<Canvas state={state} layout={layout} onChange={vi.fn()} viewScale={0.5} baseImageUrl="http://asset.localhost/C%3A%5Cpic.png" locale="en-GB" />);
   expect(document.querySelector('img[src="http://asset.localhost/C%3A%5Cpic.png"]')).not.toBeNull();
+});
+
+test("desktop icons are drawn with Windows' glyph for their kind", () => {
+  const glyph = (id: string, name = "x") => iconGlyph({ id, name, position: { x: 0, y: 0 } });
+  expect(glyph("::{645FF040-5081-101B-9F08-00AA002F954E}", "Papierkorb")).toBe(0xe74d);
+  expect(glyph("::{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}", "Network")).toBe(0xe8b7);
+  expect(glyph("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", "This PC")).toBe(0xe7f4);
+  expect(glyph("C:\\Users\\me\\Desktop\\Projects")).toBe(0xe8b7);
+  expect(glyph("C:\\Users\\Public\\Desktop\\Steam.lnk")).toBe(0xecaa);
+  expect(glyph("C:\\Users\\me\\Desktop\\Report.PDF")).toBe(0xe8a5);
 });
