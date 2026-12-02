@@ -1,127 +1,163 @@
+<div align="center">
+
+<img src="app/src-tauri/icons/128x128.png" alt="Backlith logo" width="96" height="96">
+
 # Backlith
 
-The monolith behind your windows.
+**The monolith behind your windows.**
 
-A desktop background that does useful work. It holds tools, laid out by the app as one background, not as a set of widgets, so nothing has to be placed by hand. The first tool shows the coming week from all of your calendars, and how busy each day is going to be.
+A desktop background that does useful work.
 
-Windows comes first. Ubuntu may follow.
+[![CI](https://github.com/xitij27/backlith/actions/workflows/ci.yml/badge.svg)](https://github.com/xitij27/backlith/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/github/v/tag/xitij27/backlith?label=version&sort=semver)](CHANGELOG.md)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)](#requirements)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-## Status
+[Features](#features) · [Install](#install) · [Getting started](#getting-started) · [FAQ](#faq) · [Building from source](#building-from-source) · [Changelog](CHANGELOG.md)
 
-- **Plan 1, built:** everything that can be built and tested on Ubuntu. That covers the calendar engine, the schedule format, the layout and icon-zone maths, fetching calendar links, the three calendar styles and the planner app running against a pretend desktop. It was built on a branch and merged into `main` on 23 November 2026.
-- **Plan 2, in progress since 1 December 2026:** the Windows parts, developed in WSL on a Windows PC and cross-compiled with cargo-xwin. The plan is `docs/superpowers/plans/2026-12-01-backlith-windows.md`.
-  - Done: the cross-compiling set-up (task 0), the four spikes (drawing the picture, moving icons, setting the wallpaper often, scaling), the real Windows desktop (task 4), and drawing and setting the wallpaper on the timer (task 5). Backlith has run for real on Windows: Apply moved the icons into a zone and set the calendar wallpaper.
-  - Left: new icons into their zone and the overflow notice (task 6); start at sign-in, one copy at a time and a CSP (task 7); the installer and the Windows CI job (task 8); the manual checklist and measurements (task 9).
+</div>
 
-The version is 1.0.0, the first Windows release; `CHANGELOG.md` lists every version. The design is `docs/superpowers/specs/2026-11-22-backlith-v1-design.md`, and the plans are in `docs/superpowers/plans/`. How it got here, and why, is in `docs/decisions.md`.
+---
+
+Backlith turns your Windows wallpaper into a set of tools. The app lays them out as one background, not as a pile of widgets, so nothing has to be placed by hand. The first tool shows the coming week from all of your calendars, and how busy each day is going to be.
+
+<p align="center">
+  <img src="docs/images/wallpaper-time-grid.png" alt="A Backlith wallpaper: the week of 23–29 November in the Time grid style, with events from a work and a personal calendar, a fullness bar for each day, a line marking now, and an icon zone named Downloads on the left." width="900">
+  <br>
+  <sub>The Time grid style, drawn by Backlith's own renderer from a sample week. Icons sit in the zone on the left.</sub>
+</p>
+
+## Features
+
+- **Your week on the desktop.** Every calendar in one view, with today highlighted, a line for "now", and a measure of how full each day is.
+- **Three calendar styles.** Day stacks, Skyline and Time grid.
+- **Any calendar.** Add a calendar's secret ICS link (Google, Outlook and others), or upload a timetable in Backlith's [schedule format](schemas/).
+- **Tidy icons.** Draw zones for your desktop icons. Backlith keeps icons inside them, moves new files into a zone within seconds, and puts them back after Explorer restarts or the display scaling changes.
+- **A plain wallpaper, not a running page.** Backlith draws the layout as a picture and sets it as the normal Windows wallpaper. No web engine stays running between redraws, so it idles at about 8 MB and 0% CPU.
+- **Easy to undo.** One click puts your icons and your old wallpaper back, and so does uninstalling.
+- **Private by design.** Calendar links stay in Windows Credential Manager and never reach a file, a log or the wallpaper.
+
+## Requirements
+
+- Windows 10 22H2 or Windows 11
+- x64 or ARM64
+
+## Install
+
+1. Download the installer for your PC from the [Releases page](https://github.com/xitij27/backlith/releases):
+   - `Backlith_<version>_x64-setup.exe` for most PCs
+   - `Backlith_<version>_arm64-setup.exe` for ARM PCs
+2. Run it. It installs for your user only, so it needs no admin rights.
+
+The installers are not signed yet, so Windows SmartScreen may warn you. Choose **More info › Run anyway** to continue.
+
+Each CI run also builds both installers, which you can download from the run's artifacts.
+
+## Getting started
+
+1. **Start Backlith.** On first run the planner opens. It shows your screen, with your taskbar where it really is.
+2. **Place the blocks.** Drag and resize the calendar and the icon zones. They snap to the desktop's icon grid.
+3. **Add your calendars.** Paste a secret ICS link, or upload a schedule file.
+4. **Pick a style and a background.** Choose a calendar style, and a picture or a solid colour for behind it.
+5. **Press Apply.** Your icons move into their zones and the new wallpaper appears within about a second.
+
+Backlith then runs in the tray. It redraws the wallpaper every 5 minutes, or straight away when something changes. Windows may hide the tray icon behind the **^** arrow.
+
+### The tray menu
+
+| Item | What it does |
+|---|---|
+| **Open planner** | Change the layout, calendars or style. |
+| **Redraw now** | Draw the wallpaper again straight away. |
+| **Pause** | Stop changing the wallpaper and moving icons. |
+| **Put my icons back** | Return every icon to where it was before Apply. |
+| **Restore my old wallpaper** | Bring back the wallpaper you had before Backlith. |
+| **Quit** | Stop Backlith until the next sign-in. |
+
+Backlith starts when you sign in to Windows. You can turn that off in the planner.
+
+### Uninstalling
+
+Uninstall Backlith from **Settings › Apps**. The uninstaller offers to put your icons and wallpaper back, and can delete Backlith's own data too.
 
 ## How it works
 
-Backlith is one Tauri app.
+Backlith is one [Tauri](https://tauri.app) app with three parts:
+
 - **The tray part:** a small Rust program that starts at sign-in. It fetches calendars and keeps desktop icons inside their zones.
-- **The wallpaper:** every 5 minutes, or when something changes, Backlith draws the layout as a picture and sets it as the normal Windows wallpaper. No web engine stays running in between.
-- **The planner:** a window where you place the calendar and the icon zones, pick the calendar's style and add calendars.
+- **The wallpaper:** the layout is drawn as a picture in a hidden WebView2 window, then set as the normal Windows wallpaper. An identical picture is not set again, and redraws slow down on battery saver and stop while the PC is locked.
+- **The planner:** the window where you place the calendar and the icon zones, pick the calendar's style and add calendars.
 
-## The code
+If you change the wallpaper yourself, Backlith notices and pauses instead of fighting you.
 
-| Folder | What it is |
-|---|---|
-| `crates/backlith-core` | Pure logic with no I/O: the week and busy sums, reading ICS, the schedule format, layouts, icon zones, settings and redraw timing. |
-| `crates/backlith-sources` | Fetching calendar links with a cache, and the secret store that keeps links out of every file. |
-| `app/src-tauri` | The Tauri app: `AppCore` (all command logic), the tray, the planner window, the timers, the renderer that draws the wallpaper picture (`render.rs`), and the `Desktop` trait with the real Windows desktop (`desktop/windows.rs`) and a pretend one for Linux. `examples/` holds the Windows probes, `tests/` the real-desktop tests. |
-| `app/src/render` | The wallpaper in React: base, zone panels, and the three calendar styles. |
-| `app/src/planner` | The planner window. |
-| `app/src/generated` | TypeScript types generated from the Rust types by `ts-rs`. Don't edit by hand. |
-| `schemas/` | The schedule format's JSON Schema and an example. |
-| `docs/mockups/` | The calendar mockups the styles follow. |
+## Privacy and secrets
 
-## Developing on Ubuntu
+A secret ICS link gives full read access to a calendar, so Backlith treats it like a password. Links are kept only in the system's secret store: Windows Credential Manager, or the Secret Service on Linux. They are never written to Backlith's files or logs, and never drawn on the wallpaper.
 
-Set-up, once:
+## FAQ
 
-```bash
-sudo apt install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-cd app && pnpm install
-```
+**Windows says "Windows protected your PC". Is that safe?**
+The installers aren't code-signed yet, so SmartScreen doesn't know them. Choose **More info › Run anyway**. You can check the download against the SHA-256 listed in the release notes, or build it yourself.
 
-Checks:
+**Can I click the calendar?**
+No. It's part of the wallpaper, a plain picture. To change what it shows, open the planner from the tray.
 
-```bash
-cargo test --workspace        # Rust; also regenerates app/src/generated
-cd app && pnpm test           # interface tests
-cd app && pnpm build          # type-check and build the interface
-```
+**What happens if I change the wallpaper myself?**
+Backlith notices at its next redraw and pauses, instead of changing it back. Untick **Pause** in the tray to bring the calendar back.
 
-`cd app && pnpm tauri dev` runs the app against the pretend desktop. That's only for development: the real behaviour can only be checked on Windows.
+**Will it slow my PC down?**
+Between redraws only the small tray part runs: about 8 MB of memory and no CPU. A redraw takes under a second.
 
-The interface tests use `app/src/render/__tests__/mockup-week.json`, which is made by `cargo run -p backlith-core --example mockup_render_input > app/src/render/__tests__/mockup-week.json`.
+**Does it work with several monitors?**
+Version 1 plans the main screen only. Icons on other screens are left alone.
 
-## Developing in WSL on Windows
+**Linux or macOS?**
+Not yet. Windows comes first; Ubuntu may follow.
 
-Windows builds are cross-compiled in WSL with [cargo-xwin](https://github.com/rust-cross/cargo-xwin). Programs started from WSL run in the signed-in Windows session, so Windows tests and the app run straight from WSL.
+## Known limitations
 
-Set-up, once, on top of the Ubuntu set-up above:
+- The main screen only.
+- Calendars come from ICS links or uploaded files; signing in with Google or Microsoft isn't there yet.
+- The installers are unsigned.
+- The interface is in English.
+- Renaming a desktop file makes Backlith treat it as a new icon, so it moves to the zone for new icons.
 
-```bash
-sudo apt install -y clang lld llvm nsis
-rustup target add x86_64-pc-windows-msvc
-cargo install --locked cargo-xwin
-corepack enable --install-directory ~/.local/bin pnpm && corepack install -g pnpm@10
-```
+## Roadmap
 
-Checks:
+- Sign in with Google and Microsoft, instead of pasting calendar links.
+- More tools on the background, beside the calendar.
+- Ubuntu.
+
+Version 1.0.0 is the first Windows release; see the [changelog](CHANGELOG.md) for what each version brought.
+
+## Building from source
+
+Backlith is a [Tauri](https://tauri.app) app: Rust for the Windows work, and TypeScript with React for the interface. You need Rust (stable), Node 24 and pnpm 10.
 
 ```bash
-# Rust tests, run on Windows. WSLENV passes the types' export folder to Windows;
-# the runner override runs the .exe directly instead of under wine.
-WSLENV=TS_RS_EXPORT_DIR/p CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER=env \
-  cargo xwin test --target x86_64-pc-windows-msvc --workspace
-cargo xwin build --target x86_64-pc-windows-msvc -p backlith-app
-cd app && pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
+git clone https://github.com/xitij27/backlith.git && cd backlith
+cargo test --workspace          # Rust tests
+cd app && pnpm install && pnpm test && pnpm build
 ```
 
-Tests that change the real desktop are `#[ignore]`d. They move an icon or set the wallpaper, and put it back. Run them only when the desktop's owner agrees:
+Installers are built on Windows, or cross-compiled from Linux or WSL. [`docs/development.md`](docs/development.md) has the full set-up, the Windows tests, the debugging probes and how a release is made.
 
-```bash
-WSLENV=TS_RS_EXPORT_DIR/p CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER=env \
-  cargo xwin test --target x86_64-pc-windows-msvc -p backlith-app --test windows_desktop -- --ignored --test-threads=1
-```
+## Documentation
 
-Running the app on Windows from WSL:
+- [`CHANGELOG.md`](CHANGELOG.md): every version.
+- [`docs/development.md`](docs/development.md): building, testing, the project layout and releasing.
+- [`docs/decisions.md`](docs/decisions.md): the research, decisions, test results and open questions, and how the project got here.
+- [`docs/superpowers/specs/2026-11-22-backlith-v1-design.md`](docs/superpowers/specs/2026-11-22-backlith-v1-design.md): the v1 design.
+- [`docs/superpowers/plans/`](docs/superpowers/plans/): the build plans.
+- [`docs/windows-checklist.md`](docs/windows-checklist.md): the hand-check for each release.
 
-```bash
-cd app && pnpm build && cd ..        # the interface, embedded into the exe
-touch app/src-tauri/src/lib.rs       # make sure the new interface is embedded
-cargo xwin build --target x86_64-pc-windows-msvc -p backlith-app --features tauri/custom-protocol --bin backlith
-# copy target/x86_64-pc-windows-msvc/debug/backlith.exe to a Windows folder and run it from there
-```
+## Contributing
 
-Without `--features tauri/custom-protocol`, a build outside `tauri build` loads the interface from the dev server (`localhost:1420`). The debug build keeps a console, so its errors are visible. On first run the planner opens. After that it's under Backlith's tray icon, which Windows may put in the hidden icons behind the **^** arrow.
+Issues and pull requests are welcome. Before a larger change, read [`docs/decisions.md`](docs/decisions.md) and open an issue to talk it through. Start every new source file with `SPDX-License-Identifier: GPL-3.0-or-later` as a comment, and only bring in code under a GPL-3.0-compatible licence.
 
-Probes in `app/src-tauri/examples/`, built the same way (`--example <name>`; `render_capture` needs `--features tauri/custom-protocol`):
+## Acknowledgements
 
-| Probe | What it does |
-|---|---|
-| `desktop_probe` | Prints the screen, work area, scale, Auto arrange, grid spacing and every icon with its position. Changes nothing. `desktop_probe move <id> <x> <y>` moves one icon. |
-| `wallpaper_probe` | Prints the wallpaper file. `wallpaper_probe set <file>` sets it. |
-| `render_capture` | Draws a render input into a PNG in a hidden WebView2 window and prints how long it took (spike 1). |
-
-### Where the tests run
-
-| Tests | Linux | Windows |
-|---|---|---|
-| `backlith-core` (`cargo test -p backlith-core`) | 102 | 101 (one is Unix-only) |
-| `backlith-sources` | 10 | 10 (the secret store is Credential Manager there) |
-| `backlith-app` | 32 | 33 (plus the renderer's URL test) |
-| `backlith-app` `tests/windows_desktop.rs` (the real desktop) | — | 3, plus 2 `#[ignore]`d that change it |
-| Interface (`pnpm test`) | 56 | — |
-
-The counts are as of 2 December 2026. What each one found, and what went wrong on the way, is in `docs/decisions.md`.
-
-## Secrets
-
-Calendar links (secret ICS addresses) give full read access to a calendar. Backlith keeps them only in the system's secret store: Windows Credential Manager, or the Secret Service on Linux. They are never in its files, logs or the wallpaper.
+Built with [Tauri](https://tauri.app), [React](https://react.dev) and [windows-rs](https://github.com/microsoft/windows-rs). Calendars are read with [icalendar](https://crates.io/crates/icalendar) and [rrule](https://crates.io/crates/rrule). The wallpaper uses the [Inter](https://rsms.me/inter/) and [Space Grotesk](https://github.com/floriankarsten/space-grotesk) typefaces (SIL Open Font License). Icon zones were inspired by Stardock Fences.
 
 ## License
 

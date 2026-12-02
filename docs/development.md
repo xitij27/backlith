@@ -1,0 +1,129 @@
+# Developing Backlith
+
+How to build, test and run Backlith from source. For what it is and how to use it, see the [README](../README.md). The decisions behind the code, and everything learned while building it, are in [`decisions.md`](decisions.md).
+
+Backlith is developed on Ubuntu and in WSL on Windows. Windows builds are cross-compiled with [cargo-xwin](https://github.com/rust-cross/cargo-xwin).
+
+## Ubuntu
+
+Set-up, once:
+
+```bash
+sudo apt install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+cd app && pnpm install
+```
+
+Checks:
+
+```bash
+cargo test --workspace        # Rust; also regenerates app/src/generated
+cd app && pnpm test           # interface tests
+cd app && pnpm build          # type-check and build the interface
+```
+
+`cd app && pnpm tauri dev` runs the app against a pretend desktop. That's only for development: the real behaviour can only be checked on Windows.
+
+The interface tests use `app/src/render/__tests__/mockup-week.json`, which is made by `cargo run -p backlith-core --example mockup_render_input > app/src/render/__tests__/mockup-week.json`.
+
+## WSL on Windows
+
+Programs started from WSL run in the signed-in Windows session, so Windows tests and the app run straight from WSL.
+
+Set-up, once, on top of the Ubuntu set-up:
+
+```bash
+sudo apt install -y clang lld llvm nsis
+rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+cargo install --locked cargo-xwin
+corepack enable --install-directory ~/.local/bin pnpm && corepack install -g pnpm@10
+```
+
+Checks and the installers:
+
+```bash
+# Rust tests, run on Windows. WSLENV passes the types' export folder to Windows;
+# the runner override runs the .exe directly instead of under wine.
+WSLENV=TS_RS_EXPORT_DIR/p CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER=env \
+  cargo xwin test --target x86_64-pc-windows-msvc --workspace
+cd app && pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc    # or aarch64-pc-windows-msvc
+```
+
+The installers land in `target/<target>/release/bundle/nsis/`.
+
+Tests that change the real desktop are `#[ignore]`d. They move an icon, set the wallpaper, write a `Run` value or create a Desktop file, and put it back. Run them only when the desktop's owner agrees:
+
+```bash
+WSLENV=TS_RS_EXPORT_DIR/p CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER=env \
+  cargo xwin test --target x86_64-pc-windows-msvc -p backlith-app --test windows_desktop -- --ignored --test-threads=1
+```
+
+Running a debug build on Windows:
+
+```bash
+cd app && pnpm build && cd ..        # the interface, embedded into the exe
+touch app/src-tauri/src/lib.rs       # make sure the new interface is embedded
+cargo xwin build --target x86_64-pc-windows-msvc -p backlith-app --features tauri/custom-protocol --bin backlith
+# copy target/x86_64-pc-windows-msvc/debug/backlith.exe to a Windows folder and run it from there
+```
+
+Without `--features tauri/custom-protocol`, a build outside `tauri build` loads the interface from the dev server (`localhost:1420`). The debug build keeps a console, so its errors are visible, and it never touches the `Run` key.
+
+Things that catch people out:
+- WSL passes environment variables to Windows programs only when `WSLENV` names them.
+- A Windows program run inside a shell `while read` loop swallows the loop's input; give it `</dev/null`.
+- Don't run `cargo fmt`: the code isn't laid out by rustfmt's defaults.
+
+## Windows probes
+
+Small tools in `app/src-tauri/examples/`, built the same way (`--example <name>`; `render_capture` needs `--features tauri/custom-protocol`):
+
+| Probe | What it does |
+|---|---|
+| `desktop_probe` | Prints the screen, work area, scale, Auto arrange, grid alignment, grid spacing and every icon with its position. Changes nothing. `desktop_probe move <id> <x> <y>` moves one icon; `desktop_probe align on\|off` sets "Align icons to grid". |
+| `wallpaper_probe` | Prints the wallpaper file. `wallpaper_probe set <file>` sets it. |
+| `render_capture` | Draws a render input into a PNG in a hidden WebView2 window and prints how long it took. |
+
+## Tests
+
+| Tests | Linux | Windows |
+|---|---|---|
+| `backlith-core` | yes | yes (one test is Unix-only) |
+| `backlith-sources` | yes | yes (the secret store is Credential Manager there) |
+| `backlith-app` unit tests | yes | yes |
+| `backlith-app` `tests/windows_desktop.rs` (the real desktop) | — | on a real PC only; the changing ones are `#[ignore]`d |
+| Interface (`pnpm test`) | yes | — |
+
+## Continuous integration
+
+[CI](../.github/workflows/ci.yml) runs on every push and pull request:
+- **Linux job:** runs the Rust and interface tests, and builds the interface.
+- **Windows job:** runs the Rust tests natively, and builds the x64 and ARM64 installers as artifacts.
+
+The tests that need a signed-in desktop run only on a real PC. Each release is checked by hand with the [Windows release checklist](windows-checklist.md).
+
+## Releasing
+
+1. Set the version in `Cargo.toml` (workspace), `app/package.json` and `app/src-tauri/tauri.conf.json`, and add the version's entry to [`CHANGELOG.md`](../CHANGELOG.md).
+2. Build both installers, and run the [release checklist](windows-checklist.md) on the x64 one.
+3. Tag `v<version>`, push, and attach both installers to a GitHub Release.
+
+## Project layout
+
+| Folder | What it is |
+|---|---|
+| `crates/backlith-core` | Pure logic with no I/O: the week and busy sums, reading ICS, the schedule format, layouts, icon zones, settings and redraw timing. |
+| `crates/backlith-sources` | Fetching calendar links with a cache, and the secret store that keeps links out of every file. |
+| `app/src-tauri` | The Tauri app: `AppCore` (all command logic), the tray, the planner window, the timers, the wallpaper renderer (`render.rs`), and the `Desktop` trait with the real Windows desktop (`desktop/windows.rs`) and a pretend one for Linux. `examples/` holds the Windows probes, `tests/` the real-desktop tests, `windows/hooks.nsh` the installer's hooks. |
+| `app/src/render` | The wallpaper in React: base, zone panels, and the three calendar styles. |
+| `app/src/planner` | The planner window. |
+| `app/src/generated` | TypeScript types generated from the Rust types by `ts-rs`. Don't edit by hand. |
+| `schemas/` | The schedule format's JSON Schema and an example. |
+| `docs/` | Decisions, the design and plans, the release checklist, mockups and this guide. |
+
+## Code rules
+
+- Start every new source file with `SPDX-License-Identifier: GPL-3.0-or-later` as a comment.
+- Only bring in code and dependencies under a GPL-3.0-compatible licence (MIT, BSD, Apache-2.0, MPL-2.0, ISC, GPL-3.0).
+- Calendar links and tokens never go into the repository, a file, a log or the wallpaper.
+- Record decisions and findings in [`decisions.md`](decisions.md) with the work that produced them.
