@@ -643,6 +643,18 @@ Checked with a silent install and uninstall on this PC: no Desktop shortcut, the
 
 Tagged `v1.0.0` and pushed `main` and the tag. Publishing a GitHub Release is still the author's call.
 
+## Backlith 1.0.0 released (2 December 2026)
+
+The author: "yes if the fixes are donem we can make a new public release".
+- CI passed both jobs, Linux and Windows, on `2599bcc`, the `v1.0.0` commit, for both the `main` and the tag runs.
+- The public GitHub Release "Backlith 1.0.0" (https://github.com/xitij27/backlith/releases/tag/v1.0.0) carries the two installers built in WSL, the ones whose checksums are recorded above. The release notes list the checksums, explain SmartScreen, and summarise the features and limits.
+- The installers were downloaded back from GitHub and matched their checksums.
+
+The README was also reworked, at the author's request ("make the README more professional … look at other project readmes"):
+- It builds on an uncommitted rewrite already in the working tree, most likely from the peer session `backlith-08`, which was idle by then.
+- Added: a screenshot (`docs/images/wallpaper-time-grid.png`, the mockup week drawn by Backlith's renderer, with made-up events), an FAQ, known limitations, a roadmap and acknowledgements. User sections now come before developer ones.
+- The detailed build, test, probe and release steps moved to `docs/development.md`.
+
 ## Versions (2 December 2026)
 
 The author: "name it in versions. Let me know when we are ready to release v1 for windows." Claude's scheme, in `CHANGELOG.md`:
