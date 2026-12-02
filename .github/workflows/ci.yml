@@ -29,3 +29,33 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm test
           pnpm build
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
+      # The real-desktop tests (app/src-tauri/tests/windows_desktop.rs) need a signed-in desktop, which CI runners don't have; they run on a real PC.
+      - name: Rust tests
+        run: |
+          cargo test --workspace --locked --exclude backlith-app
+          cargo test -p backlith-app --lib --locked
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - name: Installers for x64 and ARM64
+        working-directory: app
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm tauri build --target x86_64-pc-windows-msvc
+          pnpm tauri build --target aarch64-pc-windows-msvc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backlith-windows-installers
+          path: target/*/release/bundle/nsis/*-setup.exe

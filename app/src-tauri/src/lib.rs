@@ -157,6 +157,15 @@ pub fn run() {
             std::process::exit(1);
         }
     };
+    // The uninstaller runs `backlith.exe --undo` when the user asks it to put things back.
+    if std::env::args().any(|a| a == "--undo") {
+        for (what, result) in [("icons", core.put_icons_back()), ("wallpaper", core.restore_wallpaper())] {
+            if let Err(e) = result {
+                eprintln!("Backlith could not put the {what} back: {e}");
+            }
+        }
+        return;
+    }
     let for_setup = core.clone();
     tauri::Builder::default()
         // First, so a second copy hands over before starting anything: it opens the planner here and exits.
