@@ -92,10 +92,10 @@ COM runs on a thread of its own (STA) that owns the folder view; the trait's met
 
 ## Task 7: Start-up, one copy, CSP
 
-- [ ] Start at sign-in through the current user's `Run` key, with a setting to turn it off (`tauri-plugin-autostart` uses the `Run` key).
-- [ ] One copy at a time (`tauri-plugin-single-instance`). A second launch opens the planner.
-- [ ] A CSP for the planner and the render page, once Task 1 shows what they load.
-- [ ] No console window: the release build uses the Windows GUI subsystem (`windows_subsystem = "windows"`).
+- [x] Start at sign-in through the current user's `Run` key, with a setting to turn it off (`tauri-plugin-autostart` uses the `Run` key).
+- [x] One copy at a time (`tauri-plugin-single-instance`). A second launch opens the planner.
+- [x] A CSP for the planner and the render page, once Task 1 shows what they load.
+- [x] No console window: the release build uses the Windows GUI subsystem (`windows_subsystem = "windows"`).
 
 ## Task 8: Installer and CI
 

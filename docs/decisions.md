@@ -445,6 +445,24 @@ Open:
 - Backlith's log says "Error removing system tray icon" when Explorer restarts. Harmless: the author checked after the restarts, and Backlith's tray icon was still there ("yes it is still there", 2 December 2026).
 - At start-up, Backlith doesn't take the desktop back the way it does after an Explorer restart. So if Explorer lost Backlith's settings while Backlith wasn't running, the icons stay where Explorer put them until the next Apply.
 
+## Task 7: start-up, one copy, CSP (2 December 2026)
+
+Built:
+- **Start at sign-in:** the user's `Run` key follows the start-at-sign-in setting, set at start-up and whenever it changes. Debug builds never touch it. The planner has a "Start Backlith when I sign in to Windows" checkbox.
+- **One copy at a time:** `tauri-plugin-single-instance` (Apache-2.0 OR MIT, the only new crate). A second start opens the planner in the running copy.
+- **The planner window** opens centred.
+- **CSP:** `default-src 'self' ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data:; style-src 'self' 'unsafe-inline'`. Inline styles are needed for React's style attributes.
+- **No console:** already in place (`windows_subsystem = "windows"` for release builds).
+
+Checked on this PC, with the author's yes ("All of it"):
+- The `Run` key test wrote, read and deleted a `BacklithTest` value, and nothing was left behind.
+- The planner opened centred and fully drawn under the CSP.
+- A second start exited with code 0, leaving exactly one Backlith running.
+- The release exe's PE subsystem is GUI, so no console.
+- The release build wrote `Backlith` = `"C:\Users\Kshitij\AppData\Local\Temp\backlith-run\backlith-release.exe"` under `Run`.
+- **Not tried live:** unticking the checkbox in the planner. The author moved on before it was done, so Claude quit the test copy, removed the `Run` value and deleted the fresh `%APPDATA%\Backlith` itself. Removing the value is covered by the registry test, and the setting's logic by a core test; task 8's install test should tick and untick the checkbox once.
+- Version 0.4.0 is tagged `v0.4.0`.
+
 ## Versions (2 December 2026)
 
 The author: "name it in versions. Let me know when we are ready to release v1 for windows." Claude's scheme, in `CHANGELOG.md`:

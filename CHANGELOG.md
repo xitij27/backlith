@@ -5,7 +5,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 ## 1.0.0 — first Windows release (not ready yet)
 
 What's left before it:
-- **0.4.0's real-PC check:** unticking "Start Backlith when I sign in" removes the startup entry.
+- Untick "Start Backlith when I sign in" in the installed planner once and check the startup entry goes (part of task 8's install test).
 - **Plan 2, task 8:**
   - a per-user installer for x64 and ARM64
   - uninstalling offers to put the icons and wallpaper back
