@@ -4,4 +4,9 @@ import type { PointPx } from "./PointPx";
 /**
  * Taken once, before Backlith first moves icons or changes the wallpaper.
  */
-export type UndoRecord = { version: number, icons: Array<[string, PointPx]>, wallpaper: string | null, takenAt: string, };
+export type UndoRecord = { version: number, icons: Array<[string, PointPx]>, wallpaper: string | null, takenAt: string, 
+/**
+ * Auto arrange and "Align icons to grid" before Apply turned them off.
+ * Missing from records taken before 0.4.0's uninstall test.
+ */
+autoArrange: boolean | null, alignToGrid: boolean | null, };

@@ -463,6 +463,36 @@ Checked on this PC, with the author's yes ("All of it"):
 - **Not tried live:** unticking the checkbox in the planner. The author moved on before it was done, so Claude quit the test copy, removed the `Run` value and deleted the fresh `%APPDATA%\Backlith` itself. Removing the value is covered by the registry test, and the setting's logic by a core test; task 8's install test should tick and untick the checkbox once.
 - Version 0.4.0 is tagged `v0.4.0`.
 
+## Task 8: installer and CI (2 December 2026)
+
+Built:
+- **Installers:** Tauri's NSIS bundle, per-user (no admin), for x64 and ARM64: `Backlith_0.4.0_x64-setup.exe` (4.8 MB) and `Backlith_0.4.0_arm64-setup.exe` (4.4 MB). Both cross-compile in WSL, aws-lc included (plan 1's worry about ARM64 didn't come true). Installer names carry the version.
+- **Uninstall hook** (`app/src-tauri/windows/hooks.nsh`):
+  - it stops Backlith first, because Tauri's template runs `NSIS_HOOK_PREUNINSTALL` before its own running-app check
+  - it deletes the `Run` value
+  - unless silent, it asks "Put your desktop icons and wallpaper back the way they were before Backlith?" and runs `backlith.exe --undo`, which puts the icons and the wallpaper back and exits without starting the app
+- **CI** (`.github/workflows/ci.yml`): a `windows-latest` job runs the Rust tests except the real-desktop ones (CI runners have no signed-in desktop), builds both installers and uploads them. It has not run yet: that needs a push, which is the author's call.
+
+The install test on this PC, with the author's yes ("Yes, full test"):
+1. **Silent install (`/S`):** exit code 0, no admin prompt. It installed to `%LOCALAPPDATA%\Backlith` (`backlith.exe`, `uninstall.exe`), added a Start menu shortcut, and an installed-apps entry "Backlith 0.4.0".
+2. **First start:** the installed Backlith started, and its `Run` value pointed at the installed exe.
+3. **The startup checkbox:** the author unticked it, which removed the value and saved `startAtSignIn: false` (the live check left over from 0.4.0). Ticking it again brought the value back.
+4. **Apply:** the calendar wallpaper was set, the icons went into the zone, grid alignment was turned off, and the undo record was written.
+5. **Uninstall** (the author answered Yes to putting things back):
+   - put back: the wallpaper, and the icons, identical to before the install
+   - removed: Backlith stopped, and the `Run` value, program folder, installed-apps entry and Start menu shortcut were gone
+   - **not put back:** "Align icons to grid" stayed off, because the undo record didn't keep it
+   - **left behind:** `%APPDATA%\Backlith`, because the uninstaller's "delete app data" box only covers Tauri's own `%LOCALAPPDATA%\dev.backlith.app`
+   - **a flaw:** the installed-apps entry showed the publisher as "backlith", taken from the identifier
+   Claude turned grid alignment back on and deleted the leftover data by hand.
+
+Fixed afterwards:
+- The undo record also keeps Auto arrange and grid alignment from before Apply, and "Put my icons back" (and so the uninstaller) restores them after moving the icons. Both are new optional fields, so older undo files still load (tested). **Ruling (Claude):** this replaces plan 1's call that undo restores positions only. The author's desktop showed that leaving grid alignment off isn't "as it was". Cost if wrong: none found.
+- Ticking "delete app data" in the uninstaller also removes `%APPDATA%\Backlith` (`NSIS_HOOK_POSTUNINSTALL`).
+- The publisher is set to "Kshitij Parashar".
+
+**Not yet tried live:** these three fixes went in after the install test. A second install and uninstall should check them (task 9's checklist).
+
 ## Versions (2 December 2026)
 
 The author: "name it in versions. Let me know when we are ready to release v1 for windows." Claude's scheme, in `CHANGELOG.md`:

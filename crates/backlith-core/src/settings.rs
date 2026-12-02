@@ -67,6 +67,12 @@ pub struct UndoRecord {
     pub icons: Vec<(String, PointPx)>,
     pub wallpaper: Option<String>,
     pub taken_at: NaiveDateTime,
+    /// Auto arrange and "Align icons to grid" before Apply turned them off.
+    /// Missing from records taken before 0.4.0's uninstall test.
+    #[serde(default)]
+    pub auto_arrange: Option<bool>,
+    #[serde(default)]
+    pub align_to_grid: Option<bool>,
 }
 
 /// Everything the renderer needs to draw the background.

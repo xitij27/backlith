@@ -116,8 +116,18 @@ fn put_icons_back_restores_positions() {
     let e = env();
     let original = positions(&e.desktop);
     applied(&e);
+    assert!(!e.desktop.auto_arrange().unwrap() && !e.desktop.align_to_grid().unwrap());
     e.core.put_icons_back().unwrap();
     assert_eq!(positions(&e.desktop), original);
+    // The settings Apply turned off come back too (found by the uninstall test).
+    assert!(e.desktop.align_to_grid().unwrap() && e.desktop.auto_arrange().unwrap());
+}
+
+#[test]
+fn an_undo_record_from_before_the_settings_were_kept_still_loads() {
+    let old = r#"{"version":1,"icons":[],"wallpaper":null,"takenAt":"2026-12-02T07:12:56"}"#;
+    let record: UndoRecord = serde_json::from_str(old).unwrap();
+    assert_eq!((record.auto_arrange, record.align_to_grid), (None, None));
 }
 
 #[test]

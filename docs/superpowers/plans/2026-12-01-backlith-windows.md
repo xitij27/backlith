@@ -99,10 +99,10 @@ COM runs on a thread of its own (STA) that owns the folder view; the trait's met
 
 ## Task 8: Installer and CI
 
-- [ ] Tauri's NSIS bundle, per-user (`installMode: currentUser`), carrying the WebView2 bootstrapper. Builds for x64 and ARM64 (`aarch64-pc-windows-msvc`; check aws-lc-rs there).
-- [ ] Uninstall offers to restore the old wallpaper and put the icons back (an NSIS hook that runs `backlith.exe --undo`).
-- [ ] CI: a `windows-latest` job runs `cargo test` and builds both installers as artifacts.
-- [ ] With the author's yes: install on this PC, run it, uninstall.
+- [x] Tauri's NSIS bundle, per-user (`installMode: currentUser`), carrying the WebView2 bootstrapper. Builds for x64 and ARM64 (`aarch64-pc-windows-msvc`; check aws-lc-rs there).
+- [x] Uninstall offers to restore the old wallpaper and put the icons back (an NSIS hook that runs `backlith.exe --undo`).
+- [x] CI: a `windows-latest` job runs `cargo test` and builds both installers as artifacts.
+- [x] With the author's yes: install on this PC, run it, uninstall.
 
 ## Task 9: Checklist and measurements
 

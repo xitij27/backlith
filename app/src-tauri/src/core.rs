@@ -291,6 +291,8 @@ impl AppCore {
                 icons: icons.iter().map(|i| (i.id.clone(), i.position)).collect(),
                 wallpaper: self.desktop.current_wallpaper().map_err(fail)?,
                 taken_at: local_now(),
+                auto_arrange: Some(self.desktop.auto_arrange().map_err(fail)?),
+                align_to_grid: Some(self.desktop.align_to_grid().map_err(fail)?),
             };
             save_json(&self.undo_path(), &record).map_err(|e| e.to_string())?;
         }
@@ -454,7 +456,16 @@ impl AppCore {
 
     pub fn put_icons_back(&self) -> Result<(), String> {
         let record = self.undo_record()?;
-        self.desktop.move_icons(&record.icons).map_err(|e| e.to_string())
+        let fail = |e: anyhow::Error| e.to_string();
+        self.desktop.move_icons(&record.icons).map_err(fail)?;
+        // Then the settings Apply turned off, so Windows keeps the icons where they now are.
+        if record.align_to_grid == Some(true) {
+            self.desktop.set_align_to_grid(true).map_err(fail)?;
+        }
+        if record.auto_arrange == Some(true) {
+            self.desktop.set_auto_arrange(true).map_err(fail)?;
+        }
+        Ok(())
     }
 
     pub fn restore_wallpaper(&self) -> Result<(), String> {

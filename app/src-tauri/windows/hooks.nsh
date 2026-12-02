@@ -14,3 +14,11 @@
   ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --undo'
   backlith_no_undo:
 !macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  ; The uninstaller's "delete app data" box covers Tauri's own folder;
+  ; Backlith's settings, cache and pictures live in %APPDATA%\Backlith.
+  ${If} $DeleteAppDataCheckboxState = 1
+    RMDir /r "$APPDATA\Backlith"
+  ${EndIf}
+!macroend
