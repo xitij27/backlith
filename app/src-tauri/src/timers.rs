@@ -27,9 +27,7 @@ pub fn spawn(app: AppHandle, core: Arc<AppCore>) {
             if display.is_some() && display != last_display {
                 last_display = display;
                 core.mark_dirty();
-                if let Err(e) = core.keep_icons_in_zones() {
-                    eprintln!("Backlith: {e}");
-                }
+                crate::place_icons(&app, &core);
             }
             // The clock jumped past two ticks: the PC was asleep.
             if now - last_tick > chrono::Duration::from_std(TICK_EVERY * 2).unwrap_or_default() {

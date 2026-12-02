@@ -387,3 +387,12 @@ async fn a_change_wakes_the_timer_at_once() {
     e.core.wait_for_change(std::time::Duration::from_millis(200)).await;
     assert!(start.elapsed() >= std::time::Duration::from_millis(200), "nothing changed, so it waits");
 }
+
+#[test]
+fn overflow_notices_name_the_zone_and_count() {
+    let e = env();
+    let zone = |id: &str, n: usize| ZoneOverflow { zone_id: id.into(), icon_ids: (0..n).map(|i| format!("icon-{i}")).collect() };
+    assert_eq!(e.core.overflow_notice(&[]), None);
+    assert_eq!(e.core.overflow_notice(&[zone("zone-1", 3)]).as_deref(), Some("3 icons don't fit in Shortcuts"));
+    assert_eq!(e.core.overflow_notice(&[zone("zone-1", 1)]).as_deref(), Some("1 icon doesn't fit in Shortcuts"));
+}

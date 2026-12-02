@@ -232,6 +232,112 @@ pub fn session_locked() -> bool {
     }
 }
 
+/// What changed on the desktop, for [`watch`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DesktopChange {
+    /// A file or folder appeared in, left or was renamed in a desktop folder.
+    Files,
+    /// Explorer restarted and its desktop is back.
+    ExplorerRestarted,
+}
+
+/// The user's Desktop folder and the Public Desktop, wherever they live
+/// (the user's may be redirected, for example to OneDrive).
+pub fn desktop_folders() -> anyhow::Result<Vec<std::path::PathBuf>> {
+    use windows::Win32::UI::Shell::{SHGetKnownFolderPath, FOLDERID_Desktop, FOLDERID_PublicDesktop, KF_FLAG_DEFAULT};
+    [FOLDERID_Desktop, FOLDERID_PublicDesktop]
+        .iter()
+        .map(|id| unsafe {
+            let path = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None)?;
+            let s = path.to_string();
+            CoTaskMemFree(Some(path.0 as _));
+            Ok(std::path::PathBuf::from(s?))
+        })
+        .collect()
+}
+
+/// Explorer's process (the one owning the desktop's shell window), to wait on.
+fn explorer_process() -> Option<windows::Win32::Foundation::HANDLE> {
+    use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE};
+    use windows::Win32::UI::WindowsAndMessaging::{GetShellWindow, GetWindowThreadProcessId};
+    unsafe {
+        let shell = GetShellWindow();
+        if shell.is_invalid() {
+            return None;
+        }
+        let mut pid = 0;
+        GetWindowThreadProcessId(shell, Some(&mut pid));
+        OpenProcess(PROCESS_SYNCHRONIZE, false, pid).ok()
+    }
+}
+
+/// Calls `on_change` from a thread of its own when the desktop folders
+/// change (once things have been quiet for 2 s, so Explorer has shown the
+/// new icon) and when Explorer is back after a restart. The thread waits
+/// inside Windows, so it costs nothing between changes.
+pub fn watch(on_change: impl Fn(DesktopChange) + Send + 'static) -> anyhow::Result<()> {
+    use std::time::Duration;
+    use windows::core::HSTRING;
+    use windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0, WAIT_TIMEOUT};
+    use windows::Win32::Storage::FileSystem::{
+        FindFirstChangeNotificationW, FindNextChangeNotification, FILE_NOTIFY_CHANGE_DIR_NAME, FILE_NOTIFY_CHANGE_FILE_NAME,
+    };
+    use windows::Win32::System::Threading::{WaitForMultipleObjects, INFINITE};
+    use windows::Win32::UI::WindowsAndMessaging::GetShellWindow;
+
+    let folders = desktop_folders()?;
+    let watches = folders
+        .iter()
+        .map(|f| unsafe {
+            FindFirstChangeNotificationW(&HSTRING::from(f.as_os_str()), false, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME)
+        })
+        .collect::<windows::core::Result<Vec<_>>>()?;
+    // Raw handles aren't Send; they're only used on the watcher thread from here.
+    let raw: Vec<usize> = watches.iter().map(|h| h.0 as usize).collect();
+    std::thread::Builder::new().name("backlith-desktop-watch".into()).spawn(move || {
+        let watches: Vec<_> = raw.into_iter().map(|h| windows::Win32::Foundation::HANDLE(h as _)).collect();
+        let index = |r: windows::Win32::Foundation::WAIT_EVENT| r.0.wrapping_sub(WAIT_OBJECT_0.0) as usize;
+        loop {
+            let explorer = explorer_process();
+            let mut handles = watches.clone();
+            handles.extend(explorer);
+            // Without Explorer to wait on, look for it again every 5 s.
+            let r = unsafe { WaitForMultipleObjects(&handles, false, if explorer.is_some() { INFINITE } else { 5000 }) };
+            if let Some(e) = explorer {
+                let _ = unsafe { CloseHandle(e) };
+            }
+            let i = index(r);
+            if i < watches.len() {
+                let _ = unsafe { FindNextChangeNotification(watches[i]) };
+                // Let a burst of changes settle.
+                loop {
+                    let r = unsafe { WaitForMultipleObjects(&watches, false, 2000) };
+                    let j = index(r);
+                    if r == WAIT_TIMEOUT || j >= watches.len() {
+                        break;
+                    }
+                    let _ = unsafe { FindNextChangeNotification(watches[j]) };
+                }
+                on_change(DesktopChange::Files);
+            } else if explorer.is_some() && i == watches.len() {
+                // Explorer exited: wait for its new desktop, then let it settle.
+                for _ in 0..120 {
+                    std::thread::sleep(Duration::from_millis(500));
+                    if !unsafe { GetShellWindow() }.is_invalid() {
+                        break;
+                    }
+                }
+                std::thread::sleep(Duration::from_secs(2));
+                on_change(DesktopChange::ExplorerRestarted);
+            } else if r != WAIT_TIMEOUT {
+                eprintln!("Backlith: watching the desktop failed; trying again in 5 s");
+                std::thread::sleep(Duration::from_secs(5));
+            }
+        }
+    })?;
+    Ok(())
+}
+
 type Job = Box<dyn FnOnce() + Send>;
 
 /// The real desktop. Every call runs on one COM thread owned by this value.

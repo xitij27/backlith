@@ -93,3 +93,30 @@ fn sets_the_wallpaper_and_restores_it() {
     assert_eq!(set.unwrap().as_deref(), Some(file.to_str().unwrap()));
     assert_eq!(d.current_wallpaper().unwrap().as_deref(), Some(old.as_str()));
 }
+
+#[test]
+fn both_desktop_folders_are_found() {
+    let folders = backlith_app::desktop::windows::desktop_folders().unwrap();
+    assert_eq!(folders.len(), 2);
+    for f in &folders {
+        assert!(f.is_dir(), "{} is not a folder", f.display());
+    }
+}
+
+/// Creates a file on the user's Desktop, expects the watcher to report it,
+/// and deletes it again.
+#[test]
+#[ignore = "creates a file on the real Desktop; run only with the author's yes"]
+fn the_watcher_reports_a_new_desktop_file() {
+    use backlith_app::desktop::windows::{desktop_folders, watch, DesktopChange};
+    let (tx, rx) = std::sync::mpsc::channel();
+    watch(move |c| {
+        let _ = tx.send(c);
+    })
+    .unwrap();
+    let file = desktop_folders().unwrap()[0].join("backlith-watch-test.txt");
+    std::fs::write(&file, b"Backlith's watcher test; safe to delete.").unwrap();
+    let got = rx.recv_timeout(std::time::Duration::from_secs(10));
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(got, Ok(DesktopChange::Files));
+}

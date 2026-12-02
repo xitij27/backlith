@@ -365,6 +365,30 @@ impl AppCore {
         Ok(WallpaperOutcome::Set)
     }
 
+    /// The tray's notice for icons that don't fit, e.g. "3 icons don't fit
+    /// in Downloads", or None when everything fits.
+    pub fn overflow_notice(&self, overflow: &[ZoneOverflow]) -> Option<String> {
+        let state = self.lock();
+        let name = |id: &str| {
+            state.settings.layout.items.iter().find_map(|i| match &i.item {
+                ItemKind::IconZone(z) if i.id == id => Some(z.name.clone()),
+                _ => None,
+            })
+        };
+        let parts: Vec<String> = overflow
+            .iter()
+            .filter(|o| !o.icon_ids.is_empty())
+            .map(|o| {
+                let zone = name(&o.zone_id).unwrap_or_else(|| "a zone".into());
+                match o.icon_ids.len() {
+                    1 => format!("1 icon doesn't fit in {zone}"),
+                    n => format!("{n} icons don't fit in {zone}"),
+                }
+            })
+            .collect();
+        (!parts.is_empty()).then(|| parts.join("; "))
+    }
+
     /// Pauses redrawing and keeps it paused across restarts.
     pub fn pause(&self) -> Result<(), String> {
         let mut state = self.lock();

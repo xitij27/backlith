@@ -40,6 +40,33 @@ pub fn open_planner(app: &AppHandle) -> tauri::Result<()> {
 /// The tray's Pause item, kept so Backlith can tick it when it pauses itself.
 struct PauseItem(CheckMenuItem<tauri::Wry>);
 
+/// Whether the tray's tooltip is showing an overflow notice, so it can be
+/// cleared once everything fits again.
+struct OverflowShown(std::sync::Mutex<bool>);
+
+/// Puts icons into their zones and shows in the tray which don't fit.
+/// Runs at start-up, after a desktop change and after a scaling change.
+pub fn place_icons(app: &AppHandle, core: &AppCore) {
+    let plan = match core.keep_icons_in_zones() {
+        Ok(plan) => plan,
+        Err(e) => return eprintln!("Backlith could not place icons: {e}"),
+    };
+    let notice = core.overflow_notice(&plan.overflow);
+    let (Some(tray), Some(shown)) = (app.tray_by_id("backlith"), app.try_state::<OverflowShown>()) else { return };
+    let mut shown = shown.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    match notice {
+        Some(text) => {
+            let _ = tray.set_tooltip(Some(text));
+            *shown = true;
+        }
+        None if *shown => {
+            let _ = tray.set_tooltip(Some("Backlith"));
+            *shown = false;
+        }
+        None => {}
+    }
+}
+
 /// Shows in the tray that Backlith has paused itself, and why.
 pub fn show_paused(app: &AppHandle, why: &str) {
     if let Some(item) = app.try_state::<PauseItem>() {
@@ -145,6 +172,16 @@ pub fn run() {
         .setup(move |app| {
             let paused = for_setup.planner_state(chrono::Local::now().naive_local()).map(|s| s.settings.paused).unwrap_or(false);
             build_tray(app.handle(), for_setup.clone(), paused)?;
+            app.manage(OverflowShown(std::sync::Mutex::new(false)));
+            // Icons go back into their zones at start-up, and whenever the desktop folders change or Explorer restarts.
+            place_icons(app.handle(), &for_setup);
+            #[cfg(windows)]
+            {
+                let (handle, core) = (app.handle().clone(), for_setup.clone());
+                if let Err(e) = crate::desktop::windows::watch(move |_| place_icons(&handle, &core)) {
+                    eprintln!("Backlith can't watch the desktop: {e}");
+                }
+            }
             if for_setup.is_first_run() {
                 open_planner(app.handle())?;
             }
