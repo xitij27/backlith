@@ -500,26 +500,18 @@ The first real run:
 
 ### The state this PC is in now
 
-The first real run is still in place, at the author's choice:
-- **Backlith:** a debug build, running from `%LOCALAPPDATA%\Temp\backlith-run\backlith.exe`.
-- **Its files:** `%APPDATA%\Backlith` holds:
-  - its settings
-  - `undo.json`: the icon positions and wallpaper from before the first Apply
-  - `wallpaper-a.png` and `wallpaper-b.png`
-  - the `base` copy of the author's wallpaper
-  - `render-webview`
-- **The planner's WebView2 data:** `%LOCALAPPDATA%\dev.backlith.app`.
-- **The desktop:** icons are in Backlith's "Shortcuts" zone, and the calendar is the wallpaper. Before the run:
-  - Auto arrange was off, and still is.
-  - **"Align icons to grid" was on; Apply turned it off.**
-  - The author's wallpaper was `C:\Users\Kshitij\Downloads\patrick-meme-nobg.png`.
-- **Scaling:** 100%, as it was.
-- **To restore:**
-  1. Tray › "Put my icons back" and "Restore my old wallpaper" (both read `undo.json`).
-  2. Desktop right-click › View › "Align icons to grid" on.
-  3. Tray › Quit.
-- **Spike leftovers:** `%LOCALAPPDATA%\Temp\backlith-spike1` and `backlith-spike3`.
+**Restored, 2 December 2026, at the author's request** ("restore desktop and then proceed to task 7"):
+- Backlith quit.
+- All 14 icons moved back to the positions saved before the first run, and checked identical.
+- "Align icons to grid" on again.
+- The author's wallpaper (`C:\Users\Kshitij\Downloads\patrick-meme-nobg.png`) set again, and checked.
+- The test run's data renamed from `%APPDATA%\Backlith` to `%APPDATA%\Backlith-test-run-2026-12-02`. Otherwise the next start would find the old Apply record and move the icons into the zone again; renaming keeps the data and makes the next start a clean first run.
+- Left in place: `%LOCALAPPDATA%\dev.backlith.app` (the planner's WebView2 data), the debug build in `%LOCALAPPDATA%\Temp\backlith-run`, and the spike folders `backlith-spike1` and `backlith-spike3` there.
 - **Not pushed:** the plan-2 commits exist only on this machine. Pushing is the author's call.
+
+Found while restoring:
+- **Moving icons one at a time can nudge them.** If a target cell is still taken by an icon that hasn't moved yet, Windows puts the arriving icon in a nearby cell; three of the 14 landed one cell off. Moving those three again, in an order that freed each target first, fixed it. Backlith's own "Put my icons back" moves every icon in one `SelectAndPositionItems` call; whether that avoids the nudging is not yet checked.
+- **Explorer saves desktop settings to disk later.** Right after grid alignment was turned on, the live view reported it on while the saved `FFlags` still read off (0x40200220). This is the same delay that caused task 6's Explorer-restart bug.
 
 ## Calendar data
 

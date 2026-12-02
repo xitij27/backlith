@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A look at the real desktop (plan 2, spike 2). With no arguments it only
 //! reads: the icons, their positions, the grid spacing and Auto arrange.
-//! `desktop_probe move <id> <x> <y>` moves one icon; run it only with the
-//! author's yes.
+//! `desktop_probe move <id> <x> <y>` moves one icon, and
+//! `desktop_probe align on|off` sets "Align icons to grid"; run those only
+//! with the author's yes.
 
 #[cfg(windows)]
 fn main() -> anyhow::Result<()> {
@@ -15,11 +16,14 @@ fn main() -> anyhow::Result<()> {
     println!("screen: {screen:?}\nwork area: {work:?}\nscale: {scale}");
     let view = desk::folder_view()?;
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if let [cmd, id, x, y] = args.as_slice() {
-        anyhow::ensure!(cmd == "move", "usage: desktop_probe [move <id> <x> <y>]");
-        desk::move_icons(&view, &[(id.clone(), PointPx { x: x.parse()?, y: y.parse()? })])?;
+    match args.as_slice() {
+        [] => {}
+        [cmd, id, x, y] if cmd == "move" => desk::move_icons(&view, &[(id.clone(), PointPx { x: x.parse()?, y: y.parse()? })])?,
+        [cmd, on] if cmd == "align" => desk::set_align_to_grid(&view, on == "on")?,
+        _ => anyhow::bail!("usage: desktop_probe [move <id> <x> <y> | align on|off]"),
     }
     println!("auto arrange: {}", desk::auto_arrange(&view)?);
+    println!("align to grid: {}", desk::align_to_grid(&view)?);
     let s = desk::spacing(&view)?;
     println!("spacing: {} x {}", s.x, s.y);
     for icon in desk::icons(&view)? {
