@@ -454,6 +454,13 @@ The author: "name it in versions. Let me know when we are ready to release v1 fo
 - Git tags start at v0.4.0. The older milestones are only in the changelog, because their files said 0.1.0.
 - The changelog's 1.0.0 entry lists what's left before the release.
 
+The author, the same day: "also make the taskbar representation look like a taskbar. Some non technical people might not know what a taskbar is". So the planner's taskbar band (`app/src/planner/Taskbar.tsx`) is now a small Windows 11 taskbar:
+- the four-pane Start logo, a search box and four app icons in the middle
+- tray dots and a two-line clock at the end
+- a "Taskbar" caption, and the accessible name "Taskbar"
+- on a left or right edge, the same parts stacked vertically
+It was checked in the release build's planner on this PC, in a zoomed screenshot.
+
 ## Plan 2 so far: tests, failures and where things stand (2 December 2026)
 
 The author asked for "everything including tests and failures" to be documented. The sections above record each step; this one gathers it.

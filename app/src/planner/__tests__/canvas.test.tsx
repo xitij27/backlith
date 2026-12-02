@@ -67,7 +67,7 @@ test("an overfull zone shows its count and Make bigger", () => {
 
 test("the taskbar shows where the work area ends", () => {
   setup();
-  const bar = screen.getByTestId("taskbar");
+  const bar = screen.getByRole("img", { name: "Taskbar" });
   expect(bar).toHaveTextContent("Taskbar");
   // The fixture's screen is 1080 high and its work area 1032.
   expect(bar.style.top).toBe("1032px");

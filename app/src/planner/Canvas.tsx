@@ -13,6 +13,7 @@ import { Wallpaper } from "../render/Wallpaper";
 import { collides, growToFit, labelPx, moveRect, placeIcons, resizeRect, snapRect, type Handle } from "./geometry";
 import { IconLayer } from "./IconLayer";
 import { ItemFrame } from "./ItemFrame";
+import { Taskbar } from "./Taskbar";
 
 export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (layout: Layout) => void; viewScale: number; selectedId?: string | null; onSelect?: (id: string) => void; locale?: string }) {
   const { state, layout, onChange, viewScale: k, locale } = props;
@@ -65,30 +66,7 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
         <Wallpaper input={input} locale={locale} />
       </div>
       {taskbar.map((r) => (
-        <div
-          key={`${r.x},${r.y}`}
-          data-testid="taskbar"
-          style={{
-            position: "absolute",
-            left: (r.x - origin.x) * k,
-            top: (r.y - origin.y) * k,
-            width: r.w * k,
-            height: r.h * k,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(20, 22, 28, 0.92)",
-            borderTop: r.y > wa.y ? "1px solid rgba(255,255,255,0.18)" : undefined,
-            color: "rgba(255,255,255,0.55)",
-            font: "600 11px Inter, sans-serif",
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-            pointerEvents: "none",
-            overflow: "hidden",
-          }}
-        >
-          Taskbar
-        </div>
+        <Taskbar key={`${r.x},${r.y}`} left={(r.x - origin.x) * k} top={(r.y - origin.y) * k} width={r.w * k} height={r.h * k} />
       ))}
       {items.map(({ item, rect }) => {
         const shown = live?.id === item.id ? live.rect : rect;

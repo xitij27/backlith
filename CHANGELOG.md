@@ -25,6 +25,7 @@ What's left before it:
 - The planner opens centred on the screen.
 - The planner and the wallpaper page have a CSP.
 - Release builds have no console window.
+- The planner's taskbar looks like Windows 11's (Start, search, app icons, tray and clock), so people who don't know the word recognise it.
 
 ## 0.3.0 — 2 December 2026 (`7775a03`)
 
