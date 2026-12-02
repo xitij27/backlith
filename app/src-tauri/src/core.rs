@@ -437,6 +437,18 @@ impl AppCore {
         Ok(path)
     }
 
+    /// The pictures in base/, newest first, at most `limit`: the ones the user
+    /// chose, and the copy of their old wallpaper (which may have no extension).
+    pub fn recent_pictures(&self, limit: usize) -> Vec<PathBuf> {
+        let Ok(entries) = std::fs::read_dir(self.data_dir.join("base")) else { return Vec::new() };
+        let mut files: Vec<_> = entries
+            .filter_map(|e| e.ok())
+            .filter_map(|e| Some((e.metadata().ok().filter(|m| m.is_file())?.modified().ok()?, e.path())))
+            .collect();
+        files.sort_by(|a, b| b.cmp(a));
+        files.into_iter().take(limit).map(|(_, path)| path).collect()
+    }
+
     pub fn set_start_at_sign_in(&self, on: bool) -> Result<(), String> {
         let mut state = self.lock();
         state.settings.start_at_sign_in = on;

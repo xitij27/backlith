@@ -18,7 +18,7 @@ import { GLYPH, Icon, Note, Selector, Steps } from "./ui";
 const PANE_PX = 380;
 const BAR_PX = 56;
 const PAD_PX = 24;
-const CAPTION_PX = 32;
+const CAPTION_PX = 52; // the 12 px gap and a caption of up to two lines
 
 function applyMessage(r: ApplyResult): string {
   const moved = r.moved === 0 ? "Everything was already in place." : r.moved === 1 ? "Moved 1 icon." : `Moved ${r.moved} icons.`;
@@ -39,8 +39,10 @@ export function layoutIsValid(layout: Layout, state: PlannerState): boolean {
 function useViewScale(screen: { w: number; h: number } | undefined): number {
   const compute = useCallback(() => {
     if (!screen) return 1;
-    const w = (typeof window === "undefined" ? 1280 : window.innerWidth) - PANE_PX - 2 * PAD_PX;
-    const h = (typeof window === "undefined" ? 800 : window.innerHeight) - BAR_PX - 2 * PAD_PX - CAPTION_PX;
+    // clientWidth/Height leave out scrollbars, so the preview never causes one.
+    const root = typeof document === "undefined" ? null : document.documentElement;
+    const w = (root?.clientWidth || 1280) - PANE_PX - 2 * PAD_PX;
+    const h = (root?.clientHeight || 800) - BAR_PX - 2 * PAD_PX - CAPTION_PX;
     return Math.max(0.1, Math.min(w / screen.w, h / screen.h));
   }, [screen]);
   const [scale, setScale] = useState(compute);

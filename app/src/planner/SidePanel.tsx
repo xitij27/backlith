@@ -2,7 +2,7 @@
 // The planner's pane: one of four tabs (or setup steps) at a time. The
 // calendars Backlith reads, the calendar's style, the icon zones, and the
 // background.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Api } from "../api";
 import type { Layout } from "../generated/Layout";
 import type { LayoutItem } from "../generated/LayoutItem";
@@ -181,13 +181,29 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout }: Props) {
 function BackgroundPane({ api, layout, setLayout }: Props) {
   const [pictureError, setPictureError] = useState<string | null>(null);
   const base = layout.base;
+  // The last picture and colour chosen, so switching back and forth keeps them.
+  const [lastPicture, setLastPicture] = useState(base.kind === "image" ? base.path : null);
+  const [lastColor, setLastColor] = useState(base.kind === "color" ? base.hex : "#0D1117");
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [recent, setRecent] = useState<string[]>([]);
+  const loadRecent = () => void api.recentPictures?.().then(setRecent, () => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(loadRecent, [api]);
+  const useImage = (path: string) => {
+    setLastPicture(path);
+    setLayout({ ...layout, base: { kind: "image", path } });
+  };
+  const useColor = (hex: string) => {
+    setLastColor(hex);
+    setLayout({ ...layout, base: { kind: "color", hex } });
+  };
   const choosePicture = async (file: File | undefined) => {
     if (!file) return;
     setPictureError(null);
     try {
       const extension = (file.name.split(".").pop() ?? "").toLowerCase();
-      const path = await api.saveBasePicture(await readBytes(file), extension);
-      setLayout({ ...layout, base: { kind: "image", path } });
+      useImage(await api.saveBasePicture(await readBytes(file), extension));
+      loadRecent();
     } catch (e) {
       setPictureError(typeof e === "string" ? e : String(e));
     }
@@ -195,26 +211,54 @@ function BackgroundPane({ api, layout, setLayout }: Props) {
   return (
     <>
       <PaneHeading title="Choose a background">What shows behind your calendar. It changes when you apply.</PaneHeading>
-      <div className="card">
+      <div className="card" role="radiogroup" aria-label="Background">
         <div className="row">
-          <Icon glyph={GLYPH.picture} />
+          <input
+            type="radio"
+            className="radio"
+            name="base"
+            id="base-picture"
+            checked={base.kind === "image"}
+            onChange={() => {
+              const pick = lastPicture ?? recent[0];
+              if (pick) useImage(pick);
+              else fileInput.current?.click();
+            }}
+          />
           <div className="grow">
-            <p>Picture</p>
-            <p className="caption">{base.kind === "image" ? `In use: ${base.path.split(/[\\/]/).pop()}` : "PNG, JPEG, BMP or WebP"}</p>
+            <label htmlFor="base-picture">Picture</label>
+            <p className="caption">{lastPicture ? `${base.kind === "image" ? "In use: " : ""}${lastPicture.split(/[\\/]/).pop()}` : "PNG, JPEG, BMP or WebP"}</p>
           </div>
           <label>
-            <span className="btn">Choose picture…</span>
-            <input type="file" aria-label="Choose picture…" accept="image/png,image/jpeg,image/bmp,image/webp" onChange={(e) => void choosePicture(e.target.files?.[0])} className="visually-hidden" />
+            <span className="btn">{lastPicture ? "Change…" : "Choose picture…"}</span>
+            <input ref={fileInput} type="file" aria-label="Choose picture…" accept="image/png,image/jpeg,image/bmp,image/webp" onChange={(e) => void choosePicture(e.target.files?.[0])} className="visually-hidden" />
           </label>
         </div>
-        <label className="row">
-          <Icon glyph={GLYPH.color} />
-          <span className="grow">
-            Solid colour
-            {base.kind === "color" && <span className="caption" style={{ display: "block" }}>In use</span>}
-          </span>
-          <input type="color" className="swatch" aria-label="Solid colour" value={base.kind === "color" ? base.hex : "#0D1117"} onChange={(e) => setLayout({ ...layout, base: { kind: "color", hex: e.target.value } })} style={{ padding: 2 }} />
-        </label>
+        {recent.length > 0 && (
+          <div className="recent">
+            <p className="caption" id="recent-label">
+              Recent pictures
+            </p>
+            <div className="cluster" role="group" aria-labelledby="recent-label">
+              {recent.map((path) => {
+                const name = path.split(/[\\/]/).pop() ?? path;
+                return (
+                  <button key={path} type="button" className="thumb" aria-label={`Use ${name}`} aria-pressed={base.kind === "image" && base.path === path} title={name} onClick={() => useImage(path)}>
+                    {api.assetUrl && <img src={api.assetUrl(path)} alt="" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        <div className="row">
+          <input type="radio" className="radio" name="base" id="base-color" checked={base.kind === "color"} onChange={() => useColor(lastColor)} />
+          <div className="grow">
+            <label htmlFor="base-color">Solid colour</label>
+            {base.kind === "color" && <p className="caption">In use</p>}
+          </div>
+          <input type="color" className="swatch" aria-label="Pick a colour" value={lastColor} onChange={(e) => useColor(e.target.value)} style={{ padding: 2 }} />
+        </div>
       </div>
       {pictureError && <Note tone="error">{pictureError}</Note>}
     </>

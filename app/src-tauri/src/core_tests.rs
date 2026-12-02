@@ -460,3 +460,20 @@ fn a_base_picture_is_checked_and_kept_in_base() {
     let huge = [&b"BM"[..], &vec![0u8; 50 * 1024 * 1024]].concat();
     assert!(e.core.save_base_picture("bmp", &huge).is_err(), "over 50 MB");
 }
+
+#[test]
+fn recent_pictures_are_the_newest_three_in_base() {
+    let e = env();
+    let old = e.dir.path().join("data").join("base").join("old-wallpaper.jpg");
+    assert_eq!(e.core.recent_pictures(3), vec![old.clone()], "the first run's copy of the old wallpaper");
+    let png = [&b"\x89PNG\r\n\x1a\n"[..], &[0u8; 8]].concat();
+    let mut saved = Vec::new();
+    for _ in 0..4 {
+        saved.push(e.core.save_base_picture("png", &png).unwrap());
+        // Distinct names and modified times.
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    saved.reverse();
+    assert_eq!(e.core.recent_pictures(3), saved[..3].to_vec());
+    assert_eq!(e.core.recent_pictures(10).last(), Some(&old));
+}

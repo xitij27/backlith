@@ -42,6 +42,12 @@ pub fn save_base_picture(core: Core<'_>, request: tauri::ipc::Request<'_>) -> Re
     core.save_base_picture(extension, bytes).map(|p| p.display().to_string())
 }
 
+/// The last few background pictures, newest first, for choosing one again.
+#[tauri::command]
+pub fn recent_pictures(core: Core<'_>) -> Vec<String> {
+    core.recent_pictures(3).iter().map(|p| p.display().to_string()).collect()
+}
+
 #[tauri::command]
 pub fn set_start_at_sign_in(core: Core<'_>, on: bool) -> Result<(), String> {
     core.set_start_at_sign_in(on)

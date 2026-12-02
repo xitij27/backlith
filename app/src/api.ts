@@ -16,6 +16,8 @@ export const api = {
   setStartAtSignIn: (on: boolean) => invoke<void>("set_start_at_sign_in", { on }),
   /** Saves a picture into Backlith's base folder; resolves to its path. */
   saveBasePicture: (bytes: Uint8Array, extension: string) => invoke<string>("save_base_picture", bytes, { headers: { "x-extension": extension } }),
+  /** The last three background pictures, newest first. */
+  recentPictures: () => invoke<string[]>("recent_pictures"),
   /** The URL the webview loads a local file from (the asset protocol). */
   assetUrl: (path: string) => convertFileSrc(path),
   putIconsBack: () => invoke<void>("put_icons_back"),

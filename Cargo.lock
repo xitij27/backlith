@@ -290,7 +290,7 @@ dependencies = [
 
 [[package]]
 name = "backlith-app"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "anyhow",
  "backlith-core",
@@ -314,7 +314,7 @@ dependencies = [
 
 [[package]]
 name = "backlith-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -331,7 +331,7 @@ dependencies = [
 
 [[package]]
 name = "backlith-sources"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "backlith-core",
  "chrono",

@@ -203,12 +203,10 @@ function Uploads({ api, reload }: Props) {
           <input type="file" aria-label="Choose a file" accept=".json,.ics" onChange={(e) => void take(e.target.files?.[0])} className="visually-hidden" />
         </label>
       </div>
-      <div className="card row">
-        <div className="grow">
-          <p>Have a timetable in another format?</p>
-          <p className="caption">Copy the prompt, paste it into any LLM with your timetable, and drop the file it gives you here.</p>
-        </div>
-        <button type="button" className="btn" onClick={() => void api.llmPrompt().then((p) => copy("prompt", p))}>
+      <div className="card stack" style={{ padding: 16, gap: 4, alignItems: "flex-start" }}>
+        <p>Timetable in another format?</p>
+        <p className="caption">Copy the prompt, paste it into any LLM with your timetable, and drop the file it gives you here.</p>
+        <button type="button" className="btn" style={{ marginTop: 8 }} onClick={() => void api.llmPrompt().then((p) => copy("prompt", p))}>
           <Icon glyph={copied === "prompt" ? GLYPH.check : GLYPH.copy} />
           {copied === "prompt" ? "Copied" : "Copy prompt for an LLM"}
         </button>

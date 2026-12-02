@@ -291,6 +291,7 @@ p {
 /* ---------- Toggle switch and checkbox ---------- */
 
 .switch,
+.radio,
 .check {
   appearance: none;
   margin: 0;
@@ -331,6 +332,17 @@ p {
 }
 .switch:checked:hover::before {
   transform: translate(18px, -50%);
+}
+.radio {
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  transition: border-width 83ms linear;
+}
+/* Windows' radio: a thick accent ring around a small light dot. */
+.radio:checked {
+  border: 5px solid var(--accent);
+  background: var(--on-accent);
 }
 .check {
   display: grid;
@@ -689,10 +701,12 @@ label.row:hover {
 
 /* ---------- The planner's shell ---------- */
 
+/* The window never scrolls as a whole: only the stage and the pane do. */
 .shell {
   display: grid;
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto minmax(0, 1fr);
   height: 100vh;
+  overflow: hidden;
 }
 .commandbar {
   display: flex;
@@ -724,6 +738,7 @@ label.row:hover {
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
   border-top: 1px solid var(--stroke-card);
   border-top-left-radius: 8px;
@@ -966,4 +981,35 @@ label.row:hover {
 }
 .overflow .bad {
   color: var(--critical);
+}
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 16px 52px;
+}
+.thumb {
+  position: relative;
+  width: 80px;
+  height: 45px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid var(--stroke-control);
+  background: var(--fill-control);
+  overflow: hidden;
+  cursor: default;
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.thumb:hover {
+  border-color: var(--stroke-strong);
+}
+/* The picture in use: an accent ring, as Windows marks the chosen background. */
+.thumb[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }

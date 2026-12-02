@@ -190,6 +190,7 @@ pub fn run() {
             commands::preview_week,
             commands::set_start_at_sign_in,
             commands::save_base_picture,
+            commands::recent_pictures,
         ])
         .setup(move |app| {
             let paused = for_setup.planner_state(chrono::Local::now().naive_local()).map(|s| s.settings.paused).unwrap_or(false);

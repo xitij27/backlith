@@ -70,10 +70,39 @@ test("the background can be a solid colour or a chosen picture", async () => {
   const setLayout = vi.fn<(l: Layout) => void>();
   const saveBasePicture = vi.fn(async () => "C:\\Users\\me\\AppData\\Roaming\\Backlith\\base\\picture-1.png");
   render(<SidePanel tab="background" api={{ saveBasePicture } as unknown as Api} state={state} layout={state.settings.layout} selectedId={null} onSelect={() => {}} setLayout={setLayout} reload={async () => {}} />);
-  fireEvent.input(screen.getByLabelText("Solid colour"), { target: { value: "#203040" } });
+  fireEvent.input(screen.getByLabelText("Pick a colour"), { target: { value: "#203040" } });
   expect(setLayout.mock.calls.at(-1)![0].base).toEqual({ kind: "color", hex: "#203040" });
   const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "Holiday.PNG", { type: "image/png" });
   fireEvent.change(screen.getByLabelText("Choose picture…"), { target: { files: [file] } });
   await vi.waitFor(() => expect(setLayout.mock.calls.at(-1)![0].base).toEqual({ kind: "image", path: "C:\\Users\\me\\AppData\\Roaming\\Backlith\\base\\picture-1.png" }));
   expect(saveBasePicture).toHaveBeenCalledWith(expect.any(Uint8Array), "png");
+});
+
+test("the background in use is the checked choice, and switching back keeps the last picture", () => {
+  const state = plannerState();
+  const layout = { ...state.settings.layout, base: { kind: "image" as const, path: "C:\\pics\\beach.png" } };
+  const setLayout = vi.fn<(l: Layout) => void>();
+  const { rerender } = render(<SidePanel tab="background" api={{ assetUrl: (p: string) => p } as unknown as Api} state={state} layout={layout} selectedId={null} onSelect={() => {}} setLayout={setLayout} reload={async () => {}} />);
+  expect(screen.getByRole("radio", { name: "Picture" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "Solid colour" })).not.toBeChecked();
+  expect(screen.getByText("In use: beach.png")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("radio", { name: "Solid colour" }));
+  const asColor = setLayout.mock.calls.at(-1)![0];
+  expect(asColor.base).toEqual({ kind: "color", hex: "#0D1117" });
+  rerender(<SidePanel tab="background" api={{ assetUrl: (p: string) => p } as unknown as Api} state={state} layout={asColor} selectedId={null} onSelect={() => {}} setLayout={setLayout} reload={async () => {}} />);
+  expect(screen.getByRole("radio", { name: "Solid colour" })).toBeChecked();
+  fireEvent.click(screen.getByRole("radio", { name: "Picture" }));
+  expect(setLayout.mock.calls.at(-1)![0].base).toEqual({ kind: "image", path: "C:\\pics\\beach.png" });
+});
+
+test("the last pictures can be picked again", async () => {
+  const state = plannerState();
+  const setLayout = vi.fn<(l: Layout) => void>();
+  const recentPictures = vi.fn(async () => ["C:\\b\\new.png", "C:\\b\\older.jpg", "C:\\b\\TranscodedWallpaper"]);
+  const layout = { ...state.settings.layout, base: { kind: "image" as const, path: "C:\\b\\older.jpg" } };
+  render(<SidePanel tab="background" api={{ recentPictures, assetUrl: (p: string) => p } as unknown as Api} state={state} layout={layout} selectedId={null} onSelect={() => {}} setLayout={setLayout} reload={async () => {}} />);
+  expect(await screen.findByRole("button", { name: "Use older.jpg" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Use new.png" })).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(screen.getByRole("button", { name: "Use TranscodedWallpaper" }));
+  expect(setLayout.mock.calls.at(-1)![0].base).toEqual({ kind: "image", path: "C:\\b\\TranscodedWallpaper" });
 });
