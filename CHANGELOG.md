@@ -7,7 +7,6 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 What's left before it:
 - **The Windows CI job's first run:** it needs the commits pushed to GitHub.
 - **Open problems from testing:**
-  - at 150% scaling, short events and narrow zone labels are clipped
   - the planner shows no base picture, and there's no way to choose one
 
 ## Unreleased (since 0.4.0)
@@ -16,6 +15,7 @@ What's left before it:
 - Uninstalling stops Backlith, removes its startup entry, and offers to put the icons and wallpaper back (`backlith.exe --undo`). Ticking "delete app data" also removes Backlith's own data.
 - "Put my icons back" also turns Auto arrange and "Align icons to grid" back on if they were on before Apply.
 - A Windows CI job that tests and builds both installers.
+- Text fits at 125% and 150% scaling: short events show what fits their height, zone names shrink to fit, and hour labels stay on one line.
 - `docs/windows-checklist.md`, the hand-check for each release. Measured on the author's PC: idle about 8 MB and about 0% CPU, a redraw about 0.8 s and about 107–133 MB, all within the design's targets.
 
 ## 0.4.0 — 2 December 2026

@@ -57,3 +57,27 @@ export function lanes(events: { startMinute: number; endMinute: number }[]): { l
   close();
   return out;
 }
+
+/**
+ * What an event block of `heightPx` shows: title and time (2 lines), the
+ * title alone (1), or nothing (0), and the font and vertical padding that
+ * fit. At 125% and 150% blocks are shorter in CSS px, so text must follow.
+ */
+export function eventText(heightPx: number): { lines: 0 | 1 | 2; fontPx: number; padY: number } {
+  if (heightPx >= 44) return { lines: 2, fontPx: 12.5, padY: 6 };
+  if (heightPx >= 21) return { lines: 1, fontPx: 12.5, padY: 2 };
+  if (heightPx >= 9) return { lines: 1, fontPx: Math.min(12.5, Math.floor(((heightPx - 2) / 1.2) * 2) / 2), padY: 1 };
+  return { lines: 0, fontPx: 0, padY: 0 };
+}
+
+/** Side padding of a zone's label: less on narrow zones. */
+export function labelPadPx(widthPx: number): number {
+  return widthPx >= 120 ? 12 : 6;
+}
+
+/** A zone label's font size: 12 px, shrunk (to 8 at least) so the name fits the zone's width. */
+export function labelFontPx(widthPx: number, name: string): number {
+  // About 0.75 em per uppercase letter with the label's letter spacing.
+  const fit = (widthPx - 2 * labelPadPx(widthPx)) / (Math.max(1, name.length) * 0.75);
+  return Math.max(8, Math.min(12, Math.floor(fit * 2) / 2));
+}

@@ -2,6 +2,7 @@
 // The soft labelled panel painted behind an icon zone. Its label strip is
 // 28 CSS px tall: ZONE_LABEL_PX in backlith-core.
 import type { Box } from "./geometry";
+import { labelFontPx, labelPadPx } from "./fit";
 import { theme } from "./theme";
 
 export function ZonePanel({ id, name, box }: { id: string; name: string; box: Box }) {
@@ -23,10 +24,10 @@ export function ZonePanel({ id, name, box }: { id: string; name: string; box: Bo
       <div
         style={{
           height: 28,
-          padding: "0 12px",
+          padding: `0 ${labelPadPx(box.width)}px`,
           display: "flex",
           alignItems: "center",
-          fontSize: 12,
+          fontSize: labelFontPx(box.width, name),
           fontWeight: 600,
           letterSpacing: "0.08em",
           textTransform: "uppercase",

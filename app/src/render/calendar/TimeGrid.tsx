@@ -2,7 +2,7 @@
 // Hours down the side, events as blocks at their real times, and a "now"
 // line in today's column. docs/mockups/TimeGrid.dc.html.
 import type { DayEvent } from "../../generated/DayEvent";
-import { lanes, visibleHours } from "../fit";
+import { eventText, lanes, visibleHours } from "../fit";
 import { formatHours, formatTime } from "../format";
 import { ink, theme, tint } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
@@ -12,7 +12,7 @@ const DAY_HEAD_PX = 92;
 const GUTTER_PX = 56;
 
 function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: DayEvent; top: number; height: number; color: string; showTitles: boolean; locale?: string; lane: { lane: number; of: number } }) {
-  const short = height < 34;
+  const fit = eventText(height);
   return (
     <div
       data-lane={`${lane.lane}/${lane.of}`}
@@ -23,21 +23,23 @@ function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: Da
         top,
         height: Math.max(2, height),
         boxSizing: "border-box",
-        padding: short ? "2px 8px" : "6px 8px",
+        padding: `${fit.padY}px 8px`,
         borderRadius: 6,
         background: tint(color, e.countsAsBusy ? 0.2 : 0.08),
         border: e.countsAsBusy ? "none" : `1px dashed ${tint(color, 0.5)}`,
         color: ink(color),
         opacity: e.done ? 0.45 : 1,
         overflow: "hidden",
-        fontSize: 12.5,
-        lineHeight: 1.3,
+        fontSize: fit.fontPx,
+        lineHeight: fit.lines === 2 ? 1.3 : 1.2,
       }}
     >
-      <div data-testid="event-title" style={{ ...oneLine, fontWeight: 600 }}>
-        {showTitles ? e.title : "Busy"}
-      </div>
-      {!short && <div style={{ ...oneLine, opacity: 0.8, fontSize: 11.5 }}>{`${formatTime(e.startMinute, locale)} – ${formatTime(e.endMinute % 1440, locale)}`}</div>}
+      {fit.lines > 0 && (
+        <div data-testid="event-title" style={{ ...oneLine, fontWeight: 600 }}>
+          {showTitles ? e.title : "Busy"}
+        </div>
+      )}
+      {fit.lines === 2 && <div style={{ ...oneLine, opacity: 0.8, fontSize: 11.5 }}>{`${formatTime(e.startMinute, locale)} – ${formatTime(e.endMinute % 1440, locale)}`}</div>}
     </div>
   );
 }
@@ -65,7 +67,7 @@ export function TimeGrid({ week, settings, colors, height, locale }: StyleProps)
       <div style={{ position: "relative", height: bodyHeight }}>
         {hours.map((h) => (
           <div key={h}>
-            <div style={{ position: "absolute", left: 0, width: GUTTER_PX - 12, top: y(h * 60) - 7, fontSize: 11, textAlign: "right", color: theme.muted }}>{formatTime((h % 24) * 60, locale)}</div>
+            <div style={{ position: "absolute", left: 0, width: GUTTER_PX - 12, top: y(h * 60) - 7, fontSize: 11, textAlign: "right", whiteSpace: "nowrap", color: theme.muted }}>{formatTime((h % 24) * 60, locale)}</div>
             <div style={{ position: "absolute", left: GUTTER_PX, right: 0, top: y(h * 60), borderTop: `1px solid ${theme.line}` }} />
           </div>
         ))}

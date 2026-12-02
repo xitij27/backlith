@@ -521,6 +521,24 @@ The second install and uninstall, checking task 8's fixes:
 
 A slip on the way: the author's "done" came while the planner was still open, so the first "idle" figure (7 processes, 233 MB) was really the planner's. Listing the windows showed it. Claude closed the planner by sending its window `WM_CLOSE`, the same as its close button; `FindWindowW` by title didn't find it, but enumerating Backlith's windows did.
 
+## Fixing clipped text at 150% (2 December 2026)
+
+Cause: the picture is laid out in CSS pixels, which at 150% is a 1280×720 page (spike 4). Event blocks and zones got smaller, but the text stayed the same size.
+
+Fixed:
+- **Event blocks:** the time grid now picks what fits a block's height (`eventText` in `app/src/render/fit.ts`):
+  - title and time from 44 px (the old cut-off of 34 px let the time line spill out of 34–43 px blocks)
+  - the title alone from 21 px
+  - a compact title whose font shrinks to the block from 9 px
+  - nothing below that
+- **Zone labels:** they shrink to fit the zone's width, down to 8 px, with less padding on narrow zones (`labelFontPx`, `labelPadPx`).
+- **Hour labels** like "10:00 am" no longer wrap onto two lines in the narrow left column; that happened at 100% too.
+
+Checked:
+- New tests for both functions.
+- The mockup week drawn again at 100% and 150% through `render_capture`: the 30-minute Standups show "Standup" whole, 1-hour events show their title cleanly (and title and time at 100%), "DOWNLOADS" fits its 100 px zone, and the hour labels sit on one line.
+- The 150% check was drawn while the screen was at 100%, so the 150% layout filled the picture's top-left 1280×720 at normal sharpness. That's enough to judge the fit; the checklist's scaling item covers a real 150% screen.
+
 ## Versions (2 December 2026)
 
 The author: "name it in versions. Let me know when we are ready to release v1 for windows." Claude's scheme, in `CHANGELOG.md`:

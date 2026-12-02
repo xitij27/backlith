@@ -5,7 +5,7 @@ import type { CalendarToolSettings } from "../../generated/CalendarToolSettings"
 import type { RenderInput } from "../../generated/RenderInput";
 import type { WeekView } from "../../generated/WeekView";
 import { DAY_STACK_HEAD_PX, DayStacks, ITEM_PX } from "../calendar/DayStacks";
-import { fitCount, lanes, skylineFillPx, visibleHours } from "../fit";
+import { eventText, fitCount, labelFontPx, lanes, skylineFillPx, visibleHours } from "../fit";
 import { formatHours, formatTime } from "../format";
 import { Wallpaper } from "../Wallpaper";
 import fixture from "./mockup-week.json";
@@ -152,4 +152,21 @@ test("overlapping events sit side by side in the time grid", () => {
   expect(screen.getByText("Dentist").closest("[data-lane]")).toHaveAttribute("data-lane", "0/2");
   expect(screen.getByText("Overlap").closest("[data-lane]")).toHaveAttribute("data-lane", "1/2");
   expect(screen.getAllByText("Standup")[3].closest("[data-lane]")).toHaveAttribute("data-lane", "0/1");
+});
+
+// At 150% the picture is 1280×720 CSS px, so blocks shrink but text didn't (spike 4).
+test("an event shows only what fits its height", () => {
+  expect(eventText(60)).toMatchObject({ lines: 2, fontPx: 12.5 });
+  expect(eventText(38)).toMatchObject({ lines: 1, fontPx: 12.5 }); // used to show a clipped time line
+  expect(eventText(15)).toMatchObject({ lines: 1 });
+  expect(eventText(15).fontPx).toBeLessThan(12.5);
+  expect(eventText(15).fontPx * 1.2 + eventText(15).padY * 2).toBeLessThanOrEqual(15);
+  expect(eventText(6)).toMatchObject({ lines: 0 });
+});
+
+test("a zone label shrinks to fit a narrow zone", () => {
+  expect(labelFontPx(300, "Downloads")).toBe(12);
+  const narrow = labelFontPx(67, "Downloads"); // a 100 px zone at 150%
+  expect(narrow).toBeLessThan(12);
+  expect(narrow).toBeGreaterThanOrEqual(8);
 });
