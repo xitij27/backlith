@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 [package]
 name = "backlith-app"
-description = "Backlith: a desktop background that holds useful tools."
+description = "Backlith: a desktop background that's actually useful."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

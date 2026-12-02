@@ -655,6 +655,15 @@ The README was also reworked, at the author's request ("make the README more pro
 - Added: a screenshot (`docs/images/wallpaper-time-grid.png`, the mockup week drawn by Backlith's renderer, with made-up events), an FAQ, known limitations, a roadmap and acknowledgements. User sections now come before developer ones.
 - The detailed build, test, probe and release steps moved to `docs/development.md`.
 
+## A new logo and a stronger tagline (2 December 2026)
+
+The author: the old logo (a light bar with a coral foot) was "so basic. It does not feel like it fits in", and the README should say Backlith is "a desktop background that is actually useful", not one "that does useful work", because "that drives more impact in the words".
+- The logo is now a dark monolith (front face 4:9, as in *2001*) lit from behind by a coral glow rising over a horizon, with the wallpaper's coral "now" line and dot across it. The name read literally: a back-lit monolith. Colours come from `app/src/render/theme.ts`.
+- Its source is `app/icon-source.svg`, which replaced `app/icon-source.png`. The icons in `app/src-tauri/icons/` are made from it with `pnpm tauri icon icon-source.svg` (run in `app/`); delete the `android/` and `ios/` folders it also writes. It was checked at 512 and 32 pixels.
+- The tagline "A desktop background that's actually useful." is in the README, `tauri.conf.json`'s `shortDescription` and `app/src-tauri/Cargo.toml`. The README's first paragraph now opens on the problem: the wallpaper is on screen all day and tells you nothing.
+- The author then asked what "The monolith behind your windows." meant. It was a pun on the name and on Windows, saying what Backlith is rather than what it does for you, so it was dropped from the README. The bold line under the logo is now the tagline, followed by "Your whole week, on your wallpaper."
+- The author: "for simple changes like readme, we don't need CI, right?" So CI (`.github/workflows/ci.yml`) now skips pushes and pull requests that only change `*.md` files or `docs/`. If CI is ever made a required check for merging, docs-only pull requests would wait on a check that never runs.
+
 ## Versions (2 December 2026)
 
 The author: "name it in versions. Let me know when we are ready to release v1 for windows." Claude's scheme, in `CHANGELOG.md`:

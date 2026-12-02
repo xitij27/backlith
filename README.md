@@ -4,9 +4,9 @@
 
 # Backlith
 
-**The monolith behind your windows.**
+**A desktop background that's actually useful.**
 
-A desktop background that does useful work.
+Your whole week, on your wallpaper.
 
 [![CI](https://github.com/xitij27/backlith/actions/workflows/ci.yml/badge.svg)](https://github.com/xitij27/backlith/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xitij27/backlith?label=version&sort=semver)](CHANGELOG.md)
@@ -19,7 +19,7 @@ A desktop background that does useful work.
 
 ---
 
-Backlith turns your Windows wallpaper into a set of tools. The app lays them out as one background, not as a pile of widgets, so nothing has to be placed by hand. The first tool shows the coming week from all of your calendars, and how busy each day is going to be.
+Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it useful: it turns your Windows wallpaper into a set of tools, laid out as one background, not as a pile of widgets, so nothing has to be placed by hand. The first tool shows the coming week from all of your calendars, and how busy each day is going to be.
 
 <p align="center">
   <img src="docs/images/wallpaper-time-grid.png" alt="A Backlith wallpaper: the week of 23–29 November in the Time grid style, with events from a work and a personal calendar, a fullness bar for each day, a line marking now, and an icon zone named Downloads on the left." width="900">

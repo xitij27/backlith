@@ -23,7 +23,7 @@
     "copyright": "Copyright (C) 2026 Kshitij Parashar",
     "publisher": "Kshitij Parashar",
     "license": "GPL-3.0-or-later",
-    "shortDescription": "A desktop background that holds useful tools.",
+    "shortDescription": "A desktop background that's actually useful.",
     "windows": {
       "nsis": { "installMode": "currentUser", "installerHooks": "./windows/hooks.nsh" }
     }

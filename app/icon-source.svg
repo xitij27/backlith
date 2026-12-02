@@ -1,0 +1,49 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Backlith's logo: a dark monolith (front face 4:9) lit from behind, crossed by the wallpaper's "now" line.
+     Colours come from app/src/render/theme.ts. Regenerate the icons with: pnpm tauri icon icon-source.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Backlith">
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A2230"/>
+      <stop offset="1" stop-color="#0D1117"/>
+    </linearGradient>
+    <radialGradient id="backlight" cx="512" cy="500" r="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE2D9"/>
+      <stop offset="0.28" stop-color="#FF9F8A"/>
+      <stop offset="0.6" stop-color="#FF7A66" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#FF7A66" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="slab" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2A3342"/>
+      <stop offset="1" stop-color="#0B0F15"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0D1117" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#0D1117"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE2D9"/>
+      <stop offset="0.6" stop-color="#FF9F8A"/>
+      <stop offset="1" stop-color="#FF7A66" stop-opacity="0.15"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <rect width="1024" height="1024" rx="224"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#ground)"/>
+    <circle cx="512" cy="500" r="400" fill="url(#backlight)"/>
+    <!-- the floor hides the lower half of the glow, like a sunrise behind the slab -->
+    <rect x="0" y="796" width="1024" height="228" fill="url(#floor)"/>
+    <rect x="0" y="796" width="1024" height="3" fill="#FFB8A8" fill-opacity="0.35"/>
+  </g>
+
+  <!-- the slab, with a thin rim where the light behind it catches the edges -->
+  <rect x="376" y="196" width="272" height="612" rx="6" fill="url(#rim)"/>
+  <rect x="384" y="204" width="256" height="604" rx="2" fill="url(#slab)"/>
+
+  <!-- now line -->
+  <rect x="384" y="560" width="256" height="20" fill="#FF7A66"/>
+  <circle cx="384" cy="570" r="30" fill="#FF7A66" stroke="#0D1117" stroke-width="10"/>
+</svg>

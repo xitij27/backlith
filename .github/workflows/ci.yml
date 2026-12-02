@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 name: ci
 on:
+  # Docs-only changes can't break the build or the tests.
   push:
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
 jobs:
   linux:
     runs-on: ubuntu-24.04
