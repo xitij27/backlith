@@ -64,3 +64,15 @@ test("removing the new-icons zone hands its job to another zone", () => {
   const z2 = zone(next, "zone-2").item;
   expect(z2.kind === "iconZone" && z2.takesNewIcons).toBe(true);
 });
+
+test("the start-at-sign-in box saves at once and reloads", async () => {
+  const state = plannerState();
+  const setStartAtSignIn = vi.fn(async () => {});
+  const reload = vi.fn(async () => {});
+  render(<SidePanel api={{ setStartAtSignIn } as unknown as Api} state={state} layout={state.settings.layout} selectedId={null} setLayout={vi.fn()} reload={reload} />);
+  const box = screen.getByRole("checkbox", { name: "Start Backlith when I sign in to Windows" });
+  expect(box).toBeChecked();
+  fireEvent.click(box);
+  expect(setStartAtSignIn).toHaveBeenCalledWith(false);
+  await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+});

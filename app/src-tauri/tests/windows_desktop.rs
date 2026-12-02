@@ -120,3 +120,17 @@ fn the_watcher_reports_a_new_desktop_file() {
     std::fs::remove_file(&file).unwrap();
     assert_eq!(got, Ok(DesktopChange::Files));
 }
+
+/// Writes, reads and deletes a test value under the user's Run key.
+#[test]
+#[ignore = "writes to the user's Run key and removes it; run only with the author's yes"]
+fn run_entries_are_written_read_and_removed() {
+    use backlith_app::desktop::windows::{run_entry, set_run_entry};
+    let name = "BacklithTest";
+    set_run_entry(name, Some(r#""C:\Program Files\Backlith Test\backlith.exe""#)).unwrap();
+    let read = run_entry(name);
+    set_run_entry(name, None).unwrap();
+    assert_eq!(read.unwrap().as_deref(), Some(r#""C:\Program Files\Backlith Test\backlith.exe""#));
+    assert_eq!(run_entry(name).unwrap(), None);
+    set_run_entry(name, None).unwrap(); // deleting what isn't there is fine
+}

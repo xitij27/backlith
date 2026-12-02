@@ -22,6 +22,16 @@ function zoneOf(item: LayoutItem): ZoneSettings | null {
 export function SidePanel({ api, state, layout, selectedId, setLayout, reload }: Props) {
   const [noRoom, setNoRoom] = useState(false);
   const [undoNote, setUndoNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+  const setStartAtSignIn = async (on: boolean) => {
+    setStartError(null);
+    try {
+      await api.setStartAtSignIn(on);
+      await reload();
+    } catch (e) {
+      setStartError(typeof e === "string" ? e : String(e));
+    }
+  };
   const undo = async (run: () => Promise<void>, done: string) => {
     try {
       await run();
@@ -102,6 +112,13 @@ export function SidePanel({ api, state, layout, selectedId, setLayout, reload }:
         {noRoom && <Note tone="error">No free space for a new zone. Make room first.</Note>}
       </Section>
       <SourcesPanel api={api} state={state} reload={reload} />
+      <Section title="Backlith">
+        <label style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44, cursor: "pointer" }}>
+          <input type="checkbox" checked={state.settings.startAtSignIn} onChange={(e) => void setStartAtSignIn(e.target.checked)} style={{ width: 18, height: 18 }} />
+          Start Backlith when I sign in to Windows
+        </label>
+        {startError && <Note tone="error">{startError}</Note>}
+      </Section>
       <Section title="Undo">
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button type="button" style={secondary} onClick={() => void undo(api.putIconsBack, "Your icons are back where they were.")}>

@@ -338,6 +338,43 @@ pub fn watch(on_change: impl Fn(DesktopChange) + Send + 'static) -> anyhow::Resu
     Ok(())
 }
 
+const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+
+/// Sets or deletes a value under the current user's `Run` key: a program
+/// Windows starts when the user signs in.
+pub fn set_run_entry(name: &str, command: Option<&str>) -> anyhow::Result<()> {
+    use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
+    use windows::Win32::System::Registry::{RegDeleteKeyValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ};
+    let (key, value) = (HSTRING::from(RUN_KEY), HSTRING::from(name));
+    let result = match command {
+        Some(command) => {
+            let data: Vec<u16> = command.encode_utf16().chain([0]).collect();
+            unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, &key, &value, REG_SZ.0, Some(data.as_ptr().cast()), (data.len() * 2) as u32) }
+        }
+        None => match unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, &key, &value) } {
+            ERROR_FILE_NOT_FOUND => ERROR_SUCCESS,
+            other => other,
+        },
+    };
+    Ok(result.ok()?)
+}
+
+/// The command under a `Run` value, if there is one.
+pub fn run_entry(name: &str) -> anyhow::Result<Option<String>> {
+    use windows::Win32::Foundation::ERROR_FILE_NOT_FOUND;
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+    let (key, value) = (HSTRING::from(RUN_KEY), HSTRING::from(name));
+    let mut buf = vec![0u16; 1024];
+    let mut size = (buf.len() * 2) as u32;
+    match unsafe { RegGetValueW(HKEY_CURRENT_USER, &key, &value, RRF_RT_REG_SZ, None, Some(buf.as_mut_ptr().cast()), Some(&mut size)) } {
+        ERROR_FILE_NOT_FOUND => Ok(None),
+        e => {
+            e.ok()?;
+            Ok(Some(String::from_utf16_lossy(&buf[..(size as usize / 2).saturating_sub(1)])))
+        }
+    }
+}
+
 type Job = Box<dyn FnOnce() + Send>;
 
 /// The real desktop. Every call runs on one COM thread owned by this value.
@@ -431,6 +468,15 @@ impl super::Desktop for WindowsDesktop {
     fn set_wallpaper(&self, png: &Path) -> anyhow::Result<()> {
         let png = png.to_path_buf();
         self.on_com(move || set_wallpaper(&png))
+    }
+    /// Debug builds leave the registry alone, so a test build run from a
+    /// temporary folder never starts with Windows.
+    fn set_start_at_sign_in(&self, on: bool) -> anyhow::Result<()> {
+        if cfg!(debug_assertions) {
+            return Ok(());
+        }
+        let command = on.then(|| std::env::current_exe().map(|exe| format!("\"{}\"", exe.display()))).transpose()?;
+        set_run_entry("Backlith", command.as_deref())
     }
     fn battery_saver(&self) -> bool {
         battery_saver()

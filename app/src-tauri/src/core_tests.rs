@@ -422,3 +422,17 @@ fn an_explorer_restart_changes_nothing_before_apply_or_while_paused() {
     e.core.after_explorer_restart().unwrap();
     assert!(e.desktop.align_to_grid().unwrap());
 }
+
+#[test]
+fn start_at_sign_in_follows_the_setting() {
+    let e = env();
+    e.core.sync_start_at_sign_in().unwrap();
+    assert_eq!(e.desktop.starts_at_sign_in(), Some(true), "on by default");
+    e.core.set_start_at_sign_in(false).unwrap();
+    assert_eq!(e.desktop.starts_at_sign_in(), Some(false));
+    assert!(!e.core.planner_state(at("2026-11-25T13:40")).unwrap().settings.start_at_sign_in);
+    // Kept across restarts.
+    let again = AppCore::new(e.desktop.clone(), e.secrets.clone(), e.dir.path().join("data")).unwrap();
+    again.sync_start_at_sign_in().unwrap();
+    assert_eq!(e.desktop.starts_at_sign_in(), Some(false));
+}

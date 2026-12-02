@@ -32,6 +32,11 @@ pub fn apply_layout(core: Core<'_>) -> Result<ApplyResult, String> {
 }
 
 #[tauri::command]
+pub fn set_start_at_sign_in(core: Core<'_>, on: bool) -> Result<(), String> {
+    core.set_start_at_sign_in(on)
+}
+
+#[tauri::command]
 pub fn put_icons_back(core: Core<'_>) -> Result<(), String> {
     core.put_icons_back()
 }

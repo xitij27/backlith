@@ -408,6 +408,20 @@ impl AppCore {
         self.keep_icons_in_zones()
     }
 
+    pub fn set_start_at_sign_in(&self, on: bool) -> Result<(), String> {
+        let mut state = self.lock();
+        state.settings.start_at_sign_in = on;
+        self.save(&state)?;
+        self.desktop.set_start_at_sign_in(on).map_err(|e| e.to_string())
+    }
+
+    /// Makes Windows match the setting, at start-up: this also keeps the
+    /// path right if Backlith was moved or updated.
+    pub fn sync_start_at_sign_in(&self) -> Result<(), String> {
+        let on = self.lock().settings.start_at_sign_in;
+        self.desktop.set_start_at_sign_in(on).map_err(|e| e.to_string())
+    }
+
     /// Pauses redrawing and keeps it paused across restarts.
     pub fn pause(&self) -> Result<(), String> {
         let mut state = self.lock();

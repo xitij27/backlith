@@ -13,6 +13,7 @@ struct State {
     icons: Vec<DesktopIcon>,
     auto_arrange: bool,
     align_to_grid: bool,
+    start_at_sign_in: Option<bool>,
     wallpaper: Option<String>,
 }
 
@@ -31,7 +32,12 @@ impl FakeDesktop {
             .collect();
         icons.push(DesktopIcon { id: "C:\\Users\\me\\Desktop\\New folder".into(), name: "New folder".into(), position: PointPx { x: 100, y: 0 } });
         icons.push(DesktopIcon { id: "C:\\Users\\Public\\Desktop\\New folder".into(), name: "New folder".into(), position: PointPx { x: 100, y: 100 } });
-        Self { state: Mutex::new(State { icons, auto_arrange: true, align_to_grid: true, wallpaper }) }
+        Self { state: Mutex::new(State { icons, auto_arrange: true, align_to_grid: true, start_at_sign_in: None, wallpaper }) }
+    }
+
+    /// What Backlith last asked for, if anything (for tests).
+    pub fn starts_at_sign_in(&self) -> Option<bool> {
+        self.state().start_at_sign_in
     }
 
     fn state(&self) -> std::sync::MutexGuard<'_, State> {
@@ -84,6 +90,10 @@ impl Desktop for FakeDesktop {
     fn set_wallpaper(&self, png: &Path) -> anyhow::Result<()> {
         eprintln!("[pretend desktop] wallpaper set to {}", png.display());
         self.state().wallpaper = Some(png.display().to_string());
+        Ok(())
+    }
+    fn set_start_at_sign_in(&self, on: bool) -> anyhow::Result<()> {
+        self.state().start_at_sign_in = Some(on);
         Ok(())
     }
     fn battery_saver(&self) -> bool {

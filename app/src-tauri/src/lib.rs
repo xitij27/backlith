@@ -31,6 +31,7 @@ pub fn open_planner(app: &AppHandle) -> tauri::Result<()> {
     }
     WebviewWindowBuilder::new(app, "planner", WebviewUrl::App("index.html".into()))
         .title("Backlith planner")
+        .center()
         .inner_size(1280.0, 820.0)
         .min_inner_size(900.0, 600.0)
         .build()?;
@@ -158,6 +159,12 @@ pub fn run() {
     };
     let for_setup = core.clone();
     tauri::Builder::default()
+        // First, so a second copy hands over before starting anything: it opens the planner here and exits.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Err(e) = open_planner(app) {
+                eprintln!("Backlith: {e}");
+            }
+        }))
         .manage(core)
         .invoke_handler(tauri::generate_handler![
             commands::planner_state,
@@ -172,11 +179,15 @@ pub fn run() {
             commands::llm_prompt,
             commands::render_input,
             commands::preview_week,
+            commands::set_start_at_sign_in,
         ])
         .setup(move |app| {
             let paused = for_setup.planner_state(chrono::Local::now().naive_local()).map(|s| s.settings.paused).unwrap_or(false);
             build_tray(app.handle(), for_setup.clone(), paused)?;
             app.manage(OverflowShown(std::sync::Mutex::new(false)));
+            if let Err(e) = for_setup.sync_start_at_sign_in() {
+                eprintln!("Backlith could not set start at sign-in: {e}");
+            }
             // Icons go back into their zones at start-up, and whenever the desktop folders change or Explorer restarts.
             place_icons(app.handle(), &for_setup);
             #[cfg(windows)]

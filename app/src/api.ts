@@ -13,6 +13,7 @@ export const api = {
   plannerState: () => invoke<PlannerState>("planner_state"),
   saveLayout: (layout: Layout) => invoke<void>("save_layout", { layout }),
   applyLayout: () => invoke<ApplyResult>("apply_layout"),
+  setStartAtSignIn: (on: boolean) => invoke<void>("set_start_at_sign_in", { on }),
   putIconsBack: () => invoke<void>("put_icons_back"),
   restoreWallpaper: () => invoke<void>("restore_wallpaper"),
   addLink: (name: string, color: string, url: string) => invoke<SourceStatus>("add_link", { name, color, url }),
