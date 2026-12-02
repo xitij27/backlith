@@ -566,10 +566,10 @@ Tests: a core test for the picture check (right type, wrong bytes, wrong type, o
 
 The author: "yes proceed with steps 1 and 2".
 - **Step 1:** the version is 1.0.0 in the workspace `Cargo.toml`, `app/package.json` and `tauri.conf.json`. The changelog's "Unreleased" became the 1.0.0 entry, marked "in preparation" until the checklist run.
-- **Step 2:** both installers built in WSL, with all tests passing first. Their SHA-256 (cross-compiled builds; CI's native builds will differ):
-- `Backlith_1.0.0_arm64-setup.exe` `4b33b5c70a549d8326d1f5e17901b813ecc579f710edb6e6f01d262e2e7d4ea6`
-- `Backlith_1.0.0_x64-setup.exe` `64c58ec069c7189b9fe64daf02638b9be10936ff3813522fd19b40f39cf873eb`
-- **Left:** step 3, the checklist's key items on this build; step 4, tag `v1.0.0` and push; step 5 (the author's call), a GitHub Release.
+- **Step 2:** both installers built in WSL, with all tests passing first. They were rebuilt after the snapping fix found during the checklist. The final SHA-256 (cross-compiled builds; CI's native builds will differ):
+- `Backlith_1.0.0_x64-setup.exe` `c9dc52fcc4cbb1104ce9d54a7faa9edccf9264a475585ce41efae3df23d4bb0d`
+- `Backlith_1.0.0_arm64-setup.exe` `88993ddfe455e033f169d552ffb6c7d29ce6988f2436e936c3845dee0c126691`
+- **Left:** step 4, tag `v1.0.0` and push; step 5 (the author's call), a GitHub Release.
 - Cleared before step 3, so it starts from a clean first run: the debug preview run's `%APPDATA%\Backlith` and `%LOCALAPPDATA%\dev.backlith.app`.
 
 ## Snapping to the work area's edges (2 December 2026)
@@ -586,6 +586,45 @@ Fixed, in `snapRect` (TypeScript) and `snap_to_grid` (Rust), which stay one rule
 New tests in both languages: reaching the bottom and right edges, keeping full height, moving away from a flush edge and back.
 
 This changed the code after the 1.0.0 installers were built, so they were rebuilt and the checklist continues on the new build.
+
+## The 1.0.0 checklist run (2 December 2026)
+
+The author: "yes run the checklist on this build". Everything passed, on the x64 installer with the final checksum above.
+
+**Install (first build):**
+- Silent install, exit code 0, no admin prompt. The entry read "Backlith 1.0.0 by Kshitij Parashar", and the Start menu shortcut was there.
+- It started, and the `Run` value pointed at the installed exe.
+- A second start left one Backlith running.
+- **New finding:** the installer also puts a Backlith shortcut on the Desktop (Tauri's default; missed in earlier installs). Claude suggested dropping it for an app that tidies the desktop; the author hasn't decided.
+
+**The starting state wasn't the original, by Claude's mistake:**
+- The icons were in a zone, grid alignment was off, and the wallpaper pointed at a deleted `wallpaper-b.png`.
+- Apply had been pressed during the earlier debug preview run, and Claude then deleted that run's data, undo record included, assuming nothing had changed.
+- Claude restored the author's layout from its own saved copy before the author's Apply, so 1.0's undo record would hold the real state.
+
+**Restoring it found two more things:**
+- **A bug in Claude's restore loop:** a Windows program run inside a shell `while read` loop swallows the loop's input, so only the first icon moved on each pass. Fixed with `</dev/null`. It explains the three "nudged" icons of the earlier restore too: it wasn't Windows nudging icons.
+- **Windows' grid spacing can change within a session:** it was 76×84 by then, against 76×100 earlier. With "Align icons to grid" on, Windows snaps positions to its current grid, so the restored layout kept its order but sat on 84 px rows. An Explorer restart later brought back 76×100.
+
+**The planner:**
+- The author found that a moved calendar couldn't be resized back to the taskbar (see "Snapping to the work area's edges").
+- Fixed, and the installers were rebuilt.
+- **Upgrade check:** the new build was installed over the old one, silently. Exit code 0; the data, including the undo record, was kept; the `Run` value stayed; Backlith was stopped and not restarted, so it starts again at the next sign-in.
+- The author confirmed the resize works ("yes working").
+
+**Apply and the wallpaper:**
+- The author pressed Apply. The wallpaper was set, the icons went into the zone, and grid alignment was turned off.
+- The author: "It looks fine".
+
+**Keeping icons in their zones:**
+- A new file on the Desktop went to the zone's next cell, (99, 618), within 6 s. Deleting it returned the zone to its icons.
+- After an Explorer restart, the grid was 76×100 again, and Backlith put all 15 icons (its own shortcut included) onto exact cells of the new grid, in the same order, below the label. Grid alignment stayed off.
+
+**Uninstall** ("Yes" to putting things back, "delete app data" ticked):
+- The wallpaper came back, grid alignment was on again, and the icons were **identical to the author's layout saved before any of the day's tests**, on the original 76×100 grid.
+- Backlith was stopped, and these were removed: the `Run` value, the program folder, `%APPDATA%\Backlith`, `%LOCALAPPDATA%\dev.backlith.app`, the installed-apps entry, the Start menu shortcut and the Desktop shortcut.
+
+**Not run in this pass:** lock, sleep, battery saver, a real 150% screen, calendar links and uploads, and signing out and in. Each was checked earlier in plan 2 or is covered by tests, except battery saver (no battery on this PC) and a sign-out.
 
 ## Versions (2 December 2026)
 
