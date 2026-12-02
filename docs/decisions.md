@@ -414,6 +414,37 @@ Found out:
 - The planner window opened partly off the left edge of the screen.
 - The code isn't laid out by rustfmt's defaults (lines run to about 150 characters, and there's no rustfmt config), so `cargo fmt` must not be run on it. A run was undone.
 
+## Task 6: keeping icons in their zones (2 December 2026)
+
+- **The watcher** (`desktop::windows::watch`) is a thread that waits inside Windows on three things:
+  - change notifications for the user's Desktop and the Public Desktop (`FindFirstChangeNotificationW`; the folders come from `SHGetKnownFolderPath`, so a OneDrive-redirected Desktop works)
+  - Explorer's process
+  - nothing else, so it costs nothing between changes
+- **On a folder change** it waits until things have been quiet for 2 s, so Explorer has shown the new icon, then Backlith puts icons into their zones. New icons go to the zone marked for new icons.
+- **When Explorer exits** it waits for the new desktop, then lets Backlith take it back (below).
+- **At start-up** icons are also put into their zones.
+- **Ruling (Claude):** plain folder notifications instead of the design's `SHChangeNotifyRegister`, which needs a window to receive messages; the effect is the same. Cost if wrong: none found.
+- **Overflow:** the tray's tooltip says e.g. "3 icons don't fit in Downloads" (`AppCore::overflow_notice`, which also handles "1 icon doesn't fit"). It's cleared once everything fits.
+- **Known limit:** renaming a desktop file changes its id, so the renamed icon is treated as new and goes to the new-icons zone.
+
+Tests:
+- New core tests: the overflow wording; taking the desktop back after an Explorer restart, but not before Apply or while paused.
+- New Windows tests: both desktop folders are found; and the watcher reports a file created on the Desktop. The second is `#[ignore]`d; with the author's yes it passed, reporting after the 2 s settle, and the file was deleted.
+- Counts now: Linux app 35; Windows app 36 and desktop tests 4 (3 ignored).
+
+Live test, with the author's yes ("All three"):
+1. **First try:** a text file created on the Desktop stayed where Windows put it, (14, 702). Backlith was paused: at 07:27:14 "Restore my old wallpaper" had been used (by the author, through the tray or planner), and restoring pauses Backlith on purpose. That wasn't a bug. After the author unticked Pause, the file landed in the zone's next cell, (14, 730), within 5 s, and Backlith set the calendar wallpaper again.
+2. **Explorer restart, failed:** after `Stop-Process explorer -Force`, Explorer reloaded its last saved state, and nothing put it right:
+   - The icons were back at Windows' old grid positions, not in the zone. Spike 2 had seen a moved icon survive a restart; this time Explorer hadn't saved yet.
+   - "Align icons to grid" was on again (`FFlags` 0x40200224): Explorer had applied Apply's change but never saved it.
+   - Backlith then left the icons alone, because it reads grid alignment being on as the user's choice.
+   **Fixed:** right after an Explorer restart (and only then), `AppCore::after_explorer_restart` turns off again what the user agreed to at Apply (Auto arrange, grid alignment), then places the icons. At any other time a setting turned on is the user's and Backlith steps aside.
+3. **Explorer restart, after the fix:** every icon was back in its zone, matching the list from before the restart, and the flags were saved with grid alignment off (0x40200220).
+
+Open:
+- Backlith's log says "Error removing system tray icon" when Explorer restarts. It's not yet known whether the tray icon comes back.
+- At start-up, Backlith doesn't take the desktop back the way it does after an Explorer restart. So if Explorer lost Backlith's settings while Backlith wasn't running, the icons stay where Explorer put them until the next Apply.
+
 ## Plan 2 so far: tests, failures and where things stand (2 December 2026)
 
 The author asked for "everything including tests and failures" to be documented. The sections above record each step; this one gathers it.

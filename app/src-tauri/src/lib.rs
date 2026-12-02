@@ -47,7 +47,11 @@ struct OverflowShown(std::sync::Mutex<bool>);
 /// Puts icons into their zones and shows in the tray which don't fit.
 /// Runs at start-up, after a desktop change and after a scaling change.
 pub fn place_icons(app: &AppHandle, core: &AppCore) {
-    let plan = match core.keep_icons_in_zones() {
+    show_placed(app, core, core.keep_icons_in_zones());
+}
+
+fn show_placed(app: &AppHandle, core: &AppCore, placed: Result<backlith_core::IconPlan, String>) {
+    let plan = match placed {
         Ok(plan) => plan,
         Err(e) => return eprintln!("Backlith could not place icons: {e}"),
     };
@@ -178,7 +182,12 @@ pub fn run() {
             #[cfg(windows)]
             {
                 let (handle, core) = (app.handle().clone(), for_setup.clone());
-                if let Err(e) = crate::desktop::windows::watch(move |_| place_icons(&handle, &core)) {
+                use crate::desktop::windows::DesktopChange;
+                let watched = crate::desktop::windows::watch(move |change| match change {
+                    DesktopChange::Files => place_icons(&handle, &core),
+                    DesktopChange::ExplorerRestarted => show_placed(&handle, &core, core.after_explorer_restart()),
+                });
+                if let Err(e) = watched {
                     eprintln!("Backlith can't watch the desktop: {e}");
                 }
             }

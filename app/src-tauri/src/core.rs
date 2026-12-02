@@ -389,6 +389,25 @@ impl AppCore {
         (!parts.is_empty()).then(|| parts.join("; "))
     }
 
+    /// After Explorer restarts: a killed Explorer reloads its last saved
+    /// state, which can bring back Auto arrange or grid alignment that the
+    /// user agreed to turn off at Apply (first real run, task 6). So turn
+    /// them off again, then place the icons. Only here: at other times a
+    /// setting turned on is the user's choice and Backlith steps aside.
+    pub fn after_explorer_restart(&self) -> Result<IconPlan, String> {
+        let fail = |e: anyhow::Error| e.to_string();
+        if self.lock().settings.paused || !self.undo_path().exists() {
+            return Ok(IconPlan::default());
+        }
+        if self.desktop.auto_arrange().map_err(fail)? {
+            self.desktop.set_auto_arrange(false).map_err(fail)?;
+        }
+        if self.desktop.align_to_grid().map_err(fail)? {
+            self.desktop.set_align_to_grid(false).map_err(fail)?;
+        }
+        self.keep_icons_in_zones()
+    }
+
     /// Pauses redrawing and keeps it paused across restarts.
     pub fn pause(&self) -> Result<(), String> {
         let mut state = self.lock();

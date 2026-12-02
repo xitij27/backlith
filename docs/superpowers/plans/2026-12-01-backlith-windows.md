@@ -86,9 +86,9 @@ COM runs on a thread of its own (STA) that owns the folder view; the trait's met
 
 ## Task 6: Keeping icons in their zones
 
-- [ ] Watch the user's Desktop and the Public Desktop with `SHChangeNotifyRegister`. A new item goes into the zone for new icons after a short delay (about 2 s).
-- [ ] At start-up and after Explorer restarts (the `TaskbarCreated` message), put icons back into their zones from Backlith's record.
-- [ ] A zone that overflows shows a tray notice ("3 icons don't fit in Downloads").
+- [x] Watch the user's Desktop and the Public Desktop with `SHChangeNotifyRegister`. A new item goes into the zone for new icons after a short delay (about 2 s).
+- [x] At start-up and after Explorer restarts (the `TaskbarCreated` message), put icons back into their zones from Backlith's record.
+- [x] A zone that overflows shows a tray notice ("3 icons don't fit in Downloads").
 
 ## Task 7: Start-up, one copy, CSP
 

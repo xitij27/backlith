@@ -396,3 +396,29 @@ fn overflow_notices_name_the_zone_and_count() {
     assert_eq!(e.core.overflow_notice(&[zone("zone-1", 3)]).as_deref(), Some("3 icons don't fit in Shortcuts"));
     assert_eq!(e.core.overflow_notice(&[zone("zone-1", 1)]).as_deref(), Some("1 icon doesn't fit in Shortcuts"));
 }
+
+#[test]
+fn after_an_explorer_restart_backlith_takes_back_what_apply_changed() {
+    let e = env();
+    applied(&e);
+    let placed = positions(&e.desktop);
+    // A killed Explorer reloads its last saved state: grid alignment on, icons where they were.
+    e.desktop.set_align_to_grid(true).unwrap();
+    e.desktop.move_icons(&[("C:\\Users\\me\\Desktop\\Notes.txt".into(), backlith_core::PointPx { x: 1500, y: 700 })]).unwrap();
+    assert!(e.core.keep_icons_in_zones().unwrap().moves.is_empty(), "an ordinary change doesn't fight the user");
+    e.core.after_explorer_restart().unwrap();
+    assert!(!e.desktop.align_to_grid().unwrap());
+    assert_eq!(positions(&e.desktop), placed);
+}
+
+#[test]
+fn an_explorer_restart_changes_nothing_before_apply_or_while_paused() {
+    let e = env();
+    e.core.after_explorer_restart().unwrap();
+    assert!(e.desktop.align_to_grid().unwrap() && e.desktop.auto_arrange().unwrap());
+    applied(&e);
+    e.desktop.set_align_to_grid(true).unwrap();
+    e.core.toggle_pause();
+    e.core.after_explorer_restart().unwrap();
+    assert!(e.desktop.align_to_grid().unwrap());
+}
