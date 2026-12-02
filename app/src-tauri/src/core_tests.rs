@@ -100,11 +100,14 @@ fn apply_takes_the_undo_record_only_once() {
 }
 
 #[test]
-fn apply_turns_off_auto_arrange() {
+fn apply_turns_off_auto_arrange_and_grid_alignment() {
     let e = env();
     assert!(e.desktop.auto_arrange().unwrap());
+    assert!(e.desktop.align_to_grid().unwrap());
     applied(&e);
     assert!(!e.desktop.auto_arrange().unwrap());
+    // Otherwise Windows snaps icons onto the zone's label (first real run).
+    assert!(!e.desktop.align_to_grid().unwrap());
     assert!(!e.core.is_first_run());
 }
 
@@ -367,6 +370,10 @@ fn icons_go_back_into_zones_only_after_apply() {
     e.desktop.move_icons(&[("C:\\Users\\me\\Desktop\\Notes.txt".into(), backlith_core::PointPx { x: 1500, y: 700 })]).unwrap();
     assert_eq!(e.core.keep_icons_in_zones().unwrap().moves.len(), 1);
     assert_eq!(positions(&e.desktop), placed);
+    // Once the user turns grid alignment back on, Backlith stops fighting it.
+    e.desktop.set_align_to_grid(true).unwrap();
+    e.desktop.move_icons(&[("C:\\Users\\me\\Desktop\\Notes.txt".into(), backlith_core::PointPx { x: 1500, y: 700 })]).unwrap();
+    assert!(e.core.keep_icons_in_zones().unwrap().moves.is_empty());
 }
 
 #[tokio::test]

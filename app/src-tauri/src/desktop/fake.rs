@@ -12,6 +12,7 @@ use super::Desktop;
 struct State {
     icons: Vec<DesktopIcon>,
     auto_arrange: bool,
+    align_to_grid: bool,
     wallpaper: Option<String>,
 }
 
@@ -30,7 +31,7 @@ impl FakeDesktop {
             .collect();
         icons.push(DesktopIcon { id: "C:\\Users\\me\\Desktop\\New folder".into(), name: "New folder".into(), position: PointPx { x: 100, y: 0 } });
         icons.push(DesktopIcon { id: "C:\\Users\\Public\\Desktop\\New folder".into(), name: "New folder".into(), position: PointPx { x: 100, y: 100 } });
-        Self { state: Mutex::new(State { icons, auto_arrange: true, wallpaper }) }
+        Self { state: Mutex::new(State { icons, auto_arrange: true, align_to_grid: true, wallpaper }) }
     }
 
     fn state(&self) -> std::sync::MutexGuard<'_, State> {
@@ -56,6 +57,13 @@ impl Desktop for FakeDesktop {
     }
     fn set_auto_arrange(&self, on: bool) -> anyhow::Result<()> {
         self.state().auto_arrange = on;
+        Ok(())
+    }
+    fn align_to_grid(&self) -> anyhow::Result<bool> {
+        Ok(self.state().align_to_grid)
+    }
+    fn set_align_to_grid(&self, on: bool) -> anyhow::Result<()> {
+        self.state().align_to_grid = on;
         Ok(())
     }
     fn move_icons(&self, moves: &[(String, PointPx)]) -> anyhow::Result<()> {

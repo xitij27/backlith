@@ -15,7 +15,7 @@ use windows::Win32::System::Variant::{VARIANT, VT_I4};
 use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, IServiceProvider, CLSCTX_LOCAL_SERVER};
 use windows::Win32::UI::Shell::Common::{ITEMIDLIST, STRRET};
 use windows::Win32::UI::Shell::{
-    DesktopWallpaper, IDesktopWallpaper, IFolderView2, IShellBrowser, IShellFolder, IShellWindows, ShellWindows, StrRetToStrW, FWF_AUTOARRANGE, SHGDNF, SHGDN_FORPARSING,
+    DesktopWallpaper, IDesktopWallpaper, IFolderView2, IShellBrowser, IShellFolder, IShellWindows, ShellWindows, StrRetToStrW, FOLDERFLAGS, FWF_AUTOARRANGE, FWF_SNAPTOGRID, SHGDNF, SHGDN_FORPARSING,
     SHGDN_NORMAL, SID_STopLevelBrowser, SVGIO_ALLVIEW, SVSI_POSITIONITEM, SWC_DESKTOP, SWFO_NEEDDISPATCH,
 };
 
@@ -172,7 +172,20 @@ pub fn auto_arrange(view: &IFolderView2) -> anyhow::Result<bool> {
 }
 
 pub fn set_auto_arrange(view: &IFolderView2, on: bool) -> anyhow::Result<()> {
-    let flag = FWF_AUTOARRANGE.0 as u32;
+    set_flag(view, FWF_AUTOARRANGE, on)
+}
+
+/// "Align icons to grid".
+pub fn align_to_grid(view: &IFolderView2) -> anyhow::Result<bool> {
+    Ok(unsafe { view.GetCurrentFolderFlags()? } & FWF_SNAPTOGRID.0 as u32 != 0)
+}
+
+pub fn set_align_to_grid(view: &IFolderView2, on: bool) -> anyhow::Result<()> {
+    set_flag(view, FWF_SNAPTOGRID, on)
+}
+
+fn set_flag(view: &IFolderView2, flag: FOLDERFLAGS, on: bool) -> anyhow::Result<()> {
+    let flag = flag.0 as u32;
     unsafe { view.SetCurrentFolderFlags(flag, if on { flag } else { 0 })? };
     Ok(())
 }
@@ -291,6 +304,12 @@ impl super::Desktop for WindowsDesktop {
     }
     fn set_auto_arrange(&self, on: bool) -> anyhow::Result<()> {
         self.on_com(move || set_auto_arrange(&folder_view()?, on))
+    }
+    fn align_to_grid(&self) -> anyhow::Result<bool> {
+        self.on_com(|| align_to_grid(&folder_view()?))
+    }
+    fn set_align_to_grid(&self, on: bool) -> anyhow::Result<()> {
+        self.on_com(move || set_align_to_grid(&folder_view()?, on))
     }
     fn move_icons(&self, moves: &[(String, PointPx)]) -> anyhow::Result<()> {
         let moves = moves.to_vec();

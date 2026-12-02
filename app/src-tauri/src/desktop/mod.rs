@@ -20,6 +20,9 @@ pub trait Desktop: Send + Sync {
     fn list_icons(&self) -> anyhow::Result<Vec<DesktopIcon>>;
     fn auto_arrange(&self) -> anyhow::Result<bool>;
     fn set_auto_arrange(&self, on: bool) -> anyhow::Result<()>;
+    /// Windows' "Align icons to grid": icons snap to the nearest grid slot.
+    fn align_to_grid(&self) -> anyhow::Result<bool>;
+    fn set_align_to_grid(&self, on: bool) -> anyhow::Result<()>;
     fn move_icons(&self, moves: &[(String, PointPx)]) -> anyhow::Result<()>;
     fn current_wallpaper(&self) -> anyhow::Result<Option<String>>;
     fn set_wallpaper(&self, png: &Path) -> anyhow::Result<()>;

@@ -6,4 +6,4 @@ import type { Settings } from "./Settings";
 import type { SourceStatus } from "./SourceStatus";
 import type { WeekView } from "./WeekView";
 
-export type PlannerState = { settings: Settings, icons: Array<DesktopIcon>, screen: RectPx, workArea: RectPx, grid: IconGrid, week: WeekView, sources: Array<SourceStatus>, autoArrange: boolean, firstRun: boolean, };
+export type PlannerState = { settings: Settings, icons: Array<DesktopIcon>, screen: RectPx, workArea: RectPx, grid: IconGrid, week: WeekView, sources: Array<SourceStatus>, autoArrange: boolean, alignToGrid: boolean, firstRun: boolean, };

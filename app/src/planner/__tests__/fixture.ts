@@ -23,6 +23,7 @@ export function plannerState(layout: Layout = structuredClone(input.layout)): Pl
     week: structuredClone(input.week),
     sources: [],
     autoArrange: true,
+    alignToGrid: true,
     firstRun: true,
   };
 }

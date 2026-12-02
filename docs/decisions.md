@@ -410,7 +410,7 @@ What the author said:
 - "the visualization in the app should use the taskbar also … because currently it does not show where the taskbar goes … and whether it has accounted for that space or not." **Done:** the planner's canvas draws the part of the screen outside the work area as a labelled "Taskbar" band, on whichever edge the taskbar sits.
 
 Found out:
-- **Zone labels get covered when "Align icons to grid" is on.** The icons cover the zone's label. Backlith places them 28 px below the zone's top, under the label strip, but Windows snaps each icon to its nearest grid slot, which is the zone's first row. Ways out: turn "Align icons to grid" off along with Auto arrange; make the label take a whole grid row; or move the label out of the icons' way. That's the author's call (open question).
+- **Zone labels get covered when "Align icons to grid" is on.** The icons cover the zone's label. Backlith places them 28 px below the zone's top, under the label strip, but Windows snaps each icon to its nearest grid slot, which is the zone's first row. Ways out: turn "Align icons to grid" off along with Auto arrange; make the label take a whole grid row; or move the label out of the icons' way. The author chose turning it off (2 December 2026): Apply now turns off "Align icons to grid" along with Auto arrange. The planner's dialog appears when either is on and names the ones it will turn off. "Put my icons back" doesn't turn it on again. Keeping icons in zones stops if the user turns either back on.
 - The planner window opened partly off the left edge of the screen.
 - The code isn't laid out by rustfmt's defaults (lines run to about 150 characters, and there's no rustfmt config), so `cargo fmt` must not be run on it. A run was undone.
 

@@ -52,6 +52,7 @@ pub struct PlannerState {
     pub week: WeekView,
     pub sources: Vec<SourceStatus>,
     pub auto_arrange: bool,
+    pub align_to_grid: bool,
     pub first_run: bool,
 }
 
@@ -260,6 +261,7 @@ impl AppCore {
             week: self.week(&state.settings, now),
             sources,
             auto_arrange: self.desktop.auto_arrange()?,
+            align_to_grid: self.desktop.align_to_grid()?,
             first_run: state.first_run,
         })
     }
@@ -295,6 +297,10 @@ impl AppCore {
         if self.desktop.auto_arrange().map_err(fail)? {
             self.desktop.set_auto_arrange(false).map_err(fail)?;
         }
+        // With it on, Windows snaps icons onto the zone's label.
+        if self.desktop.align_to_grid().map_err(fail)? {
+            self.desktop.set_align_to_grid(false).map_err(fail)?;
+        }
         let mut state = self.lock();
         let plan = self.place_icons(&state.settings.layout, &icons)?;
         state.first_run = false;
@@ -314,7 +320,8 @@ impl AppCore {
 
     /// Puts icons back into their zones, for after a change of scaling,
     /// which makes Windows rearrange them. Does nothing before the first
-    /// Apply, while paused, or once the user has turned Auto arrange back on.
+    /// Apply, while paused, or once the user has turned Auto arrange or
+    /// grid alignment back on.
     pub fn keep_icons_in_zones(&self) -> Result<IconPlan, String> {
         let fail = |e: anyhow::Error| e.to_string();
         let layout = {
@@ -324,7 +331,7 @@ impl AppCore {
             }
             state.settings.layout.clone()
         };
-        if self.desktop.auto_arrange().map_err(fail)? {
+        if self.desktop.auto_arrange().map_err(fail)? || self.desktop.align_to_grid().map_err(fail)? {
             return Ok(IconPlan::default());
         }
         self.place_icons(&layout, &self.desktop.list_icons().map_err(fail)?)

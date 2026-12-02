@@ -125,14 +125,14 @@ export function Planner({ api = realApi, locale, sidePanel }: { api?: Api; local
 
   return (
     <div style={{ minHeight: "100vh", background: "#0B0E13", color: "#E6EBF2", fontFamily: "Inter, system-ui, sans-serif" }}>
-      <ApplyBar canApply={layoutIsValid(layout, state)} busy={busy} message={message} error={error} onApply={() => (state.autoArrange ? setAsking(true) : void apply())} />
+      <ApplyBar canApply={layoutIsValid(layout, state)} busy={busy} message={message} error={error} onApply={() => (state.autoArrange || state.alignToGrid ? setAsking(true) : void apply())} />
       <div style={{ display: "flex", flexWrap: "wrap", gap: MARGIN, padding: MARGIN }}>
         <div style={{ flex: "999 1 560px", minWidth: 0 }}>
           <Canvas state={previewWeek ? { ...state, week: previewWeek } : state} layout={layout} onChange={setLayout} viewScale={viewScale} selectedId={selectedId} onSelect={setSelectedId} locale={locale} />
         </div>
         <aside style={{ flex: `1 1 ${SIDE_PX - MARGIN}px`, minWidth: 0 }}>{sidePanel ? sidePanel({ state, layout, selectedId, setLayout, reload }) : <SidePanel api={api} state={state} layout={layout} selectedId={selectedId} setLayout={setLayout} reload={reload} />}</aside>
       </div>
-      {asking && <AutoArrangeDialog onContinue={() => void apply()} onSaveOnly={() => void saveOnly()} onCancel={() => setAsking(false)} />}
+      {asking && <AutoArrangeDialog autoArrange={state.autoArrange} alignToGrid={state.alignToGrid} onContinue={() => void apply()} onSaveOnly={() => void saveOnly()} onCancel={() => setAsking(false)} />}
     </div>
   );
 }
