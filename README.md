@@ -13,7 +13,7 @@ Windows comes first. Ubuntu may follow.
   - Done: the cross-compiling set-up (task 0), the four spikes (drawing the picture, moving icons, setting the wallpaper often, scaling), the real Windows desktop (task 4), and drawing and setting the wallpaper on the timer (task 5). Backlith has run for real on Windows: Apply moved the icons into a zone and set the calendar wallpaper.
   - Left: new icons into their zone and the overflow notice (task 6); start at sign-in, one copy at a time and a CSP (task 7); the installer and the Windows CI job (task 8); the manual checklist and measurements (task 9).
 
-The version is 0.4.0; `CHANGELOG.md` lists the versions so far and what's left before 1.0.0, the first Windows release. The design is `docs/superpowers/specs/2026-11-22-backlith-v1-design.md`, and the plans are in `docs/superpowers/plans/`. How it got here, and why, is in `docs/decisions.md`.
+The version is 1.0.0, the first Windows release (being prepared); `CHANGELOG.md` lists every version. The design is `docs/superpowers/specs/2026-11-22-backlith-v1-design.md`, and the plans are in `docs/superpowers/plans/`. How it got here, and why, is in `docs/decisions.md`.
 
 ## How it works
 

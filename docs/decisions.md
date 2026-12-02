@@ -562,6 +562,16 @@ Tests: a core test for the picture check (right type, wrong bytes, wrong type, o
 - The tag's run had only the Linux job, because `v0.4.0` points at a commit from before the Windows job was added.
 - Already public in `docs/decisions.md` and one test: the author's Windows user name (in `C:\Users\Kshitij\…` paths), the wallpaper's file name, and one desktop shortcut's name. Nothing sensitive. Claude offered to use neutral examples from now on; the author hasn't decided.
 
+## 1.0.0 prepared (2 December 2026)
+
+The author: "yes proceed with steps 1 and 2".
+- **Step 1:** the version is 1.0.0 in the workspace `Cargo.toml`, `app/package.json` and `tauri.conf.json`. The changelog's "Unreleased" became the 1.0.0 entry, marked "in preparation" until the checklist run.
+- **Step 2:** both installers built in WSL, with all tests passing first. Their SHA-256 (cross-compiled builds; CI's native builds will differ):
+- `Backlith_1.0.0_arm64-setup.exe` `4b33b5c70a549d8326d1f5e17901b813ecc579f710edb6e6f01d262e2e7d4ea6`
+- `Backlith_1.0.0_x64-setup.exe` `64c58ec069c7189b9fe64daf02638b9be10936ff3813522fd19b40f39cf873eb`
+- **Left:** step 3, the checklist's key items on this build; step 4, tag `v1.0.0` and push; step 5 (the author's call), a GitHub Release.
+- Cleared before step 3, so it starts from a clean first run: the debug preview run's `%APPDATA%\Backlith` and `%LOCALAPPDATA%\dev.backlith.app`.
+
 ## Versions (2 December 2026)
 
 The author: "name it in versions. Let me know when we are ready to release v1 for windows." Claude's scheme, in `CHANGELOG.md`:
