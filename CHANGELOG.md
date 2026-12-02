@@ -6,7 +6,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 
 The first release for Windows 10 22H2 and Windows 11, x64 and ARM64. The release checklist passed on the final x64 build on 2 December 2026. Since 0.4.0:
 
-- Per-user installers for x64 and ARM64 (`Backlith_<version>_x64-setup.exe`, `…_arm64-setup.exe`), with no admin prompt.
+- Per-user installers for x64 and ARM64 (`Backlith_<version>_x64-setup.exe`, `…_arm64-setup.exe`), with no admin prompt. They don't put a shortcut on the Desktop (the finish page offers one, unticked).
 - Uninstalling stops Backlith, removes its startup entry, and offers to put the icons and wallpaper back (`backlith.exe --undo`). Ticking "delete app data" also removes Backlith's own data.
 - "Put my icons back" also turns Auto arrange and "Align icons to grid" back on if they were on before Apply.
 - A Windows CI job that tests and builds both installers.

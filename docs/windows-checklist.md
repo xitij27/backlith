@@ -6,7 +6,7 @@ Before you start: note the Windows version and system type (Settings › System 
 
 ## Install
 
-- [ ] Run `Backlith_<version>_x64-setup.exe` (or `_arm64-` on ARM). **Expect:** no admin prompt; Backlith installs to `%LOCALAPPDATA%\Backlith`, with a Start menu shortcut and an installed-apps entry "Backlith <version>" by "Kshitij Parashar". SmartScreen may warn, because v1 is unsigned.
+- [ ] Run `Backlith_<version>_x64-setup.exe` (or `_arm64-` on ARM). **Expect:** no admin prompt; Backlith installs to `%LOCALAPPDATA%\Backlith`, with a Start menu shortcut, **no** Desktop shortcut (the finish page's "Create desktop shortcut" box starts unticked), and an installed-apps entry "Backlith <version>" by "Kshitij Parashar". SmartScreen may warn, because v1 is unsigned.
 - [ ] Start Backlith. **Expect:** the planner opens, centred and fully drawn, and Backlith appears in the tray (maybe behind the **^** arrow).
 - [ ] Start it again from the Start menu. **Expect:** the planner comes forward; no second Backlith is running (Task Manager).
 

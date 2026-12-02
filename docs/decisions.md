@@ -567,8 +567,9 @@ Tests: a core test for the picture check (right type, wrong bytes, wrong type, o
 The author: "yes proceed with steps 1 and 2".
 - **Step 1:** the version is 1.0.0 in the workspace `Cargo.toml`, `app/package.json` and `tauri.conf.json`. The changelog's "Unreleased" became the 1.0.0 entry, marked "in preparation" until the checklist run.
 - **Step 2:** both installers built in WSL, with all tests passing first. They were rebuilt after the snapping fix found during the checklist. The final SHA-256 (cross-compiled builds; CI's native builds will differ):
-- `Backlith_1.0.0_x64-setup.exe` `c9dc52fcc4cbb1104ce9d54a7faa9edccf9264a475585ce41efae3df23d4bb0d`
-- `Backlith_1.0.0_arm64-setup.exe` `88993ddfe455e033f169d552ffb6c7d29ce6988f2436e936c3845dee0c126691`
+- `Backlith_1.0.0_x64-setup.exe` `5430beacaedc437c3251a6a0eeb657daeac08505b151490f9d94982a83b1b6d1`
+- `Backlith_1.0.0_arm64-setup.exe` `5bdd8566cddca9c1a1213487a082e793e16c9ce47569fb002339f0566520687a`
+(rebuilt once more after the checklist, to drop the Desktop shortcut; the checklist ran on the build before, `c9dc52fc…`, which differs only in the installer script)
 - **Left:** step 4, tag `v1.0.0` and push; step 5 (the author's call), a GitHub Release.
 - Cleared before step 3, so it starts from a clean first run: the debug preview run's `%APPDATA%\Backlith` and `%LOCALAPPDATA%\dev.backlith.app`.
 
@@ -625,6 +626,22 @@ The author: "yes run the checklist on this build". Everything passed, on the x64
 - Backlith was stopped, and these were removed: the `Run` value, the program folder, `%APPDATA%\Backlith`, `%LOCALAPPDATA%\dev.backlith.app`, the installed-apps entry, the Start menu shortcut and the Desktop shortcut.
 
 **Not run in this pass:** lock, sleep, battery saver, a real 150% screen, calendar links and uploads, and signing out and in. Each was checked earlier in plan 2 or is covered by tests, except battery saver (no battery on this PC) and a sign-out.
+
+## No Desktop shortcut; 1.0.0 tagged (2 December 2026)
+
+The author chose "No desktop shortcut" ("Backlith tidies the desktop, so it shouldn't add to it") and "Tag v1.0.0 and push".
+
+Tauri's NSIS template has no setting for the Desktop shortcut:
+- interactive installs show a "Create desktop shortcut" box on the finish page, ticked by default
+- silent and passive installs always create the shortcut, unless given `/NS`, which also drops the Start menu shortcut
+
+So `hooks.nsh` does two things:
+- defines `MUI_FINISHPAGE_SHOWREADME_NOTCHECKED`, so the box starts unticked (the template includes the hooks file before it defines the finish page)
+- in `NSIS_HOOK_POSTINSTALL`, deletes the shortcut after silent or passive installs, because the template creates it before the hook runs
+
+Checked with a silent install and uninstall on this PC: no Desktop shortcut, the Start menu shortcut present, a clean uninstall, and the desktop untouched (14 icons). The interactive box isn't checked by hand yet; it's on the checklist.
+
+Tagged `v1.0.0` and pushed `main` and the tag. Publishing a GitHub Release is still the author's call.
 
 ## Versions (2 December 2026)
 

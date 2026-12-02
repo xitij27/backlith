@@ -1,6 +1,20 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Backlith's hooks into Tauri's NSIS installer (tauri.conf.json, bundle > windows > nsis).
 
+; Backlith tidies the desktop, so it doesn't add to it (author, 1.0): the
+; finish page's "Create desktop shortcut" box starts unticked. Tauri's
+; template includes this file before it defines that page.
+!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
+
+!macro NSIS_HOOK_POSTINSTALL
+  ; Silent and passive installs skip the finish page, and Tauri's template
+  ; then creates the desktop shortcut anyway; take it away again.
+  ${If} $PassiveMode = 1
+  ${OrIf} ${Silent}
+    Delete "$DESKTOP\${PRODUCTNAME}.lnk"
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_PREUNINSTALL
   ; This runs before the template's own "is it running?" check, so stop
   ; Backlith here: otherwise it could put icons back into zones after the undo.
