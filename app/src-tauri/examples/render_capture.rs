@@ -37,7 +37,10 @@ fn main() -> anyhow::Result<()> {
                 Err(_) => builder,
             };
             let builder = if offscreen { builder.position(-20000.0, -20000.0).visible(true) } else { builder.visible(false) };
-            poll(builder.build()?, out, start, linger);
+            let window = builder.build()?;
+            // The picture must match the screen's physical pixels at any scaling.
+            window.set_size(tauri::PhysicalSize::new(1920u32, 1080u32))?;
+            poll(window, out, start, linger);
             Ok(())
         })
         .build(tauri::generate_context!())?

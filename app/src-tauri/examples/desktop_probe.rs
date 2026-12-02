@@ -9,6 +9,10 @@ fn main() -> anyhow::Result<()> {
     use backlith_app::desktop::windows as desk;
     use backlith_core::PointPx;
     unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED).ok()? };
+    // Physical pixels, as in the app (tao makes Tauri apps per-monitor aware).
+    unsafe { windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)? };
+    let (screen, work, scale) = desk::primary_screen()?;
+    println!("screen: {screen:?}\nwork area: {work:?}\nscale: {scale}");
     let view = desk::folder_view()?;
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let [cmd, id, x, y] = args.as_slice() {

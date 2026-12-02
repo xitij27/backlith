@@ -344,6 +344,31 @@ Found out:
 
 **Ruling: setting the wallpaper every 5 minutes is fine to look at.** Backlith still skips setting a picture whose bytes match the last one (the spec's rule); there's no need to go further and redraw only on visible changes. Cost if wrong: a user with other settings or a slower PC may see a flash; Task 9's checklist asks the author to look once.
 
+## Spike 4: coordinates and scaling (2 December 2026)
+
+The author: "do it yourself. But change it back to original settings after testing is done." Claude changed the display scaling live, measured at 125% and 150%, and set it back to 100% (the original and recommended value; this screen allows 100–175%). Icons were checked identical to their saved positions afterwards.
+
+How:
+- The scale was changed with `DisplayConfigSetDeviceInfo`, using the undocumented request types -4 (set) and -3 (get) that SetDpi-style tools use. It applies at once, without signing out.
+- `desktop/windows.rs` gained `primary_screen()`: the primary monitor's rectangle and work area (`GetMonitorInfoW`) and its scale (`GetDpiForMonitor`, effective DPI ÷ 96). The probe sets per-monitor DPI awareness v2 first, as tao does for Tauri apps.
+- The capture window is now sized in physical pixels (`set_size(PhysicalSize)`), and the input carries the scale.
+- Screenshots were taken from a DPI-aware process with all windows minimized, and checked against the reported icon positions.
+
+| Scale | Screen | Work area | `GetSpacing` | Icon pitch on screen | First icon at | Picture |
+|---|---|---|---|---|---|---|
+| 100% | 1920×1080 | 1920×1032 | 76×100 | 76×100 | (14, 2) | 1920×1080 |
+| 125% | 1920×1080 | 1920×1020 | 76×98 | 95×123 | (17, 2) | 1920×1080 |
+| 150% | 1920×1080 | 1920×1008 | 75×107 | 113×161 | (20, 2) | 1920×1080 |
+
+Found out:
+- **Icon positions (`GetItemPosition`) are physical pixels.** At 150% the marks drawn at the reported positions on a physical screenshot sit at the top-left of each icon's cell.
+- **`GetSpacing` is not physical; it is the unscaled size.** The physical cell is `GetSpacing × scale` (75 × 1.5 = 113, 107 × 1.5 ≈ 161). So Task 4's `icon_grid` is `cell = spacing × scale`, rounded.
+- The first cell's x offset grows with the scale (14 → 17 → 20); the y offset stays 2.
+- **Windows rearranges icons when the scale changes,** and keeps a separate layout for each scale. At 150% only 6 rows fit, so three icons wrapped into new columns. Going back to 100% restored the old layout exactly. So Backlith must place icons into zones again after a scaling change (Task 5's `WM_DPICHANGED` / `WM_DISPLAYCHANGE`), and a layout applied at one scale isn't kept at another.
+- The work area shrinks as the taskbar grows (1032 → 1020 → 1008 px high).
+- The picture: a hidden WebView2 window sized 1920×1080 physical, with the input's `scale` set, gives a 1920×1080 PNG at every scale, with blocks where the layout's fractions put them. The 100% picture is unchanged (same bytes as before).
+- At 150% the time-grid style clips the titles of 30-minute events ("Standup"), drops the times on 1-hour events, and clips the narrow zone's label ("DOWNL…"). That's the style's fitting at large text, for later; the capture itself is right.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.

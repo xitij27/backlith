@@ -54,12 +54,16 @@ The render page: a `render.html` entry that draws `Wallpaper` at the screen's ph
 - [x] Set two pictures in turn through `IDesktopWallpaper::SetWallpaper`, ten times, while a screen recorder (not the author, at the author's request) measures each frame for a fade or flicker. Restore the old wallpaper.
 - [x] It isn't distracting: a clean cut, no fade, no blank frame. Record it.
 
+## Spike 4: scaling (done 2 December 2026, see `docs/decisions.md`)
+
+- [x] At 125% and 150%: screen, work area, icon positions and spacing, and the picture. Scaling set back to 100% after.
+
 ## Task 4: The Windows `Desktop`
 
 `desktop/windows.rs`, using what spikes 2 and 3 found:
 
 - `screen`, `work_area`: the primary monitor (`MonitorFromPoint`, `GetMonitorInfoW`), in physical pixels; the process is per-monitor DPI aware.
-- `icon_grid`: from the folder view's spacing, with the scale from the monitor's DPI.
+- `icon_grid`: the folder view's spacing times the monitor's scale (spike 4: `GetSpacing` is unscaled, positions are physical).
 - `list_icons`: `id` is the item's full parsing path, so the user's and the Public Desktop's "New folder" stay apart (plan 1's Review Focus 5).
 - `auto_arrange` / `set_auto_arrange`: `FWF_AUTOARRANGE` through `IFolderView2::GetCurrentFolderFlags` / `SetCurrentFolderFlags`.
 - `move_icons`: `SelectAndPositionItems` with `SVSI_POSITIONITEM`; fails with plan 1's message while Auto arrange is on.
@@ -78,7 +82,7 @@ COM runs on a thread of its own (STA) that owns the folder view; the trait's met
 - [ ] The renderer from Task 1 (a hidden WebView2 window, `--disable-gpu`, `CapturePreview`; see `examples/render_capture.rs`), called from `timers.rs` when `tick` returns a render input. It writes `wallpaper-a.png` / `wallpaper-b.png` in turn into the data folder. If the picture's bytes match the last one, it isn't set again.
 - [ ] Redraw every 15 minutes on battery saver, never while locked (already in `decide_redraw`; wire the real signals).
 - [ ] If the wallpaper is found replaced by something else, pause and say so in the tray.
-- [ ] Redraw after a change of resolution or scaling (`WM_DISPLAYCHANGE`, `WM_DPICHANGED`) and after wake (`WM_POWERBROADCAST` / `PBT_APMRESUMEAUTOMATIC`).
+- [ ] Redraw after a change of resolution or scaling (`WM_DISPLAYCHANGE`, `WM_DPICHANGED`) and after wake (`WM_POWERBROADCAST` / `PBT_APMRESUMEAUTOMATIC`). After a scaling change, also put icons back into their zones: Windows rearranges them per scale (spike 4).
 
 ## Task 6: Keeping icons in their zones
 

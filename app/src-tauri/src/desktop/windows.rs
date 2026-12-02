@@ -2,7 +2,7 @@
 //! The real Windows desktop. Icons go through the desktop's shell view
 //! (`IFolderView2`). Every function here must run on a COM thread (STA).
 
-use backlith_core::{DesktopIcon, PointPx};
+use backlith_core::{DesktopIcon, PointPx, RectPx};
 use windows::core::{Interface, HSTRING, PWSTR};
 use windows::Win32::Foundation::POINT;
 use windows::Win32::System::Variant::{VARIANT, VT_I4};
@@ -141,6 +141,23 @@ pub fn set_wallpaper(file: &std::path::Path) -> anyhow::Result<()> {
     let id = primary_monitor(&wallpaper)?;
     unsafe { wallpaper.SetWallpaper(&id, &HSTRING::from(file.as_os_str()))? };
     Ok(())
+}
+
+/// The primary monitor: its whole rectangle, its work area (without the
+/// taskbar), both in physical pixels, and its scale (1.0 at 100%). Physical
+/// only in a per-monitor DPI aware process, which Tauri apps are.
+pub fn primary_screen() -> anyhow::Result<(RectPx, RectPx, f64)> {
+    use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY};
+    use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
+    let rect = |r: windows::Win32::Foundation::RECT| RectPx { x: r.left, y: r.top, w: r.right - r.left, h: r.bottom - r.top };
+    unsafe {
+        let monitor = MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY);
+        let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+        anyhow::ensure!(GetMonitorInfoW(monitor, &mut info).as_bool(), "could not read the primary monitor");
+        let (mut dpi, mut _y) = (0, 0);
+        GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut _y)?;
+        Ok((rect(info.rcMonitor), rect(info.rcWork), dpi as f64 / 96.0))
+    }
 }
 
 /// The icon grid's cell size, in the view's coordinates.
