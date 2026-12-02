@@ -106,8 +106,8 @@ COM runs on a thread of its own (STA) that owns the folder view; the trait's met
 
 ## Task 9: Checklist and measurements
 
-- [ ] `docs/windows-checklist.md`: what the author checks by hand on each Windows release. The first run, Apply, the Auto arrange question, a new file landing in its zone, an Explorer restart, sleep and wake, locking, a change of scaling to 125% and 150% (spike 4), uninstalling, and Credential Manager with a very long link.
-- [ ] Measure idle RAM and CPU of the tray process and one redraw's time and peak; compare with the spec's targets; record in `docs/decisions.md`.
+- [x] `docs/windows-checklist.md`: what the author checks by hand on each Windows release. The first run, Apply, the Auto arrange question, a new file landing in its zone, an Explorer restart, sleep and wake, locking, a change of scaling to 125% and 150% (spike 4), uninstalling, and Credential Manager with a very long link.
+- [x] Measure idle RAM and CPU of the tray process and one redraw's time and peak; compare with the spec's targets; record in `docs/decisions.md`.
 
 ## Progress (2 December 2026)
 

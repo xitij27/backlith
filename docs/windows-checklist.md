@@ -1,0 +1,56 @@
+# Windows release checklist
+
+Check each release by hand on a real Windows PC before publishing it. Copy this list into the release's notes, tick what passed, and write down anything that didn't. Each item says what to do and what should happen. How each part was first tested, and what went wrong, is in `docs/decisions.md`.
+
+Before you start: note the Windows version and system type (Settings › System › About), the display scaling, and whether the PC has a battery. Save the desktop as it is: a screenshot, and the wallpaper's file name.
+
+## Install
+
+- [ ] Run `Backlith_<version>_x64-setup.exe` (or `_arm64-` on ARM). **Expect:** no admin prompt; Backlith installs to `%LOCALAPPDATA%\Backlith`, with a Start menu shortcut and an installed-apps entry "Backlith <version>" by "Kshitij Parashar". SmartScreen may warn, because v1 is unsigned.
+- [ ] Start Backlith. **Expect:** the planner opens, centred and fully drawn, and Backlith appears in the tray (maybe behind the **^** arrow).
+- [ ] Start it again from the Start menu. **Expect:** the planner comes forward; no second Backlith is running (Task Manager).
+
+## The planner
+
+- [ ] **Expect:** the preview shows the screen with the taskbar drawn like a Windows taskbar (Start, search, app icons, tray, clock, and the word "Taskbar") on the edge where yours is.
+- [ ] Drag and resize the calendar and a zone. **Expect:** they snap to the icon grid, can't overlap, and stay above the taskbar.
+- [ ] Add a calendar link (a real secret ICS address). **Expect:** it reports its events; it's stored in Credential Manager, not in `%APPDATA%\Backlith\settings.json`. Try a very long link too.
+- [ ] Upload a timetable (`schemas/schedule-v1.example.json`) and a broken one. **Expect:** the good one shows in the week; the broken one gives exact errors, and "Copy errors" copies them.
+- [ ] Untick and tick "Start Backlith when I sign in to Windows". **Expect:** the `Backlith` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` goes and comes back, pointing at the installed exe.
+
+## Apply and the wallpaper
+
+- [ ] Press Apply. **Expect:** if Auto arrange or "Align icons to grid" is on, a dialog names the ones it will turn off. After Continue, icons move into their zones (below each zone's name, not on it), and the wallpaper changes within about a second.
+- [ ] Look at the wallpaper. **Expect:** the calendar over the base picture, today highlighted, the "now" line at the right time, a soft panel behind each zone, nothing clipped.
+- [ ] Watch the next redraws (every 5 minutes). **Expect:** a clean change, with no fade or flash.
+- [ ] Change the wallpaper yourself in Settings. **Expect:** at the next redraw Backlith pauses instead of changing it back, and the tray's tooltip says why. Untick Pause: the calendar comes back.
+
+## Keeping icons in their zones
+
+- [ ] Save a new file to the Desktop. **Expect:** within a few seconds it moves into the zone for new icons.
+- [ ] Fill a zone past its size. **Expect:** the tray's tooltip says how many icons don't fit, and where.
+- [ ] Restart Explorer (Task Manager › Windows Explorer › Restart). **Expect:** the tray icon stays, and the icons are back in their zones within a few seconds.
+- [ ] Change the display scaling to 125% or 150%, and back. **Expect:** within a minute the wallpaper is redrawn sharp at the new scale and the icons go back into their zones. Note any clipped text (a known problem at 150%).
+
+## Power and sessions
+
+- [ ] Lock the PC for over 5 minutes, then unlock. **Expect:** no redraws while locked (the `wallpaper-a/b.png` files in `%APPDATA%\Backlith` keep their times); a redraw soon after unlocking.
+- [ ] Put the PC to sleep and wake it. **Expect:** a redraw within a minute of waking.
+- [ ] On a PC with a battery, turn on battery saver. **Expect:** redraws every 15 minutes instead of 5.
+- [ ] Sign out and in, with start at sign-in on. **Expect:** Backlith starts by itself, and the icons stay in their zones.
+
+## Undo and uninstall
+
+- [ ] Tray › "Put my icons back". **Expect:** every icon goes back to where it was before the first Apply, and Auto arrange and "Align icons to grid" come back if they were on.
+- [ ] Tray › "Restore my old wallpaper". **Expect:** the old wallpaper is back, and Backlith is paused (Pause ticked).
+- [ ] Uninstall from Settings › Apps, answer Yes to putting things back, and tick "delete app data". **Expect:**
+  - put back: the icons, wallpaper and both settings, as before the first Apply
+  - removed: Backlith stopped, and the `Run` value, `%LOCALAPPDATA%\Backlith`, `%APPDATA%\Backlith`, the shortcut and the installed-apps entry are all gone
+
+## Measurements
+
+Record each against its target (from the design), with the PC, the scale and the date:
+
+- [ ] Tray process idle: about 20 MB RAM or less, about 0% CPU, no WebView2 process left running.
+- [ ] One redraw: under 3 s, peaking at about 250 MB or less, including the web engine.
+- [ ] The planner while open: like any small app; its engine closes when the window does.

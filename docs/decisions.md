@@ -493,6 +493,34 @@ Fixed afterwards:
 
 **Not yet tried live:** these three fixes went in after the install test. A second install and uninstall should check them (task 9's checklist).
 
+## Task 9: checklist and measurements (2 December 2026)
+
+`docs/windows-checklist.md` is the hand-check for each Windows release. It covers:
+- installing, the planner, Apply and the wallpaper, keeping icons in zones
+- power and sessions: lock, sleep, battery saver, sign-in
+- undo and uninstall, and the measurements
+Each item says what to do and what should happen, drawn from the design and from what testing found.
+
+Measured on this PC (Windows 11 Pro build 26300, x64, 1920×1080 at 100%), with the installed release build of 0.4.0 plus the uninstall fixes, with the author's yes ("Yes, run it"). Each figure covers Backlith's process plus every WebView2 process under it, found through the parent-process chain:
+
+| What | Measured | Target (design) |
+|---|---|---|
+| Idle, planner closed | 1 process, 7–8 MB private (40 MB working set); CPU 78 ms over 60 s (about 0.008% of the machine); no WebView2 process left | about 20 MB, about 0% CPU, no web engine |
+| One redraw | engine alive about 0.8 s; peak about 107 MB private (spike 1 measured 125–133 MB for the same capture) | under 3 s, about 250 MB |
+| Planner open | 7 processes, 207–233 MB private (the planner's own WebView2 engine), 0 ms CPU when idle | "like any small app"; its engine closes with the window |
+
+- After the planner closed, the engine's processes were gone within a second or so. A scheduled redraw came and went, and Backlith was back at 8 MB.
+- The fast redraw timer found the 0.8 s, but its 14 MB peak was too low: it checked each process too slowly to catch the peak. The 107 MB comes from the tree sampler.
+
+The second install and uninstall, checking task 8's fixes:
+- The installed-apps entry read "Backlith 0.4.0 by Kshitij Parashar".
+- After Apply and an uninstall with "Yes" and "delete app data" ticked:
+  - put back: the wallpaper, every icon (identical to before the install), and "Align icons to grid" on again
+  - removed: the `Run` value, `%LOCALAPPDATA%\Backlith`, `%APPDATA%\Backlith`, `%LOCALAPPDATA%\dev.backlith.app`, the shortcut and the installed-apps entry
+- All three fixes work.
+
+A slip on the way: the author's "done" came while the planner was still open, so the first "idle" figure (7 processes, 233 MB) was really the planner's. Listing the windows showed it. Claude closed the planner by sending its window `WM_CLOSE`, the same as its close button; `FindWindowW` by title didn't find it, but enumerating Backlith's windows did.
+
 ## Versions (2 December 2026)
 
 The author: "name it in versions. Let me know when we are ready to release v1 for windows." Claude's scheme, in `CHANGELOG.md`:
