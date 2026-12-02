@@ -442,7 +442,7 @@ Live test, with the author's yes ("All three"):
 3. **Explorer restart, after the fix:** every icon was back in its zone, matching the list from before the restart, and the flags were saved with grid alignment off (0x40200220).
 
 Open:
-- Backlith's log says "Error removing system tray icon" when Explorer restarts. It's not yet known whether the tray icon comes back.
+- Backlith's log says "Error removing system tray icon" when Explorer restarts. Harmless: the author checked after the restarts, and Backlith's tray icon was still there ("yes it is still there", 2 December 2026).
 - At start-up, Backlith doesn't take the desktop back the way it does after an Explorer restart. So if Explorer lost Backlith's settings while Backlith wasn't running, the icons stay where Explorer put them until the next Apply.
 
 ## Plan 2 so far: tests, failures and where things stand (2 December 2026)
