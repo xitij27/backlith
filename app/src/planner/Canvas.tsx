@@ -10,7 +10,7 @@ import type { RectPx } from "../generated/RectPx";
 import type { RenderInput } from "../generated/RenderInput";
 import { toFraction, toPx } from "../render/geometry";
 import { Wallpaper } from "../render/Wallpaper";
-import { collides, growToFit, labelPx, moveRect, placeIcons, resizeRect, snapRect, type Handle } from "./geometry";
+import { collides, growToFit, labelPx, moveRect, placeIcons, resizeRect, snapMove, snapRect, type Handle } from "./geometry";
 import { IconLayer } from "./IconLayer";
 import { ItemFrame } from "./ItemFrame";
 import { Taskbar } from "./Taskbar";
@@ -81,8 +81,8 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
             selected={props.selectedId === item.id}
             invalid={live?.id === item.id && collides(live.rect, others(item.id))}
             onSelect={() => props.onSelect?.(item.id)}
-            onMove={(dx, dy) => setLive({ id: item.id, rect: snapRect(moveRect(rect, dx, dy, wa), wa, grid) })}
-            onMoveEnd={(dx, dy) => commit(item.id, snapRect(moveRect(rect, dx, dy, wa), wa, grid), rect)}
+            onMove={(dx, dy) => setLive({ id: item.id, rect: snapMove(moveRect(rect, dx, dy, wa), wa, grid) })}
+            onMoveEnd={(dx, dy) => commit(item.id, snapMove(moveRect(rect, dx, dy, wa), wa, grid), rect)}
             onResize={(h: Handle, dx, dy) => setLive({ id: item.id, rect: snapRect(resizeRect(rect, h, dx, dy, minSize, wa), wa, grid) })}
             onResizeEnd={(h: Handle, dx, dy) => commit(item.id, snapRect(resizeRect(rect, h, dx, dy, minSize, wa), wa, grid), rect)}
           />

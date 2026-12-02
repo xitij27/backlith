@@ -40,15 +40,50 @@ export function resizeRect(r: RectPx, h: Handle, dx: number, dy: number, min: { 
   return { x: Math.round(left), y: Math.round(top), w: Math.round(right - left), h: Math.round(bottom - top) };
 }
 
-/** Same rule as backlith-core's snap_to_grid. */
+/** The nearest of: the grid line near `v`, or either end of [lo, hi]. */
+function snapEdge(v: number, cell: number, lo: number, hi: number): number {
+  const grid = lo + roundTo(v - lo, cell);
+  const nearest = [grid, lo, hi].reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+  return clamp(nearest, lo, hi);
+}
+
+/** Snaps both ends of a span, keeping it at least one cell long and inside [lo, hi]. */
+function snapSpan(start: number, end: number, cell: number, lo: number, hi: number): [number, number] {
+  let a = snapEdge(start, cell, lo, hi);
+  let b = snapEdge(end, cell, lo, hi);
+  if (b - a < cell) {
+    b = Math.min(hi, a + cell);
+    a = Math.max(lo, b - cell);
+  }
+  return [a, b];
+}
+
+/**
+ * Same rule as backlith-core's snap_to_grid, for resizing: each edge goes to
+ * the nearest grid line or work-area edge. The work area is rarely a whole
+ * number of cells, so without its edges a block could never reach the
+ * taskbar or the screen's side again once moved.
+ */
 export function snapRect(r: RectPx, workArea: RectPx, grid: IconGrid): RectPx {
-  const cw = Math.max(1, grid.cellW);
-  const ch = Math.max(1, grid.cellH);
-  const w = Math.min(Math.max(roundTo(r.w, cw), cw), workArea.w);
-  const h = Math.min(Math.max(roundTo(r.h, ch), ch), workArea.h);
-  const x = clamp(workArea.x + roundTo(r.x - workArea.x, cw), workArea.x, workArea.x + workArea.w - w);
-  const y = clamp(workArea.y + roundTo(r.y - workArea.y, ch), workArea.y, workArea.y + workArea.h - h);
-  return { x, y, w, h };
+  const [x, right] = snapSpan(r.x, r.x + r.w, Math.max(1, grid.cellW), workArea.x, workArea.x + workArea.w);
+  const [y, bottom] = snapSpan(r.y, r.y + r.h, Math.max(1, grid.cellH), workArea.y, workArea.y + workArea.h);
+  return { x, y, w: right - x, h: bottom - y };
+}
+
+/** For moving: keeps the size; the leading edge goes to the grid, or the far edge flush with the work area, whichever is nearer. */
+export function snapMove(r: RectPx, workArea: RectPx, grid: IconGrid): RectPx {
+  const place = (pos: number, size: number, cell: number, lo: number, hi: number) => {
+    const byStart = snapEdge(pos, cell, lo, hi);
+    const byEnd = snapEdge(pos + size, cell, lo, hi) - size;
+    const best = Math.abs(byEnd - pos) < Math.abs(byStart - pos) ? byEnd : byStart;
+    return clamp(best, lo, hi - size);
+  };
+  return {
+    x: place(r.x, r.w, Math.max(1, grid.cellW), workArea.x, workArea.x + workArea.w),
+    y: place(r.y, r.h, Math.max(1, grid.cellH), workArea.y, workArea.y + workArea.h),
+    w: r.w,
+    h: r.h,
+  };
 }
 
 /** Touching edges don't collide. */

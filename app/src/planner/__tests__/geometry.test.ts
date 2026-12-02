@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { collides, growToFit, moveRect, placeIcons, resizeRect, snapRect } from "../geometry";
+import { collides, growToFit, moveRect, placeIcons, resizeRect, snapMove, snapRect } from "../geometry";
 import { icons, plannerState } from "./fixture";
 
 const WA = { x: 0, y: 0, w: 1920, h: 1032 };
 const GRID = { cellW: 100, cellH: 100, scale: 1 };
 
 test("snapRect matches the Rust rule", () => {
-  expect(snapRect({ x: 130, y: 40, w: 290, h: 310 }, WA, GRID)).toEqual({ x: 100, y: 0, w: 300, h: 300 });
+  // Each edge goes to its nearest grid line; the bottom at 350 is halfway and rounds to 400.
+  expect(snapRect({ x: 130, y: 40, w: 290, h: 310 }, WA, GRID)).toEqual({ x: 100, y: 0, w: 300, h: 400 });
   expect(snapRect({ x: 1880, y: 1000, w: 20, h: 20 }, WA, GRID)).toEqual({ x: 1820, y: 932, w: 100, h: 100 });
 });
 
@@ -45,4 +46,19 @@ test("placeIcons fills zones row by row and reports overflow", () => {
   expect(placed.positions.get("C:\\Users\\me\\Desktop\\Recycle Bin")).toEqual({ x: 0, y: 28 });
   expect(placed.positions.get("C:\\Users\\me\\Desktop\\Projects")).toEqual({ x: 0, y: 128 });
   expect(placed.overflow.get("zone-1") ?? []).toEqual([]);
+});
+
+// The default calendar runs to the taskbar (work area 1032 high, not a whole number of cells).
+// Once moved, resizing had to be able to reach that edge again (author, 1.0 checklist).
+test("resizing can reach the work area's edges, not only grid lines", () => {
+  expect(snapRect({ x: 200, y: 0, w: 1000, h: 1032 }, WA, GRID)).toEqual({ x: 200, y: 0, w: 1000, h: 1032 });
+  expect(snapRect({ x: 200, y: 100, w: 1000, h: 925 }, WA, GRID)).toEqual({ x: 200, y: 100, w: 1000, h: 932 });
+  expect(snapRect({ x: 200, y: 100, w: 1712, h: 900 }, WA, GRID)).toEqual({ x: 200, y: 100, w: 1720, h: 900 });
+});
+
+test("moving keeps the size and can sit flush against an edge", () => {
+  const flush = { x: 320, y: 0, w: 1600, h: 1032 };
+  const left = snapMove({ ...flush, x: 290 }, WA, GRID);
+  expect(left).toEqual({ x: 300, y: 0, w: 1600, h: 1032 });
+  expect(snapMove({ ...left, x: 320 }, WA, GRID)).toEqual(flush);
 });

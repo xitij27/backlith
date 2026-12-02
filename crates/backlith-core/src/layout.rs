@@ -157,12 +157,27 @@ fn round_to(value: i32, step: i32) -> i32 {
 
 /// Rounds a rectangle onto the icon grid, at least one cell each way, inside the work area.
 pub fn snap_to_grid(r: &RectPx, work_area: &RectPx, grid: &IconGrid) -> RectPx {
-    let (cw, ch) = (grid.cell_w.max(1), grid.cell_h.max(1));
-    let w = round_to(r.w, cw).max(cw).min(work_area.w);
-    let h = round_to(r.h, ch).max(ch).min(work_area.h);
-    let x = (work_area.x + round_to(r.x - work_area.x, cw)).clamp(work_area.x, work_area.x + work_area.w - w);
-    let y = (work_area.y + round_to(r.y - work_area.y, ch)).clamp(work_area.y, work_area.y + work_area.h - h);
-    RectPx { x, y, w, h }
+    let (x, right) = snap_span(r.x, r.x + r.w, grid.cell_w.max(1), work_area.x, work_area.x + work_area.w);
+    let (y, bottom) = snap_span(r.y, r.y + r.h, grid.cell_h.max(1), work_area.y, work_area.y + work_area.h);
+    RectPx { x, y, w: right - x, h: bottom - y }
+}
+
+/// The nearest of: the grid line near `v`, or either end of `lo..=hi`. The
+/// work area is rarely a whole number of cells, so its edges must be snap
+/// points too, or a block could never reach the taskbar again once moved.
+fn snap_edge(v: i32, cell: i32, lo: i32, hi: i32) -> i32 {
+    let grid = lo + round_to(v - lo, cell);
+    [lo, hi].into_iter().fold(grid, |best, c| if (c - v).abs() < (best - v).abs() { c } else { best }).clamp(lo, hi)
+}
+
+/// Snaps both ends of a span, keeping it at least one cell long and inside `lo..=hi`.
+fn snap_span(start: i32, end: i32, cell: i32, lo: i32, hi: i32) -> (i32, i32) {
+    let (mut a, mut b) = (snap_edge(start, cell, lo, hi), snap_edge(end, cell, lo, hi));
+    if b - a < cell {
+        b = hi.min(a + cell);
+        a = lo.max(b - cell);
+    }
+    (a, b)
 }
 
 fn overlaps(a: &RectF, b: &RectF) -> bool {
@@ -249,9 +264,13 @@ pub(crate) mod tests {
 
     #[test]
     fn snapping_aligns_to_cells() {
-        assert_eq!(snap_to_grid(&RectPx { x: 130, y: 40, w: 290, h: 310 }, &WA, &GRID), RectPx { x: 100, y: 0, w: 300, h: 300 });
+        // Each edge goes to its nearest grid line; the bottom at 350 is halfway and rounds to 400.
+        assert_eq!(snap_to_grid(&RectPx { x: 130, y: 40, w: 290, h: 310 }, &WA, &GRID), RectPx { x: 100, y: 0, w: 300, h: 400 });
         // At least one cell, and never past the work area.
         assert_eq!(snap_to_grid(&RectPx { x: 1880, y: 1000, w: 20, h: 20 }, &WA, &GRID), RectPx { x: 1820, y: 932, w: 100, h: 100 });
+        // The work area's edges are snap points too (1032 isn't a whole number of cells).
+        assert_eq!(snap_to_grid(&RectPx { x: 200, y: 100, w: 1000, h: 925 }, &WA, &GRID), RectPx { x: 200, y: 100, w: 1000, h: 932 });
+        assert_eq!(snap_to_grid(&RectPx { x: 200, y: 0, w: 1000, h: 1032 }, &WA, &GRID), RectPx { x: 200, y: 0, w: 1000, h: 1032 });
     }
 
     #[test]

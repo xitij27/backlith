@@ -572,6 +572,21 @@ The author: "yes proceed with steps 1 and 2".
 - **Left:** step 3, the checklist's key items on this build; step 4, tag `v1.0.0` and push; step 5 (the author's call), a GitHub Release.
 - Cleared before step 3, so it starts from a clean first run: the debug preview run's `%APPDATA%\Backlith` and `%LOCALAPPDATA%\dev.backlith.app`.
 
+## Snapping to the work area's edges (2 December 2026)
+
+Found by the author during the 1.0 checklist: "when I move the calendar a bit, and then when I try to resize it to the maximum proportion which came with it by default, I'm unable to do that." The default calendar reaches the taskbar; once moved, it could never get back.
+
+Cause: snapping rounded a block's size to whole grid cells. The work area is rarely a whole number of cells (1032 px high, with 84 px rows on the author's desktop by then), so the nearest fit stopped 24 px short. The first-run layout reaches the edge only because it was never snapped. Moving had the same flaw: it re-snapped the size, so a block flush against the screen's right edge (1920 px, not a multiple of 76) shrank when moved.
+
+Fixed, in `snapRect` (TypeScript) and `snap_to_grid` (Rust), which stay one rule:
+- **Resizing:** each edge snaps to the nearest grid line *or* work-area edge, and a block stays at least one cell.
+- **Moving** (`snapMove`, planner only): the size is kept, and the position snaps so that either the leading edge sits on the grid or the far edge sits flush with the work area, whichever is nearer.
+- One old expectation changed: a block spanning y 40–350 now snaps its bottom to 400 (the nearest line, rounding up at the halfway point) instead of having its 310 px height rounded to 300.
+
+New tests in both languages: reaching the bottom and right edges, keeping full height, moving away from a flush edge and back.
+
+This changed the code after the 1.0.0 installers were built, so they were rebuilt and the checklist continues on the new build.
+
 ## Versions (2 December 2026)
 
 The author: "name it in versions. Let me know when we are ready to release v1 for windows." Claude's scheme, in `CHANGELOG.md`:

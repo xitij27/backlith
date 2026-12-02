@@ -11,6 +11,7 @@ The first release for Windows 10 22H2 and Windows 11, x64 and ARM64. Before it's
 - "Put my icons back" also turns Auto arrange and "Align icons to grid" back on if they were on before Apply.
 - A Windows CI job that tests and builds both installers.
 - The planner shows the background picture in its preview, and a "Background" section lets you choose a picture (PNG, JPEG, BMP or WebP, up to 50 MB) or a solid colour.
+- In the planner, blocks can be resized back to the taskbar and the screen's edge after being moved, and moving keeps their size.
 - Text fits at 125% and 150% scaling: short events show what fits their height, zone names shrink to fit, and hour labels stay on one line.
 - `docs/windows-checklist.md`, the hand-check for each release. Measured on the author's PC: idle about 8 MB and about 0% CPU, a redraw about 0.8 s and about 107–133 MB, all within the design's targets.
 
