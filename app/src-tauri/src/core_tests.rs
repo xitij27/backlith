@@ -446,3 +446,17 @@ fn start_at_sign_in_follows_the_setting() {
     again.sync_start_at_sign_in().unwrap();
     assert_eq!(e.desktop.starts_at_sign_in(), Some(false));
 }
+
+#[test]
+fn a_base_picture_is_checked_and_kept_in_base() {
+    let e = env();
+    let png = [&b"\x89PNG\r\n\x1a\n"[..], &[0u8; 32]].concat();
+    let path = e.core.save_base_picture("png", &png).unwrap();
+    assert!(path.starts_with(e.dir.path().join("data").join("base")), "{}", path.display());
+    assert_eq!(std::fs::read(&path).unwrap(), png);
+    assert!(e.core.save_base_picture("png", b"<html>not a picture</html>").is_err(), "the bytes must be a picture");
+    assert!(e.core.save_base_picture("exe", &png).is_err(), "only picture types");
+    assert!(e.core.save_base_picture("jpg", b"\xFF\xD8\xFF\xE0rest").is_ok());
+    let huge = [&b"BM"[..], &vec![0u8; 50 * 1024 * 1024]].concat();
+    assert!(e.core.save_base_picture("bmp", &huge).is_err(), "over 50 MB");
+}

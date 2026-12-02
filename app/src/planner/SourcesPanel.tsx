@@ -123,7 +123,7 @@ function AddLinkForm({ api, state, reload }: Props) {
   );
 }
 
-async function readBytes(file: File): Promise<Uint8Array> {
+export async function readBytes(file: File): Promise<Uint8Array> {
   if (typeof file.arrayBuffer === "function") return new Uint8Array(await file.arrayBuffer());
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

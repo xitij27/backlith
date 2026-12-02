@@ -76,3 +76,16 @@ test("the start-at-sign-in box saves at once and reloads", async () => {
   expect(setStartAtSignIn).toHaveBeenCalledWith(false);
   await vi.waitFor(() => expect(reload).toHaveBeenCalled());
 });
+
+test("the background can be a solid colour or a chosen picture", async () => {
+  const state = plannerState();
+  const setLayout = vi.fn<(l: Layout) => void>();
+  const saveBasePicture = vi.fn(async () => "C:\\Users\\me\\AppData\\Roaming\\Backlith\\base\\picture-1.png");
+  render(<SidePanel api={{ saveBasePicture } as unknown as Api} state={state} layout={state.settings.layout} selectedId={null} setLayout={setLayout} reload={async () => {}} />);
+  fireEvent.input(screen.getByLabelText("Solid colour"), { target: { value: "#203040" } });
+  expect(setLayout.mock.calls.at(-1)![0].base).toEqual({ kind: "color", hex: "#203040" });
+  const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "Holiday.PNG", { type: "image/png" });
+  fireEvent.change(screen.getByLabelText("Choose picture…"), { target: { files: [file] } });
+  await vi.waitFor(() => expect(setLayout.mock.calls.at(-1)![0].base).toEqual({ kind: "image", path: "C:\\Users\\me\\AppData\\Roaming\\Backlith\\base\\picture-1.png" }));
+  expect(saveBasePicture).toHaveBeenCalledWith(expect.any(Uint8Array), "png");
+});

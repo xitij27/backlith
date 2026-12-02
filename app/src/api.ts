@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Typed wrappers around the app's commands (app/src-tauri/src/commands.rs).
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type { ApplyResult } from "./generated/ApplyResult";
 import type { CalendarToolSettings } from "./generated/CalendarToolSettings";
 import type { Layout } from "./generated/Layout";
@@ -14,6 +14,10 @@ export const api = {
   saveLayout: (layout: Layout) => invoke<void>("save_layout", { layout }),
   applyLayout: () => invoke<ApplyResult>("apply_layout"),
   setStartAtSignIn: (on: boolean) => invoke<void>("set_start_at_sign_in", { on }),
+  /** Saves a picture into Backlith's base folder; resolves to its path. */
+  saveBasePicture: (bytes: Uint8Array, extension: string) => invoke<string>("save_base_picture", bytes, { headers: { "x-extension": extension } }),
+  /** The URL the webview loads a local file from (the asset protocol). */
+  assetUrl: (path: string) => convertFileSrc(path),
   putIconsBack: () => invoke<void>("put_icons_back"),
   restoreWallpaper: () => invoke<void>("restore_wallpaper"),
   addLink: (name: string, color: string, url: string) => invoke<SourceStatus>("add_link", { name, color, url }),

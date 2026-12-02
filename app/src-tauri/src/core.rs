@@ -410,6 +410,33 @@ impl AppCore {
         self.keep_icons_in_zones()
     }
 
+    /// Keeps a picture the user chose as the base, in `base/`, after
+    /// checking it really is one. Returns where it was saved; the layout
+    /// points at it once the user applies.
+    pub fn save_base_picture(&self, extension: &str, bytes: &[u8]) -> Result<PathBuf, String> {
+        const MAX_BYTES: usize = 50 * 1024 * 1024;
+        let ext = extension.to_ascii_lowercase();
+        let looks_right = match ext.as_str() {
+            "png" => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+            "jpg" | "jpeg" => bytes.starts_with(&[0xFF, 0xD8, 0xFF]),
+            "bmp" => bytes.starts_with(b"BM"),
+            "webp" => bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP",
+            _ => return Err("Choose a PNG, JPEG, BMP or WebP picture.".into()),
+        };
+        if bytes.len() > MAX_BYTES {
+            return Err("The picture is larger than 50 MB.".into());
+        }
+        if !looks_right {
+            return Err("That file isn't the kind of picture its name says.".into());
+        }
+        let dir = self.data_dir.join("base");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        // shortcut: earlier chosen pictures are kept in base/; prune unused ones if they ever take real space.
+        let path = dir.join(format!("picture-{:x}.{ext}", chrono::Utc::now().timestamp_millis()));
+        std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+        Ok(path)
+    }
+
     pub fn set_start_at_sign_in(&self, on: bool) -> Result<(), String> {
         let mut state = self.lock();
         state.settings.start_at_sign_in = on;

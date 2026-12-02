@@ -539,6 +539,19 @@ Checked:
 - The mockup week drawn again at 100% and 150% through `render_capture`: the 30-minute Standups show "Standup" whole, 1-hour events show their title cleanly (and title and time at 100%), "DOWNLOADS" fits its 100 px zone, and the hour labels sit on one line.
 - The 150% check was drawn while the screen was at 100%, so the 150% layout filled the picture's top-left 1280×720 at normal sharpness. That's enough to judge the fit; the checklist's scaling item covers a real 150% screen.
 
+## Choosing and previewing the background (2 December 2026)
+
+The planner's preview now shows the base picture: `api.assetUrl` (Tauri's `convertFileSrc`) through the asset protocol, allowed by the CSP's `img-src`. Checked in the debug build on this PC: the first-run copy of the author's wallpaper showed behind the calendar.
+
+The side panel has a "Background" section:
+- It says what the base is now, and that a change takes effect at Apply, like every layout change.
+- "Choose picture…" sends the file to Rust as the raw request body, not as a JSON number array (plan 1's uploads still use those). The file type goes in an `x-extension` header, since a header can't safely carry a non-ASCII file name.
+- `AppCore::save_base_picture` checks it at this trust boundary: PNG, JPEG, BMP or WebP by the first bytes, matching the extension, and at most 50 MB. It saves it as `base/picture-<time>.<ext>`, which the asset protocol's scope already covers.
+- A colour picker sets a solid colour.
+- **Shortcut:** earlier chosen pictures are kept in `base/`. Prune unused ones if they ever take real space. The first-run copy of the old wallpaper must stay, because "Restore my old wallpaper" falls back to it.
+
+Tests: a core test for the picture check (right type, wrong bytes, wrong type, over 50 MB); planner tests for the colour, the chosen picture and the preview.
+
 ## Versions (2 December 2026)
 
 The author: "name it in versions. Let me know when we are ready to release v1 for windows." Claude's scheme, in `CHANGELOG.md`:

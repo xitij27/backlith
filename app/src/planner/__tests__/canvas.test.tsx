@@ -82,3 +82,10 @@ test("a taskbar on the left is drawn on the left", () => {
   const bar = screen.getByTestId("taskbar");
   expect([bar.style.left, bar.style.top, bar.style.width, bar.style.height]).toEqual(["0px", "0px", "30px", "540px"]);
 });
+
+test("the preview shows the base picture", () => {
+  const state = plannerState();
+  const layout = { ...state.settings.layout, base: { kind: "image" as const, path: "C:\\pic.png" } };
+  render(<Canvas state={state} layout={layout} onChange={vi.fn()} viewScale={0.5} baseImageUrl="http://asset.localhost/C%3A%5Cpic.png" locale="en-GB" />);
+  expect(document.querySelector('img[src="http://asset.localhost/C%3A%5Cpic.png"]')).not.toBeNull();
+});

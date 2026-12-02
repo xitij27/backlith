@@ -31,6 +31,17 @@ pub fn apply_layout(core: Core<'_>) -> Result<ApplyResult, String> {
     core.apply_layout()
 }
 
+/// The picture arrives as the raw request body (not a JSON number array),
+/// with its file type in the `x-extension` header.
+#[tauri::command]
+pub fn save_base_picture(core: Core<'_>, request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("The picture didn't arrive.".into());
+    };
+    let extension = request.headers().get("x-extension").and_then(|v| v.to_str().ok()).unwrap_or("");
+    core.save_base_picture(extension, bytes).map(|p| p.display().to_string())
+}
+
 #[tauri::command]
 pub fn set_start_at_sign_in(core: Core<'_>, on: bool) -> Result<(), String> {
     core.set_start_at_sign_in(on)

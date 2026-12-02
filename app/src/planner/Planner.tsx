@@ -128,7 +128,7 @@ export function Planner({ api = realApi, locale, sidePanel }: { api?: Api; local
       <ApplyBar canApply={layoutIsValid(layout, state)} busy={busy} message={message} error={error} onApply={() => (state.autoArrange || state.alignToGrid ? setAsking(true) : void apply())} />
       <div style={{ display: "flex", flexWrap: "wrap", gap: MARGIN, padding: MARGIN }}>
         <div style={{ flex: "999 1 560px", minWidth: 0 }}>
-          <Canvas state={previewWeek ? { ...state, week: previewWeek } : state} layout={layout} onChange={setLayout} viewScale={viewScale} selectedId={selectedId} onSelect={setSelectedId} locale={locale} />
+          <Canvas state={previewWeek ? { ...state, week: previewWeek } : state} layout={layout} baseImageUrl={layout.base.kind === "image" ? api.assetUrl?.(layout.base.path) : undefined} onChange={setLayout} viewScale={viewScale} selectedId={selectedId} onSelect={setSelectedId} locale={locale} />
         </div>
         <aside style={{ flex: `1 1 ${SIDE_PX - MARGIN}px`, minWidth: 0 }}>{sidePanel ? sidePanel({ state, layout, selectedId, setLayout, reload }) : <SidePanel api={api} state={state} layout={layout} selectedId={selectedId} setLayout={setLayout} reload={reload} />}</aside>
       </div>

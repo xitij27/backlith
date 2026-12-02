@@ -10,7 +10,7 @@ import type { ZoneSettings } from "../generated/ZoneSettings";
 import { toFraction } from "../render/geometry";
 import { CalendarSettings } from "./CalendarSettings";
 import { findFreeSpot } from "./geometry";
-import { SourcesPanel } from "./SourcesPanel";
+import { readBytes, SourcesPanel } from "./SourcesPanel";
 import { field, Note, primary, secondary, Section } from "./ui";
 
 type Props = { api: Api; state: PlannerState; layout: Layout; selectedId: string | null; setLayout: (l: Layout) => void; reload: () => Promise<void> };
@@ -23,6 +23,19 @@ export function SidePanel({ api, state, layout, selectedId, setLayout, reload }:
   const [noRoom, setNoRoom] = useState(false);
   const [undoNote, setUndoNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
+  const [pictureError, setPictureError] = useState<string | null>(null);
+  const choosePicture = async (file: File | undefined) => {
+    if (!file) return;
+    setPictureError(null);
+    try {
+      const extension = (file.name.split(".").pop() ?? "").toLowerCase();
+      const path = await api.saveBasePicture(await readBytes(file), extension);
+      setLayout({ ...layout, base: { kind: "image", path } });
+    } catch (e) {
+      setPictureError(typeof e === "string" ? e : String(e));
+    }
+  };
+  const base = layout.base;
   const setStartAtSignIn = async (on: boolean) => {
     setStartError(null);
     try {
@@ -112,6 +125,20 @@ export function SidePanel({ api, state, layout, selectedId, setLayout, reload }:
         {noRoom && <Note tone="error">No free space for a new zone. Make room first.</Note>}
       </Section>
       <SourcesPanel api={api} state={state} reload={reload} />
+      <Section title="Background">
+        <Note>{base.kind === "image" ? `A picture: ${base.path.split(/[\\/]/).pop()}` : `A solid colour: ${base.hex}`}. It changes at Apply.</Note>
+        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+          <label style={{ ...secondary, position: "relative", display: "inline-flex", alignItems: "center" }}>
+            Choose picture…
+            <input type="file" accept="image/png,image/jpeg,image/bmp,image/webp" onChange={(e) => void choosePicture(e.target.files?.[0])} style={{ position: "absolute", width: 1, height: 1, opacity: 0 }} />
+          </label>
+          <label style={{ display: "inline-flex", gap: 8, alignItems: "center", fontSize: 14 }}>
+            <input type="color" value={base.kind === "color" ? base.hex : "#0D1117"} onChange={(e) => setLayout({ ...layout, base: { kind: "color", hex: e.target.value } })} style={{ width: 44, height: 32, border: "none", background: "transparent" }} />
+            Solid colour
+          </label>
+        </div>
+        {pictureError && <Note tone="error">{pictureError}</Note>}
+      </Section>
       <Section title="Backlith">
         <label style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44, cursor: "pointer" }}>
           <input type="checkbox" checked={state.settings.startAtSignIn} onChange={(e) => void setStartAtSignIn(e.target.checked)} style={{ width: 18, height: 18 }} />

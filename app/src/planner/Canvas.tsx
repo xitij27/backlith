@@ -15,7 +15,7 @@ import { IconLayer } from "./IconLayer";
 import { ItemFrame } from "./ItemFrame";
 import { Taskbar } from "./Taskbar";
 
-export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (layout: Layout) => void; viewScale: number; selectedId?: string | null; onSelect?: (id: string) => void; locale?: string }) {
+export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (layout: Layout) => void; viewScale: number; selectedId?: string | null; onSelect?: (id: string) => void; locale?: string; baseImageUrl?: string }) {
   const { state, layout, onChange, viewScale: k, locale } = props;
   const { workArea: wa, grid, screen } = state;
   const [live, setLive] = useState<{ id: string; rect: RectPx } | null>(null);
@@ -63,7 +63,7 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
   return (
     <div style={{ position: "relative", width: screen.w * k, height: screen.h * k, overflow: "hidden", borderRadius: 8, boxShadow: "0 0 0 1px rgba(255,255,255,0.12)", userSelect: "none" }}>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k * grid.scale})`, transformOrigin: "0 0", pointerEvents: "none" }}>
-        <Wallpaper input={input} locale={locale} />
+        <Wallpaper input={input} baseImageUrl={layout.base.kind === "image" ? props.baseImageUrl : undefined} locale={locale} />
       </div>
       {taskbar.map((r) => (
         <Taskbar key={`${r.x},${r.y}`} left={(r.x - origin.x) * k} top={(r.y - origin.y) * k} width={r.w * k} height={r.h * k} />
