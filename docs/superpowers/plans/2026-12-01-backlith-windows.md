@@ -51,8 +51,8 @@ The render page: a `render.html` entry that draws `Wallpaper` at the screen's ph
 
 ## Task 3: Spike 3, setting the wallpaper often
 
-- [ ] With the author's yes: set `wallpaper-a.png` and `wallpaper-b.png` in turn through `IDesktopWallpaper::SetWallpaper`, about ten times, while the author watches for a fade or flicker. Restore the old wallpaper.
-- [ ] If it's distracting, redraws happen only when something visible changed (the picture differs), as the spec says. Record it.
+- [x] Set two pictures in turn through `IDesktopWallpaper::SetWallpaper`, ten times, while a screen recorder (not the author, at the author's request) measures each frame for a fade or flicker. Restore the old wallpaper.
+- [x] It isn't distracting: a clean cut, no fade, no blank frame. Record it.
 
 ## Task 4: The Windows `Desktop`
 

@@ -325,6 +325,25 @@ Changing part, with the author's yes ("Both", 2 December 2026). Positions were s
 - With Gemini moved, Explorer was killed (`Stop-Process -Force`). Windows restarted it at once (new process). Gemini was still at (90, 802), so Explorer had already stored the move. Backlith's own re-apply after an Explorer restart (spec) is still worth keeping, for crashes before Explorer stores a move and for icons Windows rearranges.
 - Auto arrange stayed off throughout; turning it off and on wasn't needed here and is left for Task 4's tests.
 
+## Spike 3: setting the wallpaper often (2 December 2026)
+
+The author asked why they should have to watch for a fade or flicker: "Why cant you watch it?" So Claude measured it instead of the author looking.
+
+How:
+- `desktop/windows.rs` now reads and sets the primary monitor's wallpaper through `IDesktopWallpaper` (`current_wallpaper`, `set_wallpaper`). The primary monitor is the one whose rectangle starts at (0, 0). `examples/wallpaper_probe.rs` drives it.
+- A PowerShell recorder grabbed the screen with `Graphics.CopyFromScreen` about every 21 ms (every 4th pixel) while the wallpaper changed. For each frame it measured how far it was from the old picture toward the new one, and how far off that straight path it was (a black or blank flash would be far off).
+- VS Code covered the whole screen, so the recorder minimized all windows first (`Shell.Application.MinimizeAll`) and brought them back after (`UndoMinimizeALL`).
+- The author's wallpaper (`C:\Users\Kshitij\Downloads\patrick-meme-nobg.png`) was read first and set back after, and checked.
+
+Swaps, 5 of each: the calendar against the same calendar with one 300 × 80 block changed (like a normal redraw), and the calendar against a solid colour.
+
+Found out:
+- All 10 swaps were a clean cut. One frame showed the old picture and the next the new one, about 335–376 ms after `SetWallpaper` returned (the call itself takes about 30 ms). There was no fade and no black or blank frame. One frame was caught mid-repaint (89% of the way) in the first swap, which is the capture landing during the repaint, not a fade.
+- This was with Windows' animation effects on (`SPI_GETCLIENTAREAANIMATION` true).
+- A change shorter than one capture interval (about 20 ms, a frame or so at 60 Hz) could be missed, but it couldn't be seen either.
+
+**Ruling: setting the wallpaper every 5 minutes is fine to look at.** Backlith still skips setting a picture whose bytes match the last one (the spec's rule); there's no need to go further and redraw only on visible changes. Cost if wrong: a user with other settings or a slower PC may see a flash; Task 9's checklist asks the author to look once.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.

@@ -3,13 +3,13 @@
 //! (`IFolderView2`). Every function here must run on a COM thread (STA).
 
 use backlith_core::{DesktopIcon, PointPx};
-use windows::core::{Interface, PWSTR};
+use windows::core::{Interface, HSTRING, PWSTR};
 use windows::Win32::Foundation::POINT;
 use windows::Win32::System::Variant::{VARIANT, VT_I4};
 use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, IServiceProvider, CLSCTX_LOCAL_SERVER};
 use windows::Win32::UI::Shell::Common::{ITEMIDLIST, STRRET};
 use windows::Win32::UI::Shell::{
-    IFolderView2, IShellBrowser, IShellFolder, IShellWindows, ShellWindows, StrRetToStrW, FWF_AUTOARRANGE, SHGDNF, SHGDN_FORPARSING,
+    DesktopWallpaper, IDesktopWallpaper, IFolderView2, IShellBrowser, IShellFolder, IShellWindows, ShellWindows, StrRetToStrW, FWF_AUTOARRANGE, SHGDNF, SHGDN_FORPARSING,
     SHGDN_NORMAL, SID_STopLevelBrowser, SVGIO_ALLVIEW, SVSI_POSITIONITEM, SWC_DESKTOP, SWFO_NEEDDISPATCH,
 };
 
@@ -98,6 +98,49 @@ pub fn move_icons(view: &IFolderView2, moves: &[(String, PointPx)]) -> anyhow::R
         }
         result
     }
+}
+
+/// The primary monitor's device path for `IDesktopWallpaper`: the monitor
+/// whose rectangle starts at (0, 0).
+fn primary_monitor(wallpaper: &IDesktopWallpaper) -> anyhow::Result<HSTRING> {
+    unsafe {
+        for i in 0..wallpaper.GetMonitorDevicePathCount()? {
+            let path = wallpaper.GetMonitorDevicePathAt(i)?;
+            let id = HSTRING::from_wide(path.as_wide());
+            CoTaskMemFree(Some(path.0 as _));
+            // A detached monitor has no rectangle; skip it.
+            if let Ok(r) = wallpaper.GetMonitorRECT(&id) {
+                if r.left == 0 && r.top == 0 {
+                    return Ok(id);
+                }
+            }
+        }
+    }
+    anyhow::bail!("no primary monitor found")
+}
+
+fn desktop_wallpaper() -> anyhow::Result<IDesktopWallpaper> {
+    Ok(unsafe { CoCreateInstance(&DesktopWallpaper, None, CLSCTX_LOCAL_SERVER)? })
+}
+
+/// The primary monitor's wallpaper file, or None for a solid colour.
+pub fn current_wallpaper() -> anyhow::Result<Option<String>> {
+    let wallpaper = desktop_wallpaper()?;
+    let id = primary_monitor(&wallpaper)?;
+    unsafe {
+        let path = wallpaper.GetWallpaper(&id)?;
+        let s = path.to_string();
+        CoTaskMemFree(Some(path.0 as _));
+        let s = s?;
+        Ok((!s.is_empty()).then_some(s))
+    }
+}
+
+pub fn set_wallpaper(file: &std::path::Path) -> anyhow::Result<()> {
+    let wallpaper = desktop_wallpaper()?;
+    let id = primary_monitor(&wallpaper)?;
+    unsafe { wallpaper.SetWallpaper(&id, &HSTRING::from(file.as_os_str()))? };
+    Ok(())
 }
 
 /// The icon grid's cell size, in the view's coordinates.
