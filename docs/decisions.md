@@ -445,6 +445,15 @@ Open:
 - Backlith's log says "Error removing system tray icon" when Explorer restarts. Harmless: the author checked after the restarts, and Backlith's tray icon was still there ("yes it is still there", 2 December 2026).
 - At start-up, Backlith doesn't take the desktop back the way it does after an Explorer restart. So if Explorer lost Backlith's settings while Backlith wasn't running, the icons stay where Explorer put them until the next Apply.
 
+## Versions (2 December 2026)
+
+The author: "name it in versions. Let me know when we are ready to release v1 for windows." Claude's scheme, in `CHANGELOG.md`:
+- **1.0.0** is the first release for Windows.
+- Milestones before it are 0.x: 0.1.0 is plan 1, 0.2.0 the real desktop and wallpaper, 0.3.0 icons kept in zones, and 0.4.0 task 7.
+- The version is set in three files: `Cargo.toml` (workspace), `app/package.json` and `app/src-tauri/tauri.conf.json`.
+- Git tags start at v0.4.0. The older milestones are only in the changelog, because their files said 0.1.0.
+- The changelog's 1.0.0 entry lists what's left before the release.
+
 ## Plan 2 so far: tests, failures and where things stand (2 December 2026)
 
 The author asked for "everything including tests and failures" to be documented. The sections above record each step; this one gathers it.
