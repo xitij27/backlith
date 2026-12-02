@@ -79,10 +79,10 @@ COM runs on a thread of its own (STA) that owns the folder view; the trait's met
 
 ## Task 5: Redraw and set the wallpaper
 
-- [ ] The renderer from Task 1 (a hidden WebView2 window, `--disable-gpu`, `CapturePreview`; see `examples/render_capture.rs`), called from `timers.rs` when `tick` returns a render input. It writes `wallpaper-a.png` / `wallpaper-b.png` in turn into the data folder. If the picture's bytes match the last one, it isn't set again.
-- [ ] Redraw every 15 minutes on battery saver, never while locked (already in `decide_redraw`; wire the real signals).
-- [ ] If the wallpaper is found replaced by something else, pause and say so in the tray.
-- [ ] Redraw after a change of resolution or scaling (`WM_DISPLAYCHANGE`, `WM_DPICHANGED`) and after wake (`WM_POWERBROADCAST` / `PBT_APMRESUMEAUTOMATIC`). After a scaling change, also put icons back into their zones: Windows rearranges them per scale (spike 4).
+- [x] The renderer from Task 1 (a hidden WebView2 window, `--disable-gpu`, `CapturePreview`; see `examples/render_capture.rs`), called from `timers.rs` when `tick` returns a render input. It writes `wallpaper-a.png` / `wallpaper-b.png` in turn into the data folder. If the picture's bytes match the last one, it isn't set again.
+- [x] Redraw every 15 minutes on battery saver, never while locked (already in `decide_redraw`; wire the real signals).
+- [x] If the wallpaper is found replaced by something else, pause and say so in the tray.
+- [x] Redraw after a change of resolution or scaling (`WM_DISPLAYCHANGE`, `WM_DPICHANGED`) and after wake (`WM_POWERBROADCAST` / `PBT_APMRESUMEAUTOMATIC`). After a scaling change, also put icons back into their zones: Windows rearranges them per scale (spike 4).
 
 ## Task 6: Keeping icons in their zones
 

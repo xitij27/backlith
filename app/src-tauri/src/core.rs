@@ -13,8 +13,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use backlith_core::{
     build_week, check_schedule, decide_redraw, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
-    save_json, secret_key, validate_layout, week_dates, CalendarSource, CalendarToolSettings, DateRange, DesktopIcon, IcsError,
-    IconGrid, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Settings, SettingsError, SourceKind, UndoRecord,
+    save_json, secret_key, validate_layout, week_dates, Base, CalendarSource, CalendarToolSettings, DateRange, DesktopIcon, IcsError,
+    IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Settings, SettingsError, SourceKind, UndoRecord,
     WeekView, ZoneOverflow, SETTINGS_VERSION,
 };
 use backlith_sources::{normalize_link, FetchOutcome, Fetcher, SecretStore, MAX_CALENDAR_BYTES};
@@ -78,6 +78,18 @@ struct CoreState {
     /// When each failing link first failed, and why.
     failures: HashMap<String, (NaiveDateTime, String)>,
     redraw: RedrawState,
+    /// The picture Backlith last set as the wallpaper, and its bytes.
+    last_wallpaper: Option<(PathBuf, Vec<u8>)>,
+}
+
+/// What [`AppCore::show_picture`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WallpaperOutcome {
+    Set,
+    /// The same picture as last time; Windows wasn't asked again.
+    Unchanged,
+    /// Someone else replaced the wallpaper, so Backlith paused instead of fighting.
+    Replaced,
 }
 
 pub struct AppCore {
@@ -146,7 +158,7 @@ impl AppCore {
             secrets,
             data_dir,
             tz: system_zone(),
-            state: Mutex::new(CoreState { settings, first_run, failures: HashMap::new(), redraw: RedrawState::default() }),
+            state: Mutex::new(CoreState { settings, first_run, failures: HashMap::new(), redraw: RedrawState::default(), last_wallpaper: None }),
         })
     }
 
@@ -280,17 +292,89 @@ impl AppCore {
             self.desktop.set_auto_arrange(false).map_err(fail)?;
         }
         let mut state = self.lock();
-        let plan = plan_icons(
-            &state.settings.layout,
-            &icons,
-            &self.desktop.work_area().map_err(fail)?,
-            &self.desktop.icon_grid().map_err(fail)?,
-        );
-        self.desktop.move_icons(&plan.moves).map_err(fail)?;
+        let plan = self.place_icons(&state.settings.layout, &icons)?;
         state.first_run = false;
         state.redraw.dirty = true;
         self.save(&state)?;
         Ok(ApplyResult { moved: plan.moves.len(), overflow: plan.overflow })
+    }
+
+    /// Moves the icons into their zones as `layout` plans them.
+    fn place_icons(&self, layout: &Layout, icons: &[DesktopIcon]) -> Result<IconPlan, String> {
+        let fail = |e: anyhow::Error| e.to_string();
+        let plan = plan_icons(layout, icons, &self.desktop.work_area().map_err(fail)?, &self.desktop.icon_grid().map_err(fail)?);
+        self.desktop.move_icons(&plan.moves).map_err(fail)?;
+        Ok(plan)
+    }
+
+    /// Puts icons back into their zones, for after a change of scaling,
+    /// which makes Windows rearrange them. Does nothing before the first
+    /// Apply, while paused, or once the user has turned Auto arrange back on.
+    pub fn keep_icons_in_zones(&self) -> Result<IconPlan, String> {
+        let fail = |e: anyhow::Error| e.to_string();
+        let layout = {
+            let state = self.lock();
+            if state.settings.paused || !self.undo_path().exists() {
+                return Ok(IconPlan::default());
+            }
+            state.settings.layout.clone()
+        };
+        if self.desktop.auto_arrange().map_err(fail)? {
+            return Ok(IconPlan::default());
+        }
+        self.place_icons(&layout, &self.desktop.list_icons().map_err(fail)?)
+    }
+
+    /// Sets a freshly drawn picture as the wallpaper, writing
+    /// wallpaper-a.png and wallpaper-b.png in turn (Windows may not reload an
+    /// unchanged path).
+    pub fn show_picture(&self, png: Vec<u8>) -> Result<WallpaperOutcome, String> {
+        let fail = |e: anyhow::Error| e.to_string();
+        let mut state = self.lock();
+        if let Some((path, bytes)) = &state.last_wallpaper {
+            if self.desktop.current_wallpaper().map_err(fail)?.as_deref() != Some(path.to_string_lossy().as_ref()) {
+                state.settings.paused = true;
+                state.last_wallpaper = None;
+                self.save(&state)?;
+                return Ok(WallpaperOutcome::Replaced);
+            }
+            if *bytes == png {
+                return Ok(WallpaperOutcome::Unchanged);
+            }
+        }
+        let name = match &state.last_wallpaper {
+            Some((path, _)) if path.ends_with("wallpaper-a.png") => "wallpaper-b.png",
+            _ => "wallpaper-a.png",
+        };
+        let path = self.data_dir.join(name);
+        std::fs::write(&path, &png).map_err(|e| e.to_string())?;
+        self.desktop.set_wallpaper(&path).map_err(fail)?;
+        state.last_wallpaper = Some((path, png));
+        Ok(WallpaperOutcome::Set)
+    }
+
+    /// Pauses redrawing and keeps it paused across restarts.
+    pub fn pause(&self) -> Result<(), String> {
+        let mut state = self.lock();
+        state.settings.paused = true;
+        self.save(&state)
+    }
+
+    /// The layout's base picture, when it is one.
+    pub fn base_image(&self) -> Option<PathBuf> {
+        match &self.lock().settings.layout.base {
+            Base::Image { path } => Some(PathBuf::from(path)),
+            Base::Color { .. } => None,
+        }
+    }
+
+    /// The screen, its work area and its scale, to notice changes.
+    pub fn display(&self) -> anyhow::Result<(RectPx, RectPx, f64)> {
+        Ok((self.desktop.screen()?, self.desktop.work_area()?, self.desktop.icon_grid()?.scale))
+    }
+
+    pub fn data_dir(&self) -> &Path {
+        &self.data_dir
     }
 
     fn undo_record(&self) -> Result<UndoRecord, String> {
@@ -321,6 +405,7 @@ impl AppCore {
         // Stay paused, across restarts too, so no redraw covers it again.
         let mut state = self.lock();
         state.settings.paused = true;
+        state.last_wallpaper = None;
         self.save(&state)
     }
 
@@ -523,6 +608,8 @@ impl AppCore {
         state.settings.paused = !state.settings.paused;
         if !state.settings.paused {
             state.redraw.dirty = true;
+            // Resuming takes the wallpaper back from whatever is there now.
+            state.last_wallpaper = None;
         }
         let _ = self.save(&state);
         state.settings.paused

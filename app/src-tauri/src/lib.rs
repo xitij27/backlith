@@ -5,6 +5,8 @@
 pub mod commands;
 pub mod core;
 pub mod desktop;
+#[cfg(windows)]
+pub mod render;
 pub mod timers;
 
 use std::sync::Arc;
@@ -35,9 +37,23 @@ pub fn open_planner(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// The tray's Pause item, kept so Backlith can tick it when it pauses itself.
+struct PauseItem(CheckMenuItem<tauri::Wry>);
+
+/// Shows in the tray that Backlith has paused itself, and why.
+pub fn show_paused(app: &AppHandle, why: &str) {
+    if let Some(item) = app.try_state::<PauseItem>() {
+        let _ = item.0.set_checked(true);
+    }
+    if let Some(tray) = app.tray_by_id("backlith") {
+        let _ = tray.set_tooltip(Some(why));
+    }
+}
+
 fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Result<()> {
     let item = |id: &str, label: &str| MenuItem::with_id(app, id, label, true, None::<&str>);
     let pause = CheckMenuItem::with_id(app, "pause", "Pause", true, paused, None::<&str>)?;
+    app.manage(PauseItem(pause.clone()));
     let menu = Menu::with_items(
         app,
         &[
@@ -69,6 +85,9 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
                 "pause" => {
                     let paused = core.toggle_pause();
                     let _ = pause.set_checked(paused);
+                    if let Some(tray) = app.tray_by_id("backlith") {
+                        let _ = tray.set_tooltip(Some("Backlith"));
+                    }
                 }
                 "icons" => report(core.put_icons_back()),
                 "wallpaper" => match core.restore_wallpaper() {

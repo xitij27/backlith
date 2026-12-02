@@ -28,8 +28,8 @@ dirs = "6"
 iana-time-zone = "0.1"
 serde.workspace = true
 serde_json.workspace = true
-tauri = { version = "2.12", features = ["tray-icon"] }
-tokio = { version = "1", features = ["time"] }
+tauri = { version = "2.12", features = ["tray-icon", "protocol-asset"] }
+tokio = { version = "1", features = ["time", "sync"] }
 ts-rs.workspace = true
 
 [target.'cfg(windows)'.dependencies]

@@ -383,6 +383,22 @@ Calls Claude made:
 - Tests: `app/src-tauri/tests/windows_desktop.rs`. The read-only ones pass on this PC: screen and work area nested, unique ids and real files, wallpaper readable, session unlocked. The ones that move an icon or set the wallpaper are `#[ignore]`d and run only with the author's yes. With the author's yes ("Run both", 2 December 2026) both passed. Afterwards every icon matched the positions saved before, and the wallpaper was the author's own again. With a `tests/` folder in place, `build.rs` also links Tauri's manifest into tests.
 - The app's own 27 tests now pass on Windows as well as Linux, and the Linux workspace is still at 139.
 
+## Task 5: redraw and set the wallpaper (2 December 2026)
+
+- `app/src-tauri/src/render.rs` (Windows only) is spike 1's capture as a function:
+  - a hidden window with the GPU off, sized to the screen's physical pixels
+  - its own WebView2 data folder (`render-webview` in the data folder), so its browser flags can't clash with the planner's engine
+  - a 30 s limit; the window is always destroyed afterwards
+- The base picture reaches the page through Tauri's asset protocol (`protocol-asset`, scope `$DATA/Backlith/base/**`, the copy made on first run). The page reports itself ready only once the fonts and that picture have loaded.
+- `AppCore::show_picture` holds the wallpaper rules, so they are tested with the pretend desktop:
+  - write `wallpaper-a.png` and `wallpaper-b.png` in turn
+  - don't set a picture whose bytes match the last one
+  - if the wallpaper isn't the one Backlith last set, pause instead of fighting; the tray ticks Pause and its tooltip says why
+- **Ruling (Claude):** "the last picture set" lives in the core, not the timer. Restoring the old wallpaper and resuming both clear it. Otherwise, resuming after a restore would at once count as "replaced" and pause again, and an unchanged picture would never be set. Cost if wrong: none found.
+- **Ruling (Claude):** a change of screen size, work area or scale, and waking from sleep (the clock jumping past two ticks), are noticed by each minute's tick, not by listening for Windows messages. So they can take up to a minute. A scaling change also puts icons back into their zones (`keep_icons_in_zones`), because Windows rearranges them per scale (spike 4). Cost if wrong: up to a minute of an old picture or misplaced icons after such a change.
+- `keep_icons_in_zones` does nothing before the first Apply, while paused, or once the user has turned Auto arrange back on.
+- "Replaced" is only noticed within one run of Backlith. After a restart, the first redraw sets the picture whatever is there.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.

@@ -317,3 +317,54 @@ fn an_unreadable_calendar_file_says_so_plainly() {
         Err(UploadError::Invalid { errors: vec!["This calendar file could not be read.".into()] })
     );
 }
+
+#[test]
+fn pictures_alternate_files_and_identical_ones_are_not_set_again() {
+    let e = env();
+    applied(&e);
+    assert_eq!(e.core.show_picture(b"one".to_vec()).unwrap(), WallpaperOutcome::Set);
+    let first = e.desktop.current_wallpaper().unwrap().unwrap();
+    assert!(first.ends_with("wallpaper-a.png"), "{first}");
+    assert_eq!(e.core.show_picture(b"one".to_vec()).unwrap(), WallpaperOutcome::Unchanged);
+    assert_eq!(e.core.show_picture(b"two".to_vec()).unwrap(), WallpaperOutcome::Set);
+    let second = e.desktop.current_wallpaper().unwrap().unwrap();
+    assert!(second.ends_with("wallpaper-b.png"), "{second}");
+    assert_eq!(std::fs::read(&second).unwrap(), b"two");
+}
+
+#[test]
+fn a_wallpaper_replaced_by_someone_else_pauses_backlith() {
+    let e = env();
+    applied(&e);
+    e.core.show_picture(b"one".to_vec()).unwrap();
+    e.desktop.set_wallpaper(std::path::Path::new("/tmp/spotlight.jpg")).unwrap();
+    assert_eq!(e.core.show_picture(b"two".to_vec()).unwrap(), WallpaperOutcome::Replaced);
+    assert!(e.core.planner_state(at("2026-11-25T13:40")).unwrap().settings.paused);
+    assert_eq!(e.desktop.current_wallpaper().unwrap().as_deref(), Some("/tmp/spotlight.jpg"));
+    // Resuming takes the wallpaper back, even with the same picture.
+    assert!(!e.core.toggle_pause());
+    assert_eq!(e.core.show_picture(b"one".to_vec()).unwrap(), WallpaperOutcome::Set);
+}
+
+#[test]
+fn restoring_then_resuming_draws_again() {
+    let e = env();
+    applied(&e);
+    e.core.show_picture(b"one".to_vec()).unwrap();
+    e.core.restore_wallpaper().unwrap();
+    assert!(!e.core.toggle_pause());
+    assert_eq!(e.core.show_picture(b"one".to_vec()).unwrap(), WallpaperOutcome::Set);
+}
+
+#[test]
+fn icons_go_back_into_zones_only_after_apply() {
+    let e = env();
+    e.desktop.set_auto_arrange(false).unwrap();
+    e.desktop.move_icons(&[("C:\\Users\\me\\Desktop\\Notes.txt".into(), backlith_core::PointPx { x: 1500, y: 700 })]).unwrap();
+    assert!(e.core.keep_icons_in_zones().unwrap().moves.is_empty(), "nothing moves before the first Apply");
+    applied(&e);
+    let placed = positions(&e.desktop);
+    e.desktop.move_icons(&[("C:\\Users\\me\\Desktop\\Notes.txt".into(), backlith_core::PointPx { x: 1500, y: 700 })]).unwrap();
+    assert_eq!(e.core.keep_icons_in_zones().unwrap().moves.len(), 1);
+    assert_eq!(positions(&e.desktop), placed);
+}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The wallpaper page: draws one RenderInput at the screen's size, for the
 // picture capture. The app sets window.backlith in an initialization script;
-// body[data-ready] is set once drawn with its fonts loaded.
+// body[data-ready] is set once drawn with its fonts and base picture loaded.
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import "@fontsource/inter/400.css";
@@ -23,7 +23,9 @@ if (!data) {
 } else {
   const root = createRoot(document.getElementById("root")!);
   flushSync(() => root.render(<Wallpaper input={data.input} baseImageUrl={data.baseImageUrl} />));
-  void document.fonts.ready.then(() => {
+  // Ready once the fonts and the base picture have loaded (a broken picture still counts).
+  const images = Array.from(document.images, (img) => img.decode().catch(() => undefined));
+  void Promise.all([document.fonts.ready, ...images]).then(() => {
     document.body.dataset.ready = "1";
   });
 }
