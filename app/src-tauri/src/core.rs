@@ -631,6 +631,16 @@ impl AppCore {
         Ok(())
     }
 
+    /// Deletes every calendar link from the system's password store. The
+    /// uninstaller runs it when the user asks to delete Backlith's data.
+    pub fn forget_links(&self) -> Result<(), String> {
+        let state = self.lock();
+        for source in state.settings.calendars.iter().filter(|s| matches!(s.kind, SourceKind::Link)) {
+            self.secrets.delete(&secret_key(&source.id)).map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
     pub fn remove_source(&self, id: String) -> Result<(), String> {
         let mut state = self.lock();
         let i = state.settings.calendars.iter().position(|s| s.id == id).ok_or("That calendar is gone.")?;

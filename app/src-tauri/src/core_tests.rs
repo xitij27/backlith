@@ -477,3 +477,15 @@ fn recent_pictures_are_the_newest_three_in_base() {
     assert_eq!(e.core.recent_pictures(3), saved[..3].to_vec());
     assert_eq!(e.core.recent_pictures(10).last(), Some(&old));
 }
+
+#[test]
+fn forget_links_deletes_every_link_from_the_password_store() {
+    let e = env();
+    e.secrets.set(&backlith_core::secret_key("a"), "https://example.com/a.ics").unwrap();
+    {
+        let mut state = e.core.lock();
+        state.settings.calendars.push(CalendarSource { id: "a".into(), name: "A".into(), color: "#5A8CF0".into(), enabled: true, kind: SourceKind::Link });
+    }
+    e.core.forget_links().unwrap();
+    assert_eq!(e.secrets.get(&backlith_core::secret_key("a")).unwrap(), None);
+}

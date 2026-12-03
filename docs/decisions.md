@@ -845,6 +845,21 @@ The author: "yes, build the installer and run the checklist". It ran on the x64 
 - **Fixed:** the Explorer-restart handler retries every 2 s, up to 10 times. Checked with a debug build: after a restart the error no longer appears, and the icons are in the zone.
 - This was in 1.0.0 too.
 
+**The planner items (done by the author):**
+- **Calendar link:** the author's company Google Workspace hides "Secret address in iCal format": admins can turn it off. Many work accounts will be the same; only sign-in (after v1) can read those. The author's personal Google calendar worked. Its link went to Credential Manager (`calendar-link:<id>.Backlith`), not to `settings.json`.
+- **Uploads:** the good timetable was saved as a calendar. A broken one gave exact errors (`backlith` must be 1, no date, no end), and "Copy errors" worked.
+- **Start at sign-in:** after unticking and ticking it again, the `Run` value pointed at the installed exe.
+- **Undo:** "Restore my old wallpaper" brought the wallpaper back and paused Backlith. "Put my icons back" said "Your icons are back where they were." and the icons and both icon settings matched the state saved before the install. A first attempt seemed not to work; most likely it hadn't been clicked yet. `backlith.exe --undo` from a debug build did the same correctly.
+- **Two usability notes from the author's run:**
+  - The author didn't know where "the tray" was; non-technical users won't either. A "Paused" bar with Resume in the planner would help.
+  - Right after an undo, the preview still draws the icons in the zone, because it shows where Apply would put them.
+
+**Uninstall** (the author answered Yes and ticked "delete app data"):
+- **Put back:** the icons, both settings and the wallpaper, identical to before the install.
+- **Removed:** Backlith stopped, the program folder, `%APPDATA%\Backlith`, `%LOCALAPPDATA%\dev.backlith.app`, the `Run` value, the Start menu shortcut and the installed-apps entry.
+- **Bug: the calendar link stayed in Credential Manager.** The 1.0.0 run never had a link added, so it never saw this. **Fixed:** with "delete app data" ticked, the uninstaller now runs `backlith.exe --forget-links` before removing the program. That deletes every link source's secret (`AppCore::forget_links`, with a test). Claude deleted the leftover credential by hand.
+- **The uninstaller showed an odd icon**, Tauri's default. The author: "what is this weird logo". **Fixed:** `installerIcon` and `uninstallerIcon` are set to Backlith's `icon.ico`.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.

@@ -9,6 +9,8 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - The calendar style is picked from small drawings of each style, and on/off settings are switches.
 - The Background tab shows which background is in use, and offers your last three pictures again.
 - After Explorer restarts, Backlith keeps trying until the new desktop answers, instead of giving up on putting icons back after one try.
+- Uninstalling with "delete app data" ticked also deletes your calendar links from Windows Credential Manager.
+- The installer and uninstaller show the Backlith logo.
 
 ## 1.0.0 — first Windows release (2 December 2026)
 

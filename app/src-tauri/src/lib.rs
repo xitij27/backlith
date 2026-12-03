@@ -157,6 +157,14 @@ pub fn run() {
             std::process::exit(1);
         }
     };
+    // The uninstaller runs `--forget-links` when the user asks it to delete Backlith's data:
+    // calendar links live in the password store, not in the data folder it removes.
+    if std::env::args().any(|a| a == "--forget-links") {
+        if let Err(e) = core.forget_links() {
+            eprintln!("Backlith could not delete its calendar links: {e}");
+        }
+        return;
+    }
     // The uninstaller runs `backlith.exe --undo` when the user asks it to put things back.
     if std::env::args().any(|a| a == "--undo") {
         for (what, result) in [("icons", core.put_icons_back()), ("wallpaper", core.restore_wallpaper())] {

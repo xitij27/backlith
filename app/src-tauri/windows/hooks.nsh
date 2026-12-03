@@ -27,6 +27,11 @@
   MessageBox MB_YESNO|MB_ICONQUESTION "Put your desktop icons and wallpaper back the way they were before Backlith?" IDNO backlith_no_undo
   ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --undo'
   backlith_no_undo:
+  ; "Delete app data" also covers the calendar links in Credential Manager.
+  ; The box is answered before this hook runs, and the program still exists here.
+  ${If} $DeleteAppDataCheckboxState = 1
+    ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --forget-links'
+  ${EndIf}
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
