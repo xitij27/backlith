@@ -859,6 +859,9 @@ The author: "yes, build the installer and run the checklist". It ran on the x64 
 - **Removed:** Backlith stopped, the program folder, `%APPDATA%\Backlith`, `%LOCALAPPDATA%\dev.backlith.app`, the `Run` value, the Start menu shortcut and the installed-apps entry.
 - **Bug: the calendar link stayed in Credential Manager.** The 1.0.0 run never had a link added, so it never saw this. **Fixed:** with "delete app data" ticked, the uninstaller now runs `backlith.exe --forget-links` before removing the program. That deletes every link source's secret (`AppCore::forget_links`, with a test). Claude deleted the leftover credential by hand.
 - **The uninstaller showed an odd icon**, Tauri's default. The author: "what is this weird logo". **Fixed:** `installerIcon` and `uninstallerIcon` are set to Backlith's `icon.ico`.
+- **Both fixes checked on a real install:** the author installed the fixed build, added a calendar link and uninstalled with "delete app data". Afterwards no `calendar-link:*.Backlith` credential was left, and the program and data folders were gone.
+
+**Checklist result:** everything run passed after the fixes above. Not run on this build: lock, sleep, sign-out, a real 150% screen, and battery saver (no battery on this PC). All are unchanged since 1.0.0. The author said "yes lets go" to releasing.
 
 ## Calendar data
 

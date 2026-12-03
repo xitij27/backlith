@@ -2,7 +2,10 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
-## Unreleased
+## 1.1.0 — a redesigned planner (3 December 2026)
+
+The release checklist passed on the x64 build on 3 December 2026. Since 1.0.0:
+
 
 - The planner is redesigned to look and feel like a Windows 11 app, in light or dark mode as Windows is set. The screen preview fills the window. Calendars, Style, Layout and Background each have their own tab, and Undo and the start-at-sign-in setting are in the command bar's menus.
 - The first run leads you through four steps (calendars, style, layout, background) and ends on Apply. You can skip them.
@@ -11,6 +14,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - After Explorer restarts, Backlith keeps trying until the new desktop answers, instead of giving up on putting icons back after one try.
 - Uninstalling with "delete app data" ticked also deletes your calendar links from Windows Credential Manager.
 - The installer and uninstaller show the Backlith logo.
+- Performance measurements are in `docs/performance.md`, with the script that takes them.
 
 ## 1.0.0 — first Windows release (2 December 2026)
 
