@@ -22,9 +22,9 @@ Your whole week, on your wallpaper.
 Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it useful: it turns your Windows wallpaper into a set of tools, laid out as one background, not as a pile of widgets, so nothing has to be placed by hand. The first tool shows the coming week from all of your calendars, and how busy each day is going to be.
 
 <p align="center">
-  <img src="docs/images/wallpaper-time-grid.png" alt="A Backlith wallpaper: the week of 23–29 November in the Time grid style, with events from a work and a personal calendar, a fullness bar for each day, a line marking now, and an icon zone named Downloads on the left." width="900">
+  <img src="docs/images/wallpaper-time-grid.png" alt="A Windows 11 desktop with a Backlith wallpaper: a dusk mountain landscape behind the week of 23–29 November in the Time grid style, with events from a work and a personal calendar, a fullness bar for each day and a line marking now. Desktop icons sit in a zone named Desktop on the left, and the taskbar runs along the bottom." width="900">
   <br>
-  <sub>The Time grid style, drawn by Backlith's own renderer from a sample week. Icons sit in the zone on the left.</sub>
+  <sub>The Time grid style over a landscape picture, drawn by Backlith's own renderer from a sample week and staged as a Windows 11 desktop. Icons sit in the zone on the left.</sub>
 </p>
 
 ## Features

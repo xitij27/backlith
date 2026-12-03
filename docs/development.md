@@ -108,6 +108,19 @@ The tests that need a signed-in desktop run only on a real PC. Each release is c
 2. Build both installers, and run the [release checklist](windows-checklist.md) on the x64 one.
 3. Tag `v<version>`, push, and attach both installers to a GitHub Release.
 
+## The README screenshot
+
+`docs/images/wallpaper-time-grid.png` is the mockup week drawn by the real renderer, staged as a Windows 11 desktop (landscape base picture, icons in the zone, taskbar) by `app/readme-shot.html`. That page is dev-only and not in the build. To redo it from WSL, run `pnpm dev` in `app/`, then:
+
+```bash
+"/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --hide-scrollbars \
+  --user-data-dir='C:\Temp\edge-shot' --force-device-scale-factor=1 --window-size=1920,1080 \
+  --virtual-time-budget=8000 --screenshot="$(wslpath -w docs/images/wallpaper-time-grid.png)" \
+  http://localhost:1420/readme-shot.html
+```
+
+Windows' Edge supplies the real Segoe UI and Segoe Fluent Icons fonts the taskbar and icon labels use.
+
 ## Project layout
 
 | Folder | What it is |

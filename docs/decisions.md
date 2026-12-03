@@ -863,6 +863,14 @@ The author: "yes, build the installer and run the checklist". It ran on the x64 
 
 **Checklist result:** everything run passed after the fixes above. Not run on this build: lock, sleep, sign-out, a real 150% screen, and battery saver (no battery on this PC). All are unchanged since 1.0.0. The author said "yes lets go" to releasing.
 
+## A more realistic README screenshot (3 December 2026)
+
+The author: the README image "doesnt look realistic enough". It was a bare render: flat colour, an empty icon zone and a blank strip where the taskbar goes. The new one (same path) is still the mockup week drawn by Backlith's renderer, now staged as a Windows 11 desktop by `app/readme-shot.html`:
+- a dusk mountain landscape as the base picture, drawn in SVG (no photo, so no licence question), showing through the translucent panels
+- eight desktop icons in a zone named Desktop, and a Windows 11 taskbar whose clock (1:40 pm, Wed 25/11/2026) matches the "now" line
+- margins round the zone and the calendar, as a person would lay them out
+- captured with Windows' headless Edge from a Vite dev server, so the Segoe fonts are real. How to redo it is in `docs/development.md`.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.
