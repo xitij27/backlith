@@ -12,7 +12,7 @@ import { ApplyBar, AutoArrangeDialog } from "./ApplyBar";
 import { Canvas } from "./Canvas";
 import { collides } from "./geometry";
 import { SidePanel, TABS, type Tab } from "./SidePanel";
-import { GLYPH, Icon, Note, Selector, Steps } from "./ui";
+import { Note, Selector, Steps } from "./ui";
 
 // The window's parts around the preview, in CSS px (fluent.css's shell).
 const PANE_PX = 380;
@@ -164,22 +164,15 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       />
       <div className="notice">
         {(error || message) && (
-          <div className="cluster" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>
-            <div style={{ flex: 1 }}>
-              <Note tone={error ? "error" : "good"}>{error ?? message}</Note>
-            </div>
-            <button
-              type="button"
-              className="btn subtle square"
-              aria-label="Dismiss"
-              onClick={() => {
-                setError(null);
-                setMessage(null);
-              }}
-            >
-              <Icon glyph={GLYPH.cancel} />
-            </button>
-          </div>
+          <Note
+            tone={error ? "error" : "good"}
+            onDismiss={() => {
+              setError(null);
+              setMessage(null);
+            }}
+          >
+            {error ?? message}
+          </Note>
         )}
       </div>
       <main className="workspace">

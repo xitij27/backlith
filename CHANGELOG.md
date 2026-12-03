@@ -2,6 +2,10 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
+## Unreleased
+
+- The close button of the planner's message bar sits inside the bar, as in Windows.
+
 ## 1.1.0 — a redesigned planner (3 December 2026)
 
 The release checklist passed on the x64 build on 3 December 2026. Since 1.0.0:

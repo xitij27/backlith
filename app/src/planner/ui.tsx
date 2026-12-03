@@ -60,12 +60,17 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 /** Muted help text, or an InfoBar for a result or an error. */
-export function Note({ tone = "muted", children }: { tone?: "muted" | "error" | "good"; children: ReactNode }) {
+export function Note({ tone = "muted", children, onDismiss }: { tone?: "muted" | "error" | "good"; children: ReactNode; onDismiss?: () => void }) {
   if (tone === "muted") return <p className="hint">{children}</p>;
   return (
     <div className={`infobar ${tone}`} role={tone === "error" ? "alert" : "status"}>
       <Icon glyph={tone === "error" ? GLYPH.error : GLYPH.success} />
       <div className="grow">{children}</div>
+      {onDismiss && (
+        <button type="button" className="btn subtle square close" aria-label="Dismiss" onClick={onDismiss}>
+          <Icon glyph={GLYPH.cancel} />
+        </button>
+      )}
     </div>
   );
 }
