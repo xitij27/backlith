@@ -7,6 +7,8 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - The planner is redesigned to look and feel like a Windows 11 app, in light or dark mode as Windows is set. The screen preview fills the window. Calendars, Style, Layout and Background each have their own tab, and Undo and the start-at-sign-in setting are in the command bar's menus.
 - The first run leads you through four steps (calendars, style, layout, background) and ends on Apply. You can skip them.
 - The calendar style is picked from small drawings of each style, and on/off settings are switches.
+- The Background tab shows which background is in use, and offers your last three pictures again.
+- After Explorer restarts, Backlith keeps trying until the new desktop answers, instead of giving up on putting icons back after one try.
 
 ## 1.0.0 — first Windows release (2 December 2026)
 

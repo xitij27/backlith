@@ -207,7 +207,18 @@ pub fn run() {
                 use crate::desktop::windows::DesktopChange;
                 let watched = crate::desktop::windows::watch(move |change| match change {
                     DesktopChange::Files => place_icons(&handle, &core),
-                    DesktopChange::ExplorerRestarted => show_placed(&handle, &core, core.after_explorer_restart()),
+                    DesktopChange::ExplorerRestarted => {
+                        // The new desktop can take a while to answer after Explorer's window is back.
+                        let mut placed = core.after_explorer_restart();
+                        for _ in 0..10 {
+                            if placed.is_ok() {
+                                break;
+                            }
+                            std::thread::sleep(std::time::Duration::from_secs(2));
+                            placed = core.after_explorer_restart();
+                        }
+                        show_placed(&handle, &core, placed);
+                    }
                 });
                 if let Err(e) = watched {
                     eprintln!("Backlith can't watch the desktop: {e}");

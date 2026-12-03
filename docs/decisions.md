@@ -814,6 +814,37 @@ Impeccable's own files in the repository:
 - `DESIGN.md`: the design system, once written
 - `.impeccable/review/` and `.impeccable/mocks/`: ignore themselves
 
+## The 1.1.0 checklist run (3 December 2026)
+
+The author: "yes, build the installer and run the checklist". It ran on the x64 installer, version 1.1.0, on the same PC as 1.0.0 (Windows 11 build 26300, x64, 100%, no battery). Before installing, Claude saved the icon positions and the wallpaper.
+
+**The author's own look found three things:**
+- **Scrolling:** the whole window scrolled both ways. The headless screenshots hide scrollbars, so they missed it. Fixed: only the stage and the pane scroll.
+- **The LLM prompt help** was squeezed beside its button into a narrow column. The author: "this looks really ugly". Fixed: it is now its own stacked card.
+- **The Background tab** looked as if both choices were active. Fixed: the two are now radios, and the one in use says "In use". The author then asked for the last three pictures to be offered again. They show as thumbnails under Picture. A new `recent_pictures` command lists the newest files in `base/`, with no new setting.
+
+**Passed:**
+- Silent install and upgrade: exit code 0, no Desktop shortcut, the entry "Backlith 1.1.0".
+- The setup steps on first run, over the author's real wallpaper and icons.
+- Apply (pressed by the author): the icons went into the zone, below its name, and grid alignment was turned off.
+- A new Desktop file went into the zone within 8 s.
+- Explorer restart: the icons stayed in the zone.
+- Idle with the planner closed: 7.7 MB private, 0 ms CPU over 60 s, and no web engine.
+
+**A stall that was the test's own fault:**
+- After an Explorer restart, redraws stopped, and starting Backlith again didn't open the planner.
+- A debug build with timestamped logging showed the cause. The script that closed the planner before the idle measurement sent `WM_CLOSE` to every *visible* window of Backlith's process. That includes two hidden helpers, which Windows reports as visible:
+  - `dev.backlith.app-siw`, the single-instance window
+  - `Tao Thread Event Target`, which carries work from other threads to the main thread
+- With those closed, building the capture window fails ("failed to send message to the webview"), silently in a release build.
+- **When measuring, close only the window of class `Tauri Window` titled "Backlith planner".** The 1.0.0 run happened to close only the planner.
+
+**A real bug the logging found:**
+- After every Explorer restart, placing the icons failed with "The operation completed successfully. (0x00000000)". The 2 s settle after Explorer's shell window comes back isn't always enough for the desktop's folder view to answer.
+- The icons only looked right because Explorer restored its own saved positions.
+- **Fixed:** the Explorer-restart handler retries every 2 s, up to 10 times. Checked with a debug build: after a restart the error no longer appears, and the icons are in the zone.
+- This was in 1.0.0 too.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.
