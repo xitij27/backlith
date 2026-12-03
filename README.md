@@ -33,7 +33,7 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 - **Three calendar styles.** Day stacks, Skyline and Time grid.
 - **Any calendar.** Add a calendar's secret ICS link (Google, Outlook and others), or upload a timetable in Backlith's [schedule format](schemas/).
 - **Tidy icons.** Draw zones for your desktop icons. Backlith keeps icons inside them, moves new files into a zone within seconds, and puts them back after Explorer restarts or the display scaling changes.
-- **A plain wallpaper, not a running page.** Backlith draws the layout as a picture and sets it as the normal Windows wallpaper. No web engine stays running between redraws, so it idles at about 8 MB and 0% CPU.
+- **A plain wallpaper, not a running page.** Backlith draws the layout as a picture and sets it as the normal Windows wallpaper. No web engine stays running between redraws, so it idles at about 8 MB and 0% CPU ([measurements](docs/performance.md)).
 - **Easy to undo.** One click puts your icons and your old wallpaper back, and so does uninstalling.
 - **Private by design.** Calendar links stay in Windows Credential Manager and never reach a file, a log or the wallpaper.
 
@@ -106,7 +106,7 @@ No. It's part of the wallpaper, a plain picture. To change what it shows, open t
 Backlith notices at its next redraw and pauses, instead of changing it back. Untick **Pause** in the tray to bring the calendar back.
 
 **Will it slow my PC down?**
-Between redraws only the small tray part runs: about 8 MB of memory and no CPU. A redraw takes under a second.
+Between redraws only the small tray part runs: about 8 MB of memory and no CPU. A redraw takes under a second. The planner uses about 190 MB while it's open and gives it all back when you close it. See [the measurements](docs/performance.md).
 
 **Does it work with several monitors?**
 Version 1 plans the main screen only. Icons on other screens are left alone.
