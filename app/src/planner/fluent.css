@@ -767,6 +767,9 @@ label.row:hover {
   padding: 8px 12px 4px;
 }
 .pane > .content {
+  /* Holds the hidden file inputs (.visually-hidden), which would otherwise
+     sit against the page and make the whole window scroll. */
+  position: relative;
   flex: 1;
   overflow-y: auto;
   display: flex;
