@@ -12,10 +12,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use backlith_core::{
-    build_week, check_schedule, decide_redraw, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
+    build_week, build_week_from, check_schedule, decide_redraw, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
     save_json, secret_key, validate_layout, week_dates, Base, CalendarSource, CalendarToolSettings, DateRange, DesktopIcon, IcsError,
-    IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Settings, SettingsError, SourceKind, UndoRecord,
-    WeekView, ZoneOverflow, SETTINGS_VERSION,
+    IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Settings, SettingsError, SourceKind, Times, UndoRecord,
+    WeekOptions, WeekView, When, ZoneOverflow, SETTINGS_VERSION,
 };
 use backlith_sources::{normalize_link, FetchOutcome, Fetcher, SecretStore, MAX_CALENDAR_BYTES};
 use chrono::{Duration, NaiveDate, NaiveDateTime};
@@ -28,6 +28,29 @@ use crate::desktop::Desktop;
 /// Calendar colours offered to new sources, chosen so neighbours differ in
 /// lightness and not only in hue.
 pub const PALETTE: [&str; 8] = ["#5A8CF0", "#F5B65C", "#4FBF9F", "#E06C9F", "#9B8CF0", "#F08A5A", "#8FD15A", "#5AC8E0"];
+
+/// The file in `calendars/` holding the events added in the planner's week
+/// grid, in the schedule format. The file name marks the "My events"
+/// calendar, rather than a new kind of source, so older versions of
+/// Backlith can still read settings.json.
+pub const MY_EVENTS_FILE: &str = "my-events.json";
+
+/// One event added in the planner's week grid. The fields are the schedule
+/// format's own, as text, so the file's checker is the one that judges them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PlannedEvent {
+    pub title: String,
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    /// `HH:MM`, 24-hour.
+    pub start: String,
+    pub end: String,
+}
+
+fn is_my_events(source: &CalendarSource) -> bool {
+    matches!(&source.kind, SourceKind::Schedule { file } if file == MY_EVENTS_FILE)
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -237,6 +260,67 @@ impl AppCore {
             .flat_map(|s| self.occurrences(s, &range))
             .collect();
         build_week(&occurrences, now, &tool.week)
+    }
+
+    /// The seven days from `start` with every enabled calendar and the
+    /// weekend, for the planner's week grid, which can show any week.
+    pub fn events_week(&self, now: NaiveDateTime, start: NaiveDate) -> WeekView {
+        let state = self.lock();
+        let options = WeekOptions { show_weekend: true, ..calendar_settings(&state.settings.layout).week };
+        let range = DateRange { from: start - Duration::days(1), to: start + Duration::days(8) };
+        let occurrences: Vec<Occurrence> = state.settings.calendars.iter().filter(|s| s.enabled).flat_map(|s| self.occurrences(s, &range)).collect();
+        build_week_from(start, &occurrences, now, &options)
+    }
+
+    /// The events added in the planner's week grid, by date and time.
+    pub fn planned_events(&self) -> Vec<PlannedEvent> {
+        let Ok(bytes) = std::fs::read(self.calendars_dir().join(MY_EVENTS_FILE)) else { return Vec::new() };
+        let Ok(file) = check_schedule(&bytes) else { return Vec::new() };
+        file.events
+            .into_iter()
+            .filter_map(|e| match (e.when, e.times) {
+                (When::Once { date }, Times::Span { start, end }) => Some(PlannedEvent {
+                    title: e.title,
+                    date: date.format("%Y-%m-%d").to_string(),
+                    start: start.format("%H:%M").to_string(),
+                    end: end.format("%H:%M").to_string(),
+                }),
+                // Only the planner writes this file, and it writes only these.
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Replaces the events added in the planner's week grid, checked as any
+    /// schedule is. The "My events" calendar is made on first use and kept
+    /// when its last event goes, so its colour and switch stay.
+    pub fn save_planned_events(&self, mut events: Vec<PlannedEvent>) -> Result<(), String> {
+        let path = self.calendars_dir().join(MY_EVENTS_FILE);
+        let mut state = self.lock();
+        if events.is_empty() {
+            // A schedule needs at least one event, so no events is no file.
+            match std::fs::remove_file(&path) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.to_string()),
+                _ => {}
+            }
+        } else {
+            events.sort_by(|a, b| (&a.date, &a.start, &a.end).cmp(&(&b.date, &b.start, &b.end)));
+            let file = serde_json::json!({ "backlith": 1, "name": "My events", "events": events });
+            check_schedule(file.to_string().as_bytes()).map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"))?;
+            save_json(&path, &file).map_err(|e| e.to_string())?;
+        }
+        if !state.settings.calendars.iter().any(is_my_events) {
+            let id = Self::new_id(&state);
+            let color = Self::free_color(&state);
+            state.settings.calendars.push(CalendarSource { id, name: "My events".into(), color, enabled: true, kind: SourceKind::Schedule { file: MY_EVENTS_FILE.into() } });
+            if let Err(e) = self.save(&state) {
+                state.settings.calendars.pop();
+                return Err(e);
+            }
+        }
+        state.redraw.dirty = true;
+        self.changed.notify_one();
+        Ok(())
     }
 
     fn status(&self, state: &CoreState, source: &CalendarSource, today: NaiveDate) -> SourceStatus {
@@ -539,6 +623,12 @@ impl AppCore {
         id
     }
 
+    /// The first palette colour no calendar uses yet.
+    fn free_color(state: &CoreState) -> String {
+        let used: Vec<&str> = state.settings.calendars.iter().map(|s| s.color.as_str()).collect();
+        PALETTE.iter().find(|c| !used.contains(c)).unwrap_or(&PALETTE[0]).to_string()
+    }
+
     pub async fn add_link(&self, name: String, color: String, url: String) -> Result<SourceStatus, String> {
         let url = normalize_link(&url).map_err(|e| e.to_string())?;
         let now = local_now();
@@ -590,7 +680,8 @@ impl AppCore {
             .settings
             .calendars
             .iter()
-            .position(|s| s.name.eq_ignore_ascii_case(&name) && !matches!(s.kind, SourceKind::Link));
+            // The planner's own events are never replaced by an upload of the same name.
+            .position(|s| s.name.eq_ignore_ascii_case(&name) && !matches!(s.kind, SourceKind::Link) && !is_my_events(s));
         if existing.is_some() && !replace {
             return Err(UploadError::Exists { name });
         }
@@ -607,8 +698,7 @@ impl AppCore {
         match existing {
             Some(i) => state.settings.calendars[i].kind = kind,
             None => {
-                let used: Vec<&str> = state.settings.calendars.iter().map(|s| s.color.as_str()).collect();
-                let color = PALETTE.iter().find(|c| !used.contains(c)).unwrap_or(&PALETTE[0]).to_string();
+                let color = Self::free_color(&state);
                 state.settings.calendars.push(CalendarSource { id: id.clone(), name, color, enabled: true, kind });
             }
         }

@@ -466,7 +466,7 @@ label.row:hover {
 .selector [role="tab"] {
   position: relative;
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 8px; /* five tabs fit the 380 px pane */
   border: none;
   border-radius: 4px;
   background: transparent;
@@ -1016,4 +1016,135 @@ label.row:hover {
 /* The InfoBar's close button sits inside it, on the right, as in WinUI. */
 .infobar .close {
   margin: -6px -8px -6px 0;
+}
+
+/* ---------- The Events tab's week grid (EventPlanner.tsx) ---------- */
+
+.stage:has(.week-planner) {
+  align-items: stretch;
+  justify-content: flex-start;
+}
+.week-planner {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 1px solid var(--stroke-card);
+  border-radius: 8px;
+  background: var(--card);
+  overflow: hidden;
+}
+.week-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--stroke-divider);
+}
+.week-bar h2 {
+  flex: 1;
+  margin: 0 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.week-head {
+  display: grid;
+  border-bottom: 1px solid var(--stroke-divider);
+}
+.week-head .day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0;
+}
+.week-head .num {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  width: 32px;
+  border-radius: 16px;
+  text-align: center;
+}
+.week-head .day[aria-current="date"] .num {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.week-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.week-body {
+  position: relative;
+  display: grid;
+}
+.week-body .hours {
+  position: relative;
+}
+.week-body .hours span {
+  position: absolute;
+  right: 8px;
+  font-size: 11px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.week-body .column {
+  position: relative;
+  border-left: 1px solid var(--stroke-divider);
+  background-image: linear-gradient(to bottom, var(--stroke-divider) 1px, transparent 1px);
+  cursor: cell;
+  touch-action: none;
+  user-select: none;
+}
+.week-body .column.today {
+  background-color: var(--fill-alt);
+}
+.week-body .event {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 2px 6px;
+  border: none;
+  border-left: 3px solid;
+  border-radius: 4px;
+  overflow: hidden;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--text);
+  text-align: left;
+}
+.week-body .event.other {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.week-body .event.mine {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.week-body .event.mine:hover {
+  filter: brightness(1.08);
+}
+.week-body .event.mine:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.week-body .event.mine span {
+  color: var(--text-2);
+}
+.week-body .event.ghost {
+  left: 2px;
+  right: 2px;
+  pointer-events: none;
+  outline: 1px dashed var(--accent);
+}
+.week-body .now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--critical);
+  pointer-events: none;
 }

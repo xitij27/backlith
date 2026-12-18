@@ -489,3 +489,58 @@ fn forget_links_deletes_every_link_from_the_password_store() {
     e.core.forget_links().unwrap();
     assert_eq!(e.secrets.get(&backlith_core::secret_key("a")).unwrap(), None);
 }
+
+fn planned(title: &str, date: &str, start: &str, end: &str) -> PlannedEvent {
+    PlannedEvent { title: title.into(), date: date.into(), start: start.into(), end: end.into() }
+}
+
+#[test]
+fn planned_events_make_one_my_events_calendar_shown_in_the_week() {
+    let e = env();
+    e.core.save_planned_events(vec![planned("Gym", "2026-11-26", "18:00", "19:00"), planned("Call", "2026-11-24", "09:00", "09:30")]).unwrap();
+    e.core.save_planned_events(vec![planned("Gym", "2026-11-26", "18:00", "19:30")]).unwrap();
+    let state = e.core.planner_state(at("2026-11-25T13:40")).unwrap();
+    assert_eq!(state.settings.calendars.iter().filter(|s| s.name == "My events").count(), 1);
+    assert_eq!(e.core.planned_events(), vec![planned("Gym", "2026-11-26", "18:00", "19:30")]);
+    let gym = state.week.days.iter().flat_map(|d| &d.events).find(|ev| ev.title == "Gym").unwrap();
+    assert_eq!((gym.start_minute, gym.end_minute), (18 * 60, 19 * 60 + 30));
+}
+
+#[test]
+fn planned_events_are_sorted_and_checked() {
+    let e = env();
+    e.core.save_planned_events(vec![planned("B", "2026-11-26", "10:00", "11:00"), planned("A", "2026-11-24", "09:00", "09:30")]).unwrap();
+    assert_eq!(e.core.planned_events().iter().map(|p| p.title.as_str()).collect::<Vec<_>>(), ["A", "B"]);
+    let err = e.core.save_planned_events(vec![planned("Late", "2026-11-26", "11:00", "10:00")]).unwrap_err();
+    assert!(err.contains("`end` 10:00 is before `start` 11:00"), "{err}");
+    assert_eq!(e.core.planned_events().len(), 2, "a refused save changes nothing");
+}
+
+#[test]
+fn removing_the_last_planned_event_keeps_the_calendar() {
+    let e = env();
+    e.core.save_planned_events(vec![planned("Gym", "2026-11-26", "18:00", "19:00")]).unwrap();
+    e.core.save_planned_events(Vec::new()).unwrap();
+    assert!(e.core.planned_events().is_empty());
+    let state = e.core.planner_state(at("2026-11-25T13:40")).unwrap();
+    assert!(state.settings.calendars.iter().any(|s| s.name == "My events"));
+    assert_eq!(state.week.total_booked_minutes, 0);
+}
+
+#[test]
+fn an_upload_named_my_events_does_not_replace_the_planners_events() {
+    let e = env();
+    e.core.save_planned_events(vec![planned("Gym", "2026-11-26", "18:00", "19:00")]).unwrap();
+    let mine = EXAMPLE.replace("University timetable, winter 2026/27", "My events");
+    e.core.upload("mine.json".into(), mine.into_bytes(), false).unwrap();
+    assert_eq!(e.core.planned_events().len(), 1);
+}
+
+#[test]
+fn events_week_shows_any_week_with_the_weekend() {
+    let e = env();
+    e.core.save_planned_events(vec![planned("Later", "2026-12-06", "10:00", "11:00")]).unwrap();
+    let week = e.core.events_week(at("2026-11-25T13:40"), chrono::NaiveDate::from_ymd_opt(2026, 11, 30).unwrap());
+    assert_eq!(week.days.len(), 7);
+    assert_eq!(week.days[6].events[0].title, "Later", "Sunday 6 December");
+}

@@ -4,6 +4,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type { ApplyResult } from "./generated/ApplyResult";
 import type { CalendarToolSettings } from "./generated/CalendarToolSettings";
 import type { Layout } from "./generated/Layout";
+import type { PlannedEvent } from "./generated/PlannedEvent";
 import type { PlannerState } from "./generated/PlannerState";
 import type { RenderInput } from "./generated/RenderInput";
 import type { SourceStatus } from "./generated/SourceStatus";
@@ -31,6 +32,12 @@ export const api = {
   renderInput: () => invoke<RenderInput>("render_input"),
   /** The week with these calendar settings, without saving them. */
   previewWeek: (settings: CalendarToolSettings) => invoke<WeekView>("preview_week", { settings }),
+  /** The seven days from `start` (YYYY-MM-DD), every enabled calendar, weekend included. */
+  eventsWeek: (start: string) => invoke<WeekView>("events_week", { start }),
+  /** The events added in the planner's week grid. */
+  plannedEvents: () => invoke<PlannedEvent[]>("planned_events"),
+  /** Replaces them all; rejects with the schedule checker's errors, one per line. */
+  savePlannedEvents: (events: PlannedEvent[]) => invoke<void>("save_planned_events", { events }),
 };
 
 export type Api = typeof api;

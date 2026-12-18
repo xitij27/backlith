@@ -7,6 +7,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - In the Time grid, a long event title wraps over as many lines as its block has room for, instead of being cut short with "…". The time can take two lines too. A word too long for a narrow column breaks onto the next line.
 - In the Time grid, the line for "now" is hidden while the time is outside the hours shown (before 7 am, say), instead of being drawn over the day names.
 - The Time grid's hours can be changed: Style › "Day starts and ends" (7 am to 10 pm by default, up to midnight). The grid still stretches for an event outside them.
+- Events can be added by hand, as in a calendar app: the planner's new **Events** tab shows the week as a grid. Drag down a day to pick the time, name the event, and it's on the wallpaper straight away. Click one of your events to change or delete it, and use the arrows to plan other weeks. Your other calendars show faintly behind, so clashes are easy to see. The events go into a calendar called "My events", kept on this computer in Backlith's schedule format; they aren't added to Google or Outlook.
 
 ## 1.2.1 — paste a timetable, see the version, update by hand (not released yet)
 

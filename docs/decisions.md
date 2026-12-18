@@ -905,6 +905,27 @@ The author: "we really need to start using this in our computer … Is there a w
 - The author: "how to make the starting and end time changeable." `CalendarToolSettings` has `dayStartHour` and `dayEndHour` (7 and 22 when missing, so older settings load unchanged; end up to 24, start before end, checked in `validate_layout`). **Ruling (Claude):** the grid still stretches for an event outside the chosen hours, so no event is ever hidden.
 - "Couldn't check for updates" on 1.2.1 (18 December 2026): 1.2.0 and 1.2.1 were still drafts, so `releases/latest` was 1.1.0, which has no `latest.json`, and the check got a 404. Publishing fixes it.
 
+## Adding events by hand: the Events tab (18 December 2026)
+
+The author: "I would like to have a calendar tool as well. Just the way we have it in MS Teams, where I can just click in that tool the duration and then enter my stuff manually as well if I want to. So that the input is, of course, with JSON it makes things easier, right? But the calendar visualization tool within the planner can also help us add tasks ad hoc."
+
+Built:
+- **A fifth pane tab, Events.** While it's open, the stage shows the week as an interactive grid (`app/src/planner/EventPlanner.tsx`) instead of the screen preview. Drag down a day to pick a time (15-minute steps; a plain click gives half an hour), and a dialog asks for the title, with the day and times editable. Click one of your events to change or delete it. Arrows go to other weeks, and "New event" opens the same dialog for keyboard users. The grid scrolls over the whole day and opens at the Time grid's start hour.
+- **Other calendars show faintly behind,** not clickable, so clashes are visible. The week comes from a new `events_week` command: any seven days from a given Monday, every enabled calendar, weekend included (`build_week_from` in `week.rs`).
+- **Storage: one calendar, "My events",** in Backlith's own schedule format, at `calendars/my-events.json`. So JSON stays the one format: the file is checked by `check_schedule` (which gives the errors) and drawn by the same code as an uploaded timetable. Pasting or uploading JSON from an LLM works as before. Commands: `planned_events`, `save_planned_events`.
+
+Rulings (Claude):
+- **The file name marks the calendar, not a new kind of source.** A new `SourceKind` would make an older Backlith fail to read `settings.json` and start over as a first run. Cost if wrong: none found.
+- **The calendar is made on the first event and kept when the last one goes** (the file is deleted, since a schedule needs at least one event), so its colour and switch stay. Removing it on the Calendars tab deletes the events too, as with any upload.
+- **An upload named "My events" never replaces it;** it becomes a second calendar of that name.
+- **One-off, timed events only, on one day.** Repeats, all-day events and events past midnight are left to the JSON route. Ends stop at 23:59, because the schedule format has no 24:00. Not asked for; add them if the author wants them.
+- **Not in the first-run steps.** Setup stays at four steps; Events is a tab once setup is done or skipped.
+- **Saved at once,** like calendar sources, not held for Apply, which is about the layout.
+- **Events stay in Backlith.** Calendar links are read-only ICS, so nothing goes back to Google or Outlook. The tab says so.
+- The five tabs fit the 380 px pane with 8 px tab padding instead of 12, and the tab is called "Events", not "My events".
+
+Checked: Rust tests (new: the week from any start, the calendar made once and shown in the week, sorting and checking, the last event removed, an upload of the same name, any week with the weekend), interface tests (81, new: drag, click, edit, delete, errors, week arrows, dates across months, the tab), the production build, and screenshots of the tab and its dialog in Windows' own headless Edge at 1280×820, light and dark, from a throwaway page with the test data (deleted afterwards). The app itself was not run. **Not yet tried on Windows:** dragging with a real mouse and touch, and an added event reaching the wallpaper.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.

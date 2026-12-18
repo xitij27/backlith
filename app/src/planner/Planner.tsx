@@ -11,7 +11,8 @@ import { toPx } from "../render/geometry";
 import { ApplyBar, AutoArrangeDialog } from "./ApplyBar";
 import { Canvas } from "./Canvas";
 import { collides } from "./geometry";
-import { SidePanel, TABS, type Tab } from "./SidePanel";
+import { EventPlanner } from "./EventPlanner";
+import { SETUP_TABS, SidePanel, TABS, type Tab } from "./SidePanel";
 import { Note, Selector, Steps } from "./ui";
 
 // The window's parts around the preview, in CSS px (fluent.css's shell).
@@ -111,7 +112,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
 
   // The first run, until the first Apply or until the user skips it.
   const setup = state.firstRun && !skipped;
-  const step = TABS.findIndex((t) => t.id === tab);
+  const step = SETUP_TABS.findIndex((t) => t.id === tab);
   const canApply = layoutIsValid(layout, state);
 
   const run = async (work: () => Promise<string>) => {
@@ -177,30 +178,36 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       </div>
       <main className="workspace">
         <div className="stage">
-          <Canvas
-            state={previewWeek ? { ...state, week: previewWeek } : state}
-            layout={layout}
-            baseImageUrl={layout.base.kind === "image" ? api.assetUrl?.(layout.base.path) : undefined}
-            onChange={setLayout}
-            viewScale={viewScale}
-            selectedId={selectedId}
-            onSelect={select}
-            locale={locale}
-          />
-          <p className="caption">Drag the blocks to move them, and their edges to resize them. Nothing on your desktop changes until you apply.</p>
+          {tab === "events" ? (
+            <EventPlanner api={api} state={state} reload={reload} locale={locale} />
+          ) : (
+            <>
+              <Canvas
+                state={previewWeek ? { ...state, week: previewWeek } : state}
+                layout={layout}
+                baseImageUrl={layout.base.kind === "image" ? api.assetUrl?.(layout.base.path) : undefined}
+                onChange={setLayout}
+                viewScale={viewScale}
+                selectedId={selectedId}
+                onSelect={select}
+                locale={locale}
+              />
+              <p className="caption">Drag the blocks to move them, and their edges to resize them. Nothing on your desktop changes until you apply.</p>
+            </>
+          )}
         </div>
         <aside className="pane">
-          <header>{setup ? <Steps steps={TABS} current={step} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={setTab} />}</header>
+          <header>{setup ? <Steps steps={SETUP_TABS} current={step} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={setTab} />}</header>
           <div className="content" id="pane-content" role={setup ? undefined : "tabpanel"} aria-labelledby={setup ? undefined : `tab-${tab}`}>
             <SidePanel tab={tab} api={api} state={state} layout={layout} selectedId={selectedId} onSelect={setSelectedId} setLayout={setLayout} reload={reload} />
           </div>
           {setup && (
             <footer>
-              <button type="button" className="btn" disabled={step === 0} onClick={() => setTab(TABS[step - 1].id)}>
+              <button type="button" className="btn" disabled={step === 0} onClick={() => setTab(SETUP_TABS[step - 1].id)}>
                 Back
               </button>
-              {step < TABS.length - 1 ? (
-                <button type="button" className="btn accent" onClick={() => setTab(TABS[step + 1].id)}>
+              {step < SETUP_TABS.length - 1 ? (
+                <button type="button" className="btn accent" onClick={() => setTab(SETUP_TABS[step + 1].id)}>
                   Next
                 </button>
               ) : (

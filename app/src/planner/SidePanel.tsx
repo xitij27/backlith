@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The planner's pane: one of four tabs (or setup steps) at a time. The
-// calendars Backlith reads, the calendar's style, the icon zones, and the
-// background.
+// The planner's pane: one of five tabs (or four setup steps) at a time. The
+// calendars Backlith reads, the calendar's style, the icon zones, the
+// background, and events added by hand.
 import { useEffect, useRef, useState } from "react";
 import type { Api } from "../api";
 import type { Layout } from "../generated/Layout";
@@ -10,6 +10,7 @@ import type { PlannerState } from "../generated/PlannerState";
 import type { ZoneSettings } from "../generated/ZoneSettings";
 import { toFraction } from "../render/geometry";
 import { CalendarSettings } from "./CalendarSettings";
+import { MY_EVENTS_FILE } from "./EventPlanner";
 import { findFreeSpot } from "./geometry";
 import { readBytes, SourcesPanel } from "./SourcesPanel";
 import { GLYPH, Icon, Note, PaneHeading, Section } from "./ui";
@@ -19,8 +20,11 @@ export const TABS = [
   { id: "style", label: "Style" },
   { id: "layout", label: "Layout" },
   { id: "background", label: "Background" },
+  { id: "events", label: "Events" },
 ] as const;
 export type Tab = (typeof TABS)[number]["id"];
+/** First run's steps: adding events is for later, not part of setting up. */
+export const SETUP_TABS = TABS.filter((t) => t.id !== "events");
 
 type Props = { tab: Tab; api: Api; state: PlannerState; layout: Layout; selectedId: string | null; onSelect: (id: string) => void; setLayout: (l: Layout) => void; reload: () => Promise<void> };
 
@@ -43,7 +47,21 @@ export function SidePanel(props: Props) {
       return <LayoutPane {...props} />;
     case "background":
       return <BackgroundPane {...props} />;
+    case "events":
+      return <EventsPane {...props} />;
   }
+}
+
+function EventsPane({ state }: Props) {
+  const mine = state.settings.calendars.find((c) => c.kind.kind === "schedule" && c.kind.file === MY_EVENTS_FILE);
+  return (
+    <>
+      <PaneHeading title="Add your own events">Drag down a day in the week on the left to choose a time, then name the event. Click one of your events to change or delete it.</PaneHeading>
+      <Note>Your events go into a calendar called “My events”, shown on your wallpaper straight away. They stay on this computer: Backlith doesn't add them to Google, Outlook or any other calendar.</Note>
+      {mine && !mine.enabled && <Note tone="error">“My events” is switched off on the Calendars tab, so these events don't show on your wallpaper.</Note>}
+      <Note>For a timetable with repeating events, ask an LLM to write it and paste it on the Calendars tab.</Note>
+    </>
+  );
 }
 
 function StylePane({ layout, setLayout }: Props) {
