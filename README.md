@@ -35,6 +35,7 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 - **Tidy icons.** Draw zones for your desktop icons. Backlith keeps icons inside them, moves new files into a zone within seconds, and puts them back after Explorer restarts or the display scaling changes.
 - **A plain wallpaper, not a running page.** Backlith draws the layout as a picture and sets it as the normal Windows wallpaper. No web engine stays running between redraws, so it idles at about 8 MB and 0% CPU ([measurements](docs/performance.md)).
 - **Easy to undo.** One click puts your icons and your old wallpaper back, and so does uninstalling.
+- **Keeps itself up to date.** Backlith checks for a new version once a day and installs it quietly. Updates are signed, and anything unsigned is refused.
 - **Private by design.** Calendar links stay in Windows Credential Manager and never reach a file, a log or the wallpaper.
 
 ## Requirements
@@ -50,6 +51,8 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 2. Run it. It installs for your user only, so it needs no admin rights.
 
 The installers are not signed yet, so Windows SmartScreen may warn you. Choose **More info › Run anyway** to continue.
+
+After that, Backlith updates itself. Versions before 1.2.0 can't, so if you have one, install the latest by hand once.
 
 Each CI run also builds both installers, which you can download from the run's artifacts.
 
@@ -98,6 +101,9 @@ A secret ICS link gives full read access to a calendar, so Backlith treats it li
 
 **Windows says "Windows protected your PC". Is that safe?**
 The installers aren't code-signed yet, so SmartScreen doesn't know them. Choose **More info › Run anyway**. You can check the download against the SHA-256 listed in the release notes, or build it yourself.
+
+**How do updates work?**
+A minute after Backlith starts, and then once a day, it checks this repository's latest release. If there's a newer version, it downloads it, checks that it's signed with the project's key, installs it for your user and starts again. It waits while the planner is open, so you don't lose changes.
 
 **Can I click the calendar?**
 No. It's part of the wallpaper, a plain picture. To change what it shows, open the planner from the tray.

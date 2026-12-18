@@ -2,8 +2,10 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
-## Unreleased
+## 1.2.0 — automatic updates (not released yet)
 
+- Backlith updates itself. A minute after it starts, and then once a day, it checks GitHub for a newer release, and installs it quietly and starts again. Updates are signed, and Backlith refuses one that isn't. It waits while the planner is open. 1.1.0 and earlier don't have this, so 1.2.0 has to be installed by hand once.
+- Releases are built by a GitHub Actions workflow from a version tag, as drafts that are published after the release checklist.
 - The close button of the planner's message bar sits inside the bar, as in Windows.
 
 ## 1.1.0 — a redesigned planner (3 December 2026)

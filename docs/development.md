@@ -104,9 +104,14 @@ The tests that need a signed-in desktop run only on a real PC. Each release is c
 
 ## Releasing
 
+Publishing a release updates every installed copy within a day, so the checklist runs before publishing.
+
 1. Set the version in `Cargo.toml` (workspace), `app/package.json` and `app/src-tauri/tauri.conf.json`, and add the version's entry to [`CHANGELOG.md`](../CHANGELOG.md).
-2. Build both installers, and run the [release checklist](windows-checklist.md) on the x64 one.
-3. Tag `v<version>`, push, and attach both installers to a GitHub Release.
+2. Tag `v<version>` and push the tag. The [release workflow](../.github/workflows/release.yml) builds both installers, signs them for the updater, and puts them with `latest.json` and their SHA-256 on a **draft** GitHub Release.
+3. Run the [release checklist](windows-checklist.md) on the draft's x64 installer.
+4. Write the notes and publish the draft. Installed copies pick it up at their next check: a minute after start-up, then daily.
+
+The updater's signing key isn't in the repository. The workflow reads it from the repository secrets `TAURI_SIGNING_PRIVATE_KEY` (the key file's contents) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; the author keeps the key itself (see "Automatic updates" in [`decisions.md`](decisions.md)). Losing it means installed copies can't update any more. To build a signed installer locally, set those two variables and add `--config src-tauri/tauri.release.conf.json` to `pnpm tauri build`.
 
 ## The README screenshot
 

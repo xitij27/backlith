@@ -47,6 +47,12 @@ Before you start: note the Windows version and system type (Settings › System 
   - put back: the icons, wallpaper and both settings, as before the first Apply
   - removed: Backlith stopped, and the `Run` value, `%LOCALAPPDATA%\Backlith`, `%APPDATA%\Backlith`, the shortcut and the installed-apps entry are all gone
 
+## Automatic update
+
+Needs the previous version installed and running, with the planner closed. Do it after publishing.
+
+- [ ] Wait a minute after the new release is published, then start the previous version (or restart it). **Expect:** within about two minutes Backlith quits and comes back on its own; the installed-apps entry shows the new version; the layout, calendars and `Run` value are kept, and no Desktop shortcut appears.
+
 ## Measurements
 
 Record each against its target (from the design), with the PC, the scale and the date:

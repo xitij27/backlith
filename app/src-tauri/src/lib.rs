@@ -8,6 +8,7 @@ pub mod desktop;
 #[cfg(windows)]
 pub mod render;
 pub mod timers;
+pub mod updates;
 
 use std::sync::Arc;
 
@@ -182,6 +183,7 @@ pub fn run() {
                 eprintln!("Backlith: {e}");
             }
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(core)
         .invoke_handler(tauri::generate_handler![
             commands::planner_state,
@@ -236,6 +238,7 @@ pub fn run() {
                 open_planner(app.handle())?;
             }
             timers::spawn(app.handle().clone(), for_setup.clone());
+            updates::spawn(app.handle().clone());
             Ok(())
         })
         .build(tauri::generate_context!())

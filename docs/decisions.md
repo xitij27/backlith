@@ -881,6 +881,22 @@ The author: "audit the features and compare it with other online offerings, I do
 - A gap that is a bug: declined invitations are counted as busy time. `ics.rs` drops cancelled events and doesn't count free ones, but ignores the user's own `PARTSTAT=DECLINED`.
 - Claude's recommended order: leave out declined invitations, "now and next" above the week, a second tool (progress or weather, then tasks), a "Show my week" window with a hotkey, better "how busy". Not decided; the author picks.
 
+## Automatic updates, 1.2.0 (18 December 2026)
+
+The author: "we really need to start using this in our computer … Is there a way with which we can add auto updates?" Claude proposed Tauri's updater plugin with a GitHub Actions release workflow; the author: "yes, add the auto-updater as 1.2.0".
+
+- **How it works:** `tauri-plugin-updater` (MIT or Apache-2.0). A minute after start-up, then every 24 hours, Backlith reads `https://github.com/xitij27/backlith/releases/latest/download/latest.json`. If it names a newer version, Backlith downloads that installer, checks its signature, and runs it quietly (`/S /UPDATE /R`, read from the plugin's source, 2.14.1). Backlith exits, and the installer starts the new version (`/R`). Code: `app/src-tauri/src/updates.rs`.
+- **Rulings (Claude):**
+  - **Quiet, with no question asked.** Backlith lives in the tray and the 1.x audience is non-technical, so updates install without a prompt. The install is per user, so there's no admin prompt either. Cost if wrong: one setting (`installMode`) and a tray item to add.
+  - **Not while the planner is open.** Installing quits Backlith and would throw away a layout being edited, so the update waits for the next check. Settings are written atomically (temp file and rename), so quitting mid-redraw can't damage them.
+  - **Debug builds never update**, the same as they leave the `Run` key alone.
+  - **Releases are drafts.** `.github/workflows/release.yml` runs on a `v*` tag and builds both installers, their `.sig` files and `latest.json` onto a draft release. `releases/latest` ignores drafts, so nothing ships until the author publishes. Publishing is the moment every installed copy updates, so the release checklist runs on the draft's installer first.
+  - **The signed update files only in release builds.** `createUpdaterArtifacts` is turned on by `app/src-tauri/tauri.release.conf.json` (`--config`), not in `tauri.conf.json`, so CI and local builds don't need the private key.
+- **The signing key** (minisign, Tauri's own; separate from Windows code signing, and it doesn't quiet SmartScreen) was made by Claude on the WSL machine on 18 December 2026: `~/.tauri/backlith.key`, password in `~/.tauri/backlith.key.password`, both outside the repository. The public key is in `tauri.conf.json`. The release workflow reads the key from the secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. **If the key is lost, installed copies can never update again**, and everyone has to reinstall by hand. Keep a copy in a password manager.
+- **Checked on Linux/WSL:** the Linux build and all workspace tests pass. A cross-compiled x64 build with the release config and the key makes `Backlith_1.2.0_x64-setup.exe` and its `.sig`, and a build without either still works.
+- **Not checked yet:** an update actually installing and Backlith starting again on Windows. That needs a published release newer than the installed one, so it can first be seen when 1.2.1 comes out. The release workflow and `tauri-action` haven't run yet.
+- Copies on 1.1.0 or earlier have no updater: 1.2.0 has to be installed by hand once.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.
@@ -918,6 +934,7 @@ The author: "audit the features and compare it with other online offerings, I do
 Settled since 22 November 2026: the language (Rust and TypeScript, one Tauri app), the calendars (ICS links first, sign-in later) and the look (the three styles). Open now:
 - What counts as busy beyond hours booked: working hours, the longest free block, back-to-back meetings (see "Ideas for how busy").
 - Whether to push plan 2's commits to GitHub, and when.
+- Whether an automatic update restarts Backlith on Windows (first seen with 1.2.1; see "Automatic updates, 1.2.0").
 - The open items in "Every failure or problem met in plan 2" above: finding Backlith after a restart, the planner opening off-screen, and clipping at 150%.
 - A way to pick a different base picture, and showing the base in the planner's preview (left from plan 1).
 - Which features come next: the ideas and Claude's recommended order are in `docs/feature-audit.md` (18 December 2026).

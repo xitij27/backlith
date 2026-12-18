@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# A version tag (v1.2.0) builds both installers, their update signatures and
+# latest.json onto a draft GitHub Release. Publishing the draft is what ships
+# the update to every installed copy, so run the release checklist first.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      # latest.json names the version from tauri.conf.json; a tag that disagrees would publish the wrong update.
+      - name: The tag matches the version
+        shell: pwsh
+        run: |
+          $v = (Get-Content app/src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME doesn't match version $v" }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - name: Interface packages
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+      - name: x64 installer
+        id: x64
+        uses: tauri-apps/tauri-action@v0
+        with:
+          projectPath: app
+          tauriScript: pnpm tauri
+          args: --target x86_64-pc-windows-msvc --config src-tauri/tauri.release.conf.json
+          tagName: ${{ github.ref_name }}
+          releaseName: Backlith __VERSION__
+          releaseBody: Draft. Write the notes, run the release checklist, then publish.
+          releaseDraft: true
+      - name: ARM64 installer
+        uses: tauri-apps/tauri-action@v0
+        with:
+          projectPath: app
+          tauriScript: pnpm tauri
+          args: --target aarch64-pc-windows-msvc --config src-tauri/tauri.release.conf.json
+          releaseId: ${{ steps.x64.outputs.releaseId }}
+      - name: SHA-256 in the draft's notes
+        shell: bash
+        run: |
+          sums=$(cd target && for f in */release/bundle/nsis/*-setup.exe; do (cd "$(dirname "$f")" && sha256sum "$(basename "$f")"); done)
+          gh release edit "$GITHUB_REF_NAME" --notes "$(printf 'Draft. Write the notes, run the release checklist, then publish.\n\nSHA-256:\n```\n%s\n```\n' "$sums")"
