@@ -2,14 +2,11 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
-## Unreleased
-
-- The tray menu and the planner's title bar show which version of Backlith is running.
-- The tray has **Check for updates**, to update straight away instead of waiting for the daily check. Its label says how the check went: checking, up to date, waiting for the planner to close, or couldn't check.
-
-## 1.2.1 — paste a timetable (not released yet)
+## 1.2.1 — paste a timetable, see the version, update by hand (not released yet)
 
 - A timetable made by an LLM can be pasted straight into the Calendars tab, under "Copy prompt for an LLM", instead of saved as a file first. Code fences and text around the JSON are ignored.
+- The tray menu and the planner's title bar show which version of Backlith is running.
+- The tray has **Check for updates**, to update straight away instead of waiting for the daily check. Its label says how the check went: checking, up to date, waiting for the planner to close, or couldn't check.
 
 ## 1.2.0 — automatic updates (not released yet)
 
