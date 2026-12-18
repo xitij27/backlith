@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Typed wrappers around the app's commands (app/src-tauri/src/commands.rs).
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { ApplyResult } from "./generated/ApplyResult";
 import type { CalendarToolSettings } from "./generated/CalendarToolSettings";
 import type { Layout } from "./generated/Layout";
@@ -23,6 +24,12 @@ export const api = {
   assetUrl: (path: string) => convertFileSrc(path),
   putIconsBack: () => invoke<void>("put_icons_back"),
   restoreWallpaper: () => invoke<void>("restore_wallpaper"),
+  /** Redraws again after a pause, and ticks the tray's Pause item off. */
+  resume: () => invoke<void>("resume"),
+  /** Calls `handler` when the user closes the planner; it returns true to keep the window open. */
+  onCloseRequested: (handler: () => boolean) => getCurrentWindow().onCloseRequested((e) => (handler() ? e.preventDefault() : undefined)),
+  /** Closes the planner without asking again. */
+  closeWindow: () => getCurrentWindow().destroy(),
   addLink: (name: string, color: string, url: string) => invoke<SourceStatus>("add_link", { name, color, url }),
   /** Rejects with an UploadError. */
   upload: (fileName: string, bytes: Uint8Array, replace: boolean) => invoke<SourceStatus>("upload", { fileName, bytes: Array.from(bytes), replace }),

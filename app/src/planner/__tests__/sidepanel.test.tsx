@@ -35,7 +35,7 @@ test("adding an icon zone puts it in free space", () => {
 test("no room says so", () => {
   const setLayout = setup(plannerState().settings.layout);
   fireEvent.click(screen.getByRole("button", { name: "Add icon zone" }));
-  expect(screen.getByText("No free space for a new zone. Make room first.")).toBeInTheDocument();
+  expect(screen.getByText(/Drag an edge of the calendar inward on the preview to make room/)).toBeInTheDocument();
   expect(setLayout).not.toHaveBeenCalled();
 });
 

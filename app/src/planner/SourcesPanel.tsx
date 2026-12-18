@@ -9,6 +9,7 @@ import type { PlannerState } from "../generated/PlannerState";
 import type { SourceStatus } from "../generated/SourceStatus";
 import type { UploadError } from "../generated/UploadError";
 import { copyText } from "./clipboard";
+import { MY_EVENTS_FILE } from "./EventDialog";
 import { nextColor, PALETTE } from "./palette";
 import { Dialog, GLYPH, Icon, Note, Section } from "./ui";
 
@@ -21,6 +22,7 @@ function SourceRow({ source, status, api, reload }: { source: CalendarSource; st
   const [picking, setPicking] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isMine = source.kind.kind === "schedule" && source.kind.file === MY_EVENTS_FILE;
   const update = async (color: string, enabled: boolean) => {
     try {
       await api.updateSource(source.id, source.name, color, enabled);
@@ -41,10 +43,15 @@ function SourceRow({ source, status, api, reload }: { source: CalendarSource; st
               <p className="caption">Backlith keeps showing the last copy it got. Check the link and your internet connection.</p>
             </>
           ) : status ? <p className="caption">{upcoming(status.eventCount)}</p> : null}
+          {confirming && (
+            <p className="caption bad">
+              {isMine ? "Remove “My events”? Every event you added in Backlith is deleted, and this can't be undone." : `Remove “${source.name}” from Backlith? You can add it again later.`}
+            </p>
+          )}
         </div>
         {confirming ? (
           <span className="cluster">
-            <button type="button" className="btn" onClick={() => void api.removeSource(source.id).then(reload, (e) => setError(errorText(e)))}>
+            <button type="button" className="btn danger" onClick={() => void api.removeSource(source.id).then(reload, (e) => setError(errorText(e)))}>
               Remove
             </button>
             <button type="button" className="btn" onClick={() => setConfirming(false)}>
@@ -119,17 +126,34 @@ function AddLinkForm({ api, state, reload }: Props) {
         <label htmlFor="link-name" className="label">
           Name
         </label>
-        <input id="link-name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Work" />
+        <input id="link-name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="For example, Work" />
       </div>
       <div>
         <label htmlFor="link-url" className="label">
           Calendar link
         </label>
-        <input id="link-url" className="field" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://… or webcal://…" autoComplete="off" spellCheck={false} aria-describedby="link-url-help" />
+        <input id="link-url" className="field" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste the link here" autoComplete="off" spellCheck={false} aria-describedby="link-url-help" />
       </div>
       <p id="link-url-help" className="caption">
-        Use your calendar's secret iCal address. It is kept in your system's password store, never in Backlith's files.
+        Every online calendar has a private link that lets other apps read it. Backlith keeps it in Windows' password store, never in its own files.
       </p>
+      <details className="caption">
+        <summary>Where do I find this link?</summary>
+        <dl className="stack" style={{ gap: 8, margin: "8px 0 0" }}>
+          <div>
+            <dt className="strong">Google Calendar</dt>
+            <dd>On calendar.google.com, open Settings, choose your calendar under "Settings for my calendars", and copy "Secret address in iCal format". Work accounts may hide it.</dd>
+          </div>
+          <div>
+            <dt className="strong">Outlook</dt>
+            <dd>On outlook.com, open Settings › Calendar › Shared calendars. Under "Publish a calendar", choose your calendar and "Can view all details", press Publish, and copy the ICS link.</dd>
+          </div>
+          <div>
+            <dt className="strong">iCloud</dt>
+            <dd>In the Calendar app or on icloud.com, share the calendar, turn on "Public Calendar", and copy the link.</dd>
+          </div>
+        </dl>
+      </details>
       <div>
         <button type="submit" className="btn accent" disabled={busy || url.trim() === ""}>
           <Icon glyph={GLYPH.link} />
@@ -208,21 +232,21 @@ function Uploads({ api, reload }: Props) {
         }}
       >
         <Icon glyph={GLYPH.upload} />
-        <p>Drop a timetable here: a Backlith .json schedule or an .ics calendar file.</p>
+        <p>Drop a calendar or timetable file here (.ics, or a .json made for Backlith).</p>
         <label>
           <span className="btn">Choose a file</span>
           <input type="file" aria-label="Choose a file" accept=".json,.ics" onChange={(e) => void take(e.target.files?.[0])} className="visually-hidden" />
         </label>
       </div>
       <div className="card stack" style={{ padding: 16, gap: 4, alignItems: "flex-start" }}>
-        <p>Timetable in another format?</p>
-        <p className="caption">Copy the prompt, paste it into any LLM with your timetable, and paste its answer below.</p>
+        <p>Timetable as a picture, a PDF or a web page?</p>
+        <p className="caption">An AI chatbot such as Copilot or ChatGPT can turn it into a calendar. Copy the request below, paste it into the chatbot with your timetable, then paste the chatbot's answer here.</p>
         <button type="button" className="btn" style={{ marginTop: 8 }} onClick={() => void api.llmPrompt().then((p) => copy("prompt", p))}>
           <Icon glyph={copied === "prompt" ? GLYPH.check : GLYPH.copy} />
-          {copied === "prompt" ? "Copied" : "Copy prompt for an LLM"}
+          {copied === "prompt" ? "Copied" : "Copy the request for a chatbot"}
         </button>
         <label htmlFor="pasted-timetable" className="label" style={{ marginTop: 12 }}>
-          The LLM's answer
+          The chatbot's answer
         </label>
         <textarea
           id="pasted-timetable"
@@ -230,7 +254,7 @@ function Uploads({ api, reload }: Props) {
           rows={6}
           value={pasted}
           onChange={(e) => setPasted(e.target.value)}
-          placeholder="Paste the JSON here"
+          placeholder="Paste the chatbot's answer here"
           spellCheck={false}
           style={{ resize: "vertical", fontFamily: "ui-monospace, Consolas, monospace", fontSize: 12 }}
         />
@@ -244,6 +268,7 @@ function Uploads({ api, reload }: Props) {
           <Icon glyph={GLYPH.error} />
           <div className="grow">
             <p className="strong">The timetable has these problems:</p>
+            <p className="caption">If a chatbot made it, copy these and paste them back into the chatbot; it can fix them.</p>
             <ul>
               {errors.map((e, i) => (
                 <li key={i}>{e}</li>
@@ -296,7 +321,7 @@ export function SourcesPanel(props: Props) {
         {state.settings.calendars.length === 0 ? (
           <div className="card row">
             <Icon glyph={GLYPH.calendar} />
-            <p className="grow hint">No calendars yet. Add a calendar link or upload a timetable below.</p>
+            <p className="grow hint">No calendars yet. Add a link to your online calendar, or a timetable, below.</p>
           </div>
         ) : (
           <ul className="card" style={{ margin: 0, padding: 0, listStyle: "none" }}>

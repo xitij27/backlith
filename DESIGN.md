@@ -281,8 +281,8 @@ Numbers that count or step use tabular figures. Glyphs are 16 px (12 px inside a
 
 A fixed desktop window (1280 x 820 by default, 900 x 600 at least), laid out as a three-row grid filling the viewport:
 
-1. The **command bar**, at least 56 px tall, padded 8px 16px 8px 24px: the page title fills the left, then the Undo menu, the More menu and the accent Apply (at least 120 px wide) on the right.
-2. A **notice** row for one dismissable InfoBar, padded to the command bar's left edge.
+1. The **command bar**, at least 56 px tall, padded 8px 16px 8px 24px: the page title fills the left, then "Not applied yet" with Discard while there are unapplied changes, the Restore menu (not "Undo": it puts back what Backlith changed on the desktop, not the last edit), the More menu and the accent Apply (at least 120 px wide) on the right.
+2. A **notice** row, padded to the command bar's left edge: a lasting "Backlith is paused" InfoBar with Resume while paused, an InfoBar with Undo after an event is deleted, and one dismissable result or error InfoBar. An action button sits at the InfoBar's end.
 3. The **workspace** on the Layer fill, its top-left corner rounded 8 px where it meets Mica: the stage on the left (`minmax(0, 1fr)`), and a fixed 380 px pane on the right behind a hairline stroke.
 
 The stage centres the screen preview, scaled to fit the space left after the pane, the command bar and 24 px of padding, with a caption under it. The pane is a header (the selector bar, or the stepper on first run), a scrolling content column (gaps of 16 px, padding 12px 16px 24px) and, on first run, a footer with Back and Next sharing the width.

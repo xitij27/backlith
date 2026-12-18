@@ -939,6 +939,33 @@ Checked: Rust tests (157: the calendar made once and shown in the week, sorting 
 
 **Found on the way, and fixed:** the whole window scrolled by a few pixels whenever the pane was scrolled down on the Calendars or Background tab. The hidden file inputs behind "Choose a file" and "Choose picture…" (`.visually-hidden`, absolutely positioned) had no positioned ancestor, so they sat against the page and stretched it. The pane's content is now their positioning box. Measured in Edge with the Calendars pane scrolled 260 px: the page was 882 px tall in a 728 px window before, 728 after. Older than this feature (since 1.1.0's redesign); headless screenshots hide scrollbars, so they missed it.
 
+## Usability critique of the planner (18 December 2026)
+
+The author set a goal: "make sure the product is easy to use and intuitive. Use any product design skills or frontend skills to determine how good our product is."
+
+How: Impeccable's critique, with two separate reviewers. One did a design review (Nielsen's heuristics, cognitive load, personas). The other ran the design detector over the source and the running page at 1280×820, 900×600 and 853×547 (150%). Both used the real planner on the Vite dev server with test data and an in-memory API, from a throwaway harness page (deleted afterwards). Windows' headless Edge gave the true Segoe look; Playwright's Chromium was used for clicking and the detector. The full report, all 37 findings, is in `.impeccable/critique/2026-12-18T06-07-06Z__app-src-planner.md`.
+
+**Score: 23/40, "Acceptable".** The preview, and Add events on it, were judged the product's best idea. Most problems were in the pane and in how saving works. The detector's own findings were false positives (Fluent card layering, the taskbar label inside the preview picture, a line break from the fallback font), apart from one real one: pane group headings at the browser's 16.4 px instead of 14 px.
+
+Fixed (finding numbers from the report):
+- **F12** "Where do I find this link?" under the link field, with steps for Google, Outlook and iCloud. **F14, F15, F16:** plain words: "private link", "AI chatbot" instead of LLM and JSON, "Paste the link here", "For example, Work"; upload errors say to paste them back into the chatbot.
+- **F1, F30** The "Day starts and ends" row is stacked (it wrapped one word per line, also in Edge with Segoe) and shown only for the Time grid. **F2** Each tab and setup step opens at its top; Next used to land on step 2 half-scrolled.
+- **F3** The Style heading says Apply puts it on the wallpaper. Closing the planner with unapplied changes asks "Close without applying?" (Keep editing / Close without applying); this needs the window permission `core:window:allow-destroy`. **F6** "Not applied yet" has Discard.
+- **F4** The "Undo" menu is now "Restore": it never undid an edit. **F5, F18** While Backlith is paused, the planner shows it with a Resume button (new `resume` command). Restoring the old wallpaper from the planner now also ticks the tray's Pause, as restoring from the tray did. Before, the planner told users to resume "from the tray", which the author had found users can't find.
+- **F7** Deleting an event offers Undo. **F8, F36** Removing "My events" warns that its events are deleted, and Remove is red.
+- **F9** The Layout tab switches the preview back to Arrange. **F10** "No free space for a new zone" now says to drag an edge of the calendar inward. **F11, F23** The first Apply says the wallpaper is set and keeps itself up to date, where Backlith's icon is, and that Add events exists; the icon count comes after. **F24** Apply no longer jumps back to the Calendars tab.
+- **F17** Add events zooms the preview to the calendar, and the drag outline shows its times. **F19** The Add events caption matches the style ("Click a day" for Day stacks and Skyline).
+- **F35** Dialogs keep Tab inside them and give focus back on close. **F37** Pane group headings are 14 px Body Strong.
+
+Left for the author to decide, or for later:
+- **Apply's scope:** should Style and Background save at once like calendars, leaving Apply only for moving icons? It would remove the main source of confusion (F3).
+- **More room for events at 150% scaling:** the zoom helps, but the 380 px pane still takes half an 853 px-wide window. One option is hiding the pane in Add events.
+- **The first layout:** it fills the screen, so a second zone needs room made by hand first (F10). It could leave a column free.
+- **Step 1, Calendars,** shows a link form, a drop area and the chatbot box at once (F13). A "Where is your calendar?" choice first would show one path.
+- **Not done:** renaming "Load skyline" and "Full day (hours)" (F28, F29); a real Ctrl+Z for layout edits; the smaller P3s (F20–F22, F25–F27, F31–F34).
+
+Checked: Rust 158 tests (new: resume redraws at once and stays resumed), interface 91 tests (new: paused bar and Resume, Discard, tab scroll, Layout tab back to Arrange, close guard, delete Undo, the zoom, the dialog's focus trap, the "click a day" caption, the My events warning, the link help, hours only for the Time grid), the build, the detector over the changed files (nothing) and the page, and Edge screenshots of the fixed states. **Not tried on Windows yet:** the close guard and Resume in the real app (the capability is checked when the app is built, and the build passed).
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.

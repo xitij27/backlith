@@ -60,7 +60,7 @@ Each CI run also builds both installers, which you can download from the run's a
 ## Getting started
 
 1. **Start Backlith.** On first run the planner opens and leads you through four steps. It shows your screen, with your taskbar where it really is.
-2. **Add your calendars.** Paste a secret ICS link, upload a schedule file, or paste the schedule an LLM made for you.
+2. **Add your calendars.** Paste your online calendar's private link (the planner says where to find it for Google, Outlook and iCloud), upload a calendar file, or paste a timetable an AI chatbot made for you.
 3. **Pick a style.** Time grid, Day stacks or Load skyline.
 4. **Place the blocks.** Drag and resize the calendar and the icon zones. They snap to the desktop's icon grid.
 5. **Pick a background and press Apply.** Choose a picture or a solid colour for behind the calendar. Your icons move into their zones and the new wallpaper appears within about a second.

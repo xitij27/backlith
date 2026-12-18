@@ -27,8 +27,8 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 - **Used once, then rarely.** The first run is the big moment: the planner opens by itself. Later visits are small tweaks from the tray's "Open planner": add a calendar, switch the style, move a zone.
 - Nothing in the layout changes the desktop until Apply. Calendar sources (add, remove, colour, on/off, uploads) take effect at once.
 - The first Apply may ask to turn off Windows' "Auto arrange icons" and "Align icons to grid".
-- Undo is always offered: "Put my icons back" and "Restore my old wallpaper".
-- Timetables can be turned into Backlith's JSON schedule format by any LLM, using the planner's "Copy prompt for an LLM" button.
+- Putting things back is always offered, in the Restore menu: "Put my icons back" and "Restore my old wallpaper". While Backlith is paused, the planner says so and offers Resume, so nobody needs the tray to get the calendar back.
+- Timetables can be turned into Backlith's JSON schedule format by any AI chatbot, using the planner's "Copy the request for a chatbot" button. The planner calls it an AI chatbot, not an LLM, for this audience.
 - The planner window opens centred on a typical 1920×1080 screen at 100–150% scaling.
 
 ## Capabilities and Constraints

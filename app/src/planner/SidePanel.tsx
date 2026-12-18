@@ -50,7 +50,7 @@ function StylePane({ layout, setLayout }: Props) {
   const calendar = layout.items.find((i) => i.item.kind === "calendar");
   return (
     <>
-      <PaneHeading title="Choose a style">How your week is drawn. The preview shows each choice straight away.</PaneHeading>
+      <PaneHeading title="Choose a style">How your week is drawn. The preview shows each choice at once; press Apply to put it on your wallpaper.</PaneHeading>
       {calendar && calendar.item.kind === "calendar" ? (
         <CalendarSettings settings={calendar.item} onChange={(s) => setLayout({ ...layout, items: layout.items.map((i) => (i.id === calendar.id ? { ...i, item: { kind: "calendar", ...s } } : i)) })} />
       ) : (
@@ -147,7 +147,7 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout }: Props) {
             Add icon zone
           </button>
         </div>
-        {noRoom && <Note tone="error">No free space for a new zone. Make room first.</Note>}
+        {noRoom && <Note tone="error">There's no free space for a new zone. Drag an edge of the calendar inward on the preview to make room, then add the zone again.</Note>}
       </Section>
       {selected && zone ? (
         <Section title="Selected zone">

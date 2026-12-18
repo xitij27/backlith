@@ -26,7 +26,8 @@ export type Draft = { index: number | null; event: PlannedEvent };
 
 const errorText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));
 
-export function EventDialog({ api, events, draft, onClose, reload }: { api: Api; events: PlannedEvent[]; draft: Draft; onClose: () => void; reload: () => Promise<void> }) {
+/** `onDeleted` gets the list as it was before the delete, so the planner can offer Undo. */
+export function EventDialog({ api, events, draft, onClose, reload, onDeleted }: { api: Api; events: PlannedEvent[]; draft: Draft; onClose: () => void; reload: () => Promise<void>; onDeleted?: (before: PlannedEvent[], title: string) => void }) {
   const [event, setEvent] = useState(draft.event);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,12 +35,13 @@ export function EventDialog({ api, events, draft, onClose, reload }: { api: Api;
   const endsBeforeStart = event.start !== "" && event.end !== "" && event.end <= event.start;
   const valid = event.title.trim() !== "" && event.date !== "" && event.start !== "" && !endsBeforeStart;
 
-  const save = async (list: PlannedEvent[]) => {
+  const save = async (list: PlannedEvent[], deleted = false) => {
     setBusy(true);
     setError(null);
     try {
       await api.savePlannedEvents(list);
       onClose();
+      if (deleted) onDeleted?.(events, draft.event.title);
       await reload();
     } catch (e) {
       setError(errorText(e));
@@ -62,7 +64,7 @@ export function EventDialog({ api, events, draft, onClose, reload }: { api: Api;
             {busy ? "Saving…" : "Save"}
           </button>
           {draft.index !== null && (
-            <button type="button" className="btn danger" disabled={busy} onClick={() => void save(events.filter((_, i) => i !== draft.index))}>
+            <button type="button" className="btn danger" disabled={busy} onClick={() => void save(events.filter((_, i) => i !== draft.index), true)}>
               Delete
             </button>
           )}

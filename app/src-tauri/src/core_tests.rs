@@ -535,3 +535,17 @@ fn an_upload_named_my_events_does_not_replace_the_planners_events() {
     e.core.upload("mine.json".into(), mine.into_bytes(), false).unwrap();
     assert_eq!(e.core.planned_events().len(), 1);
 }
+
+#[test]
+fn resume_after_restoring_redraws_and_stays_resumed() {
+    let e = env();
+    let now = at("2026-11-25T13:40");
+    applied(&e);
+    assert!(e.core.tick(now).is_some());
+    e.core.restore_wallpaper().unwrap();
+    assert!(e.core.tick(now + Duration::minutes(1)).is_none(), "paused after restoring");
+    e.core.resume().unwrap();
+    assert!(e.core.tick(now + Duration::minutes(2)).is_some(), "redraws at once");
+    let saved: Settings = load_json(&e.dir.path().join("data").join("settings.json")).unwrap().unwrap();
+    assert!(!saved.paused, "kept across restarts");
+}

@@ -20,6 +20,7 @@ import { IconLayer } from "./IconLayer";
 import { ItemFrame } from "./ItemFrame";
 import { Taskbar } from "./Taskbar";
 import { LAST_MINUTE } from "./EventDialog";
+import { formatTime } from "../render/format";
 
 /** What a press on the calendar picked: the day, the time when the style has an hours axis, and the event under the pointer if it wasn't dragged. */
 export type Slot = { date: string; start: number | null; end: number | null; hit: { calendarId: string; title: string; start: number; end: number } | null };
@@ -34,7 +35,7 @@ function minuteAt(p: Pick, clientY: number): number {
   return Math.min(p.to - SNAP, Math.max(p.from, m));
 }
 
-export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (layout: Layout) => void; viewScale: number; selectedId?: string | null; onSelect?: (id: string) => void; locale?: string; baseImageUrl?: string; mode?: "arrange" | "events"; onSlot?: (slot: Slot) => void }) {
+export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (layout: Layout) => void; viewScale: number; selectedId?: string | null; onSelect?: (id: string) => void; locale?: string; baseImageUrl?: string; mode?: "arrange" | "events"; onSlot?: (slot: Slot) => void; focus?: RectPx }) {
   const { state, layout, onChange, viewScale: k, locale } = props;
   const { workArea: wa, grid, screen } = state;
   const [live, setLive] = useState<{ id: string; rect: RectPx } | null>(null);
@@ -76,13 +77,15 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
     const perMinute = pick.col.height / (pick.to - pick.from);
     const s = Math.min(pick.a, pick.b);
     const e = Math.max(pick.a, pick.b) + SNAP;
-    return { left: pick.col.left - pick.screen.left, width: pick.col.width, top: pick.col.top - pick.screen.top + (s - pick.from) * perMinute, height: (e - s) * perMinute };
+    return { left: pick.col.left - pick.screen.left, width: pick.col.width, top: pick.col.top - pick.screen.top + (s - pick.from) * perMinute, height: (e - s) * perMinute, when: `${formatTime(s, locale)} – ${formatTime(e, locale)}` };
   })() : null;
 
   const items = layout.items.map((i) => ({ item: i, rect: toPx(i.rect, wa) }));
   const placement = placeIcons(layout, state.icons, wa, grid);
   const input: RenderInput = { layout, week: state.week, calendars: state.settings.calendars, screen, workArea: wa, scale: grid.scale };
-  const origin = { x: screen.x, y: screen.y };
+  // The part of the screen shown: all of it, or only `focus` (Add events zooms to the calendar).
+  const view = props.focus ?? screen;
+  const origin = { x: view.x, y: view.y };
   const minSize = { w: grid.cellW, h: grid.cellH };
   // What the work area leaves out of the screen: the taskbar, on whichever edge it sits.
   const taskbar = [
@@ -119,19 +122,23 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
   };
 
   return (
-    <div className="screen" style={{ width: screen.w * k, height: screen.h * k }}>
+    <div className="screen" style={{ width: view.w * k, height: view.h * k }}>
       <div
         aria-hidden="true"
         data-testid="preview"
         {...(events ? slots : {})}
-        style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k * grid.scale})`, transformOrigin: "0 0", pointerEvents: events ? "auto" : "none", cursor: events ? "cell" : undefined, touchAction: events ? "none" : undefined }}
+        style={{ position: "absolute", left: (screen.x - view.x) * k, top: (screen.y - view.y) * k, transform: `scale(${k * grid.scale})`, transformOrigin: "0 0", pointerEvents: events ? "auto" : "none", cursor: events ? "cell" : undefined, touchAction: events ? "none" : undefined }}
       >
         <Wallpaper input={input} baseImageUrl={layout.base.kind === "image" ? props.baseImageUrl : undefined} locale={locale} />
       </div>
       {taskbar.map((r) => (
         <Taskbar key={`${r.x},${r.y}`} left={(r.x - origin.x) * k} top={(r.y - origin.y) * k} width={r.w * k} height={r.h * k} />
       ))}
-      {ghost && <div className="slot-ghost" style={ghost} />}
+      {ghost && (
+        <div className="slot-ghost" style={{ left: ghost.left, top: ghost.top, width: ghost.width, height: ghost.height }}>
+          <span className="when">{ghost.when}</span>
+        </div>
+      )}
       {!events && items.map(({ item, rect }) => {
         const shown = live?.id === item.id ? live.rect : rect;
         return (

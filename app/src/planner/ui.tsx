@@ -59,13 +59,14 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** Muted help text, or an InfoBar for a result or an error. */
-export function Note({ tone = "muted", children, onDismiss }: { tone?: "muted" | "error" | "good"; children: ReactNode; onDismiss?: () => void }) {
+/** Muted help text, or an InfoBar for a state, a result or an error, with an optional action button. */
+export function Note({ tone = "muted", children, onDismiss, action }: { tone?: "muted" | "info" | "error" | "good"; children: ReactNode; onDismiss?: () => void; action?: ReactNode }) {
   if (tone === "muted") return <p className="hint">{children}</p>;
   return (
     <div className={`infobar ${tone}`} role={tone === "error" ? "alert" : "status"}>
-      <Icon glyph={tone === "error" ? GLYPH.error : GLYPH.success} />
+      <Icon glyph={tone === "error" ? GLYPH.error : tone === "info" ? GLYPH.info : GLYPH.success} />
       <div className="grow">{children}</div>
+      {action && <div className="action">{action}</div>}
       {onDismiss && (
         <button type="button" className="btn subtle square close" aria-label="Dismiss" onClick={onDismiss}>
           <Icon glyph={GLYPH.cancel} />
@@ -136,17 +137,32 @@ export function Menu({ label, glyph, showLabel = true, items }: { label: string;
   );
 }
 
-/** A Fluent content dialog: a question, then its answers along the bottom. */
+/** A Fluent content dialog: a question, then its answers along the bottom. Tab stays inside it, and focus goes back where it was when it closes. */
 export function Dialog({ title, children, buttons, onCancel }: { title: string; children: ReactNode; buttons: ReactNode; onCancel: () => void }) {
   const id = useRef(`dialog-${Math.random().toString(36).slice(2)}`).current;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    if (!box.current?.contains(document.activeElement)) box.current?.querySelector<HTMLElement>("input, button:not([disabled])")?.focus();
+    return () => opener?.focus?.();
+  }, []);
+  const trap = (e: KeyboardEvent) => {
+    if (e.key === "Escape") return onCancel();
+    if (e.key !== "Tab") return;
+    const all = [...(box.current?.querySelectorAll<HTMLElement>("input, select, textarea, button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])") ?? [])];
+    if (all.length === 0) return;
+    const [first, last] = [all[0], all[all.length - 1]];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
   return (
-    <div
-      className="smoke"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onCancel();
-      }}
-    >
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={id}>
+    <div className="smoke" onKeyDown={trap}>
+      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={id} ref={box}>
         <div className="body">
           <h2 id={id} className="subtitle">
             {title}

@@ -383,6 +383,12 @@ p {
   min-height: 64px;
   padding: 12px 16px;
 }
+/* A setting whose control needs the full width: its label on top, the control below. */
+.row.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
 .row + .row {
   border-top: 1px solid var(--stroke-divider);
 }
@@ -413,6 +419,8 @@ label.row:hover {
   gap: 8px;
 }
 .group > h3 {
+  font-size: 14px; /* Body Strong, not the browser's 1.17em */
+  line-height: 20px;
   font-weight: 600;
   margin-top: 16px;
 }
@@ -1055,4 +1063,30 @@ label.row:hover {
   background: rgba(76, 194, 255, 0.3);
   outline: 1px solid var(--preview-accent);
   pointer-events: none;
+}
+
+/* An InfoBar with an action, e.g. Resume or Undo: the button sits at the end. */
+.infobar .action {
+  flex: none;
+  align-self: center;
+}
+.slot-ghost .when {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  font: 600 11px/14px var(--font);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #000000;
+  white-space: nowrap;
+}
+/* "Where do I find this link?": a plain disclosure, not accented (the Three Places Rule). */
+details > summary {
+  width: fit-content;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+details dd {
+  margin: 0;
 }

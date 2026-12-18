@@ -9,6 +9,14 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - The Time grid's hours can be changed: Style › "Day starts and ends" (7 am to 10 pm by default, up to midnight). The grid still stretches for an event outside them.
 - Events can be added by hand, on the planner's preview itself. Above the preview, switch from **Arrange** (move and resize the blocks) to **Add events**, then drag down a day on the calendar to pick the time and name the event; it's on the wallpaper straight away. Click one of your events to change or delete it. In Day stacks and Skyline, which have no hours, click a day. **New event** and **Your events** do the same from the keyboard. The events go into a calendar called "My events", kept on this computer in Backlith's schedule format; they aren't added to Google or Outlook.
 
+- Easier to use, after a usability review of the planner:
+  - The link field says where to find the link for Google, Outlook and iCloud, and the Calendars tab speaks plainly ("AI chatbot", not "LLM" or "JSON").
+  - While Backlith is paused, the planner says so and has a Resume button, so the tray isn't needed to get the calendar back.
+  - Closing the planner with unapplied changes asks first. "Not applied yet" has Discard. The command bar's "Undo" menu is now called "Restore", since it puts back what Backlith changed rather than undoing an edit.
+  - Deleting one of your events can be undone. Removing the "My events" calendar warns that its events go with it.
+  - In Add events the preview zooms to the calendar, and the drag shows its times.
+  - Smaller fixes: each tab opens at its top; the Time grid's hours sit on their own line and only show for the Time grid; the Layout tab switches back to Arrange; a clearer message when there's no room for a new zone; the end of setup says what happened and where to find Backlith; dialogs keep keyboard focus inside them.
+
 ## 1.2.1 — paste a timetable, see the version, update by hand (not released yet)
 
 - A timetable made by an LLM can be pasted straight into the Calendars tab, under "Copy prompt for an LLM", instead of saved as a file first. Code fences and text around the JSON are ignored.

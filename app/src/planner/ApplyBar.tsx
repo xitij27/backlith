@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The command bar over the planner: the page's title, the undo actions,
-// Backlith's own settings, and Apply. The first apply asks before Backlith
+// The command bar over the planner: the page's title, discarding unapplied
+// changes, the Restore actions, Backlith's own settings, and Apply. The first apply asks before Backlith
 // turns off "Auto arrange icons" and "Align icons to grid".
 import { Dialog, GLYPH, Menu } from "./ui";
 
@@ -11,6 +11,7 @@ type Props = {
   pending: boolean;
   startAtSignIn: boolean;
   onApply: () => void;
+  onDiscard: () => void;
   onSkipSetup: () => void;
   onPutIconsBack: () => void;
   onRestoreWallpaper: () => void;
@@ -27,9 +28,17 @@ export function ApplyBar(props: Props) {
         </button>
       ) : (
         <>
-          {props.pending && <span className="pending caption">Not applied yet</span>}
+          {props.pending && (
+            <>
+              <span className="pending caption">Not applied yet</span>
+              <button type="button" className="btn subtle" onClick={props.onDiscard}>
+                Discard
+              </button>
+            </>
+          )}
+          {/* Not "Undo": these put back what Backlith changed on the desktop, not the last edit. */}
           <Menu
-            label="Undo"
+            label="Restore"
             glyph={GLYPH.undo}
             items={[
               { label: "Put my icons back", onSelect: props.onPutIconsBack },

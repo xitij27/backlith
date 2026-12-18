@@ -73,6 +73,16 @@ fn show_placed(app: &AppHandle, core: &AppCore, placed: Result<backlith_core::Ic
     }
 }
 
+/// Shows in the tray that Backlith is running again, after the planner resumed it.
+pub fn show_resumed(app: &AppHandle) {
+    if let Some(item) = app.try_state::<PauseItem>() {
+        let _ = item.0.set_checked(false);
+    }
+    if let Some(tray) = app.tray_by_id("backlith") {
+        let _ = tray.set_tooltip(Some("Backlith"));
+    }
+}
+
 /// Shows in the tray that Backlith has paused itself, and why.
 pub fn show_paused(app: &AppHandle, why: &str) {
     if let Some(item) = app.try_state::<PauseItem>() {
@@ -198,6 +208,7 @@ pub fn run() {
             commands::apply_layout,
             commands::put_icons_back,
             commands::restore_wallpaper,
+            commands::resume,
             commands::add_link,
             commands::upload,
             commands::update_source,

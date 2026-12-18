@@ -824,16 +824,24 @@ impl AppCore {
 
     /// Pauses or resumes redrawing. Returns whether Backlith is now paused.
     pub fn toggle_pause(&self) -> bool {
-        let mut state = self.lock();
-        state.settings.paused = !state.settings.paused;
-        if !state.settings.paused {
-            state.redraw.dirty = true;
-            self.changed.notify_one();
-            // Resuming takes the wallpaper back from whatever is there now.
-            state.last_wallpaper = None;
+        if self.lock().settings.paused {
+            let _ = self.resume();
+            false
+        } else {
+            let _ = self.pause();
+            true
         }
-        let _ = self.save(&state);
-        state.settings.paused
+    }
+
+    /// Redraws again and keeps doing so across restarts.
+    pub fn resume(&self) -> Result<(), String> {
+        let mut state = self.lock();
+        state.settings.paused = false;
+        state.redraw.dirty = true;
+        // Resuming takes the wallpaper back from whatever is there now.
+        state.last_wallpaper = None;
+        self.changed.notify_one();
+        self.save(&state)
     }
 }
 

@@ -104,6 +104,31 @@ test("clicking one of your events opens it to change or delete", async () => {
   drag(within(column("2026-11-26") as HTMLElement).getByText("Climbing"), 660, 660);
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(api.savePlannedEvents).toHaveBeenLastCalledWith([]));
+  // A delete can be taken back.
+  expect(await screen.findByText("Deleted “Climbing”.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(api.savePlannedEvents).toHaveBeenLastCalledWith([CLIMBING]));
+});
+
+test("Add events zooms the preview to the calendar, and Tab stays inside the box", async () => {
+  setup();
+  await screen.findByRole("button", { name: "Add events" });
+  const left = () => parseFloat(screen.getByTestId("preview").style.left);
+  expect(left()).toBe(0);
+  await addEventsMode();
+  // The calendar sits right of the icon zone, so the zoomed picture moves left to show it.
+  expect(left()).toBeLessThan(0);
+  fireEvent.click(screen.getByRole("button", { name: "New event" }));
+  const cancel = screen.getByRole("button", { name: "Cancel" });
+  cancel.focus();
+  fireEvent.keyDown(cancel, { key: "Tab" });
+  expect(document.activeElement).toBe(screen.getByLabelText("Title"));
+});
+
+test("in a style without hours, the caption says to click a day", async () => {
+  setup([], withMine([], "dayStacks"));
+  await addEventsMode();
+  expect(screen.getByText(/^Click a day on the calendar to add an event/)).toBeInTheDocument();
 });
 
 test("in a style without hours, clicking a day opens it at 9 am", async () => {

@@ -46,3 +46,10 @@ test("the day's hours can only start before they end", () => {
   fireEvent.change(screen.getByLabelText("Day starts"), { target: { value: "5" } });
   expect(onChange).toHaveBeenLastCalledWith({ ...settings, dayStartHour: 5, dayEndHour: 12 });
 });
+
+test("the Time grid's hours are offered only for the Time grid", () => {
+  const { rerender } = render(<CalendarSettings settings={settings} onChange={() => {}} />);
+  expect(screen.getByLabelText("Day starts")).toBeInTheDocument();
+  rerender(<CalendarSettings settings={{ ...settings, style: "dayStacks" }} onChange={() => {}} />);
+  expect(screen.queryByLabelText("Day starts")).toBeNull();
+});

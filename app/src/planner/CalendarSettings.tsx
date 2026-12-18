@@ -141,23 +141,25 @@ export function CalendarSettings({ settings, onChange }: { settings: CalendarToo
             }}
           />
         </div>
-        <div className="row">
-          <div className="grow">
-            <label htmlFor="cal-day-start">Day starts and ends</label>
-            <p id="cal-day-help" className="caption">
-              The hours the Time grid shows. It still stretches to fit an earlier or later event.
-            </p>
+        {settings.style === "timeGrid" && (
+          <div className="row stacked">
+            <div>
+              <label htmlFor="cal-day-start">Day starts and ends</label>
+              <p id="cal-day-help" className="caption">
+                The hours the Time grid shows. It still stretches to fit an earlier or later event.
+              </p>
+            </div>
+            <div className="cluster" style={{ gap: 8 }}>
+              <Select id="cal-day-start" aria-label="Day starts" aria-describedby="cal-day-help" value={settings.dayStartHour} onChange={(e) => onChange({ ...settings, dayStartHour: Number(e.target.value) })}>
+                {hours(0, settings.dayEndHour - 1)}
+              </Select>
+              <span className="caption">to</span>
+              <Select id="cal-day-end" aria-label="Day ends" aria-describedby="cal-day-help" value={settings.dayEndHour} onChange={(e) => onChange({ ...settings, dayEndHour: Number(e.target.value) })}>
+                {hours(settings.dayStartHour + 1, 24)}
+              </Select>
+            </div>
           </div>
-          <div className="row" style={{ gap: 8, padding: 0, border: "none" }}>
-            <Select id="cal-day-start" aria-label="Day starts" aria-describedby="cal-day-help" value={settings.dayStartHour} onChange={(e) => onChange({ ...settings, dayStartHour: Number(e.target.value) })}>
-              {hours(0, settings.dayEndHour - 1)}
-            </Select>
-            <span className="caption">to</span>
-            <Select id="cal-day-end" aria-label="Day ends" aria-describedby="cal-day-help" value={settings.dayEndHour} onChange={(e) => onChange({ ...settings, dayEndHour: Number(e.target.value) })}>
-              {hours(settings.dayStartHour + 1, 24)}
-            </Select>
-          </div>
-        </div>
+        )}
         <label className="row">
           <span className="grow">Show the weekend</span>
           <input type="checkbox" role="switch" className="switch" checked={settings.week.showWeekend} onChange={(e) => week({ showWeekend: e.target.checked })} />

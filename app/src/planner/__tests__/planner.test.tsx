@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 import type { Api } from "../../api";
 import { Planner } from "../Planner";
@@ -34,20 +34,78 @@ test("the planner can put icons back and restore the old wallpaper", async () =>
   const api = fakeApi();
   render(<Planner api={api} locale="en-GB" />);
   await screen.findByRole("tab", { name: "Style" });
-  openMenu("Undo");
+  openMenu("Restore");
   fireEvent.click(screen.getByRole("menuitem", { name: "Put my icons back" }));
   expect(await screen.findByText("Your icons are back where they were.")).toBeInTheDocument();
   expect(api.putIconsBack).toHaveBeenCalled();
-  openMenu("Undo");
+  openMenu("Restore");
   fireEvent.click(screen.getByRole("menuitem", { name: "Restore my old wallpaper" }));
-  expect(await screen.findByText("Your old wallpaper is back. Backlith is paused until you resume it from the tray.")).toBeInTheDocument();
+  expect(await screen.findByText("Your old wallpaper is back.")).toBeInTheDocument();
+});
+
+test("a paused Backlith says so in the planner and can be resumed there", async () => {
+  let paused = true;
+  const api = fakeApi({
+    plannerState: vi.fn(async () => ({ ...plannerState(), settings: { ...plannerState().settings, paused } })),
+    resume: vi.fn(async () => {
+      paused = false;
+    }),
+  });
+  render(<Planner api={api} locale="en-GB" />);
+  expect(await screen.findByText(/Backlith is paused, so it isn't changing your wallpaper/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+  expect(await screen.findByText("Backlith is running again. Your wallpaper will update in a moment.")).toBeInTheDocument();
+  expect(api.resume).toHaveBeenCalled();
+  expect(screen.queryByText(/Backlith is paused/)).toBeNull();
+});
+
+test("unapplied changes can be discarded", async () => {
+  render(<Planner api={fakeApi()} locale="en-GB" />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Load skyline" }));
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(screen.queryByText("Not applied yet")).toBeNull();
+  expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
+});
+
+test("each tab opens at its top, and the Layout tab brings back Arrange", async () => {
+  render(<Planner api={fakeApi()} locale="en-GB" />);
+  await screen.findByRole("tab", { name: "Style" });
+  const pane = document.getElementById("pane-content")!;
+  pane.scrollTop = 500;
+  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  expect(pane.scrollTop).toBe(0);
+  fireEvent.click(screen.getByRole("button", { name: "Add events" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+  expect(screen.getByRole("button", { name: "Arrange" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("closing with unapplied changes asks first", async () => {
+  let onClose: () => boolean = () => false;
+  const api = fakeApi({
+    onCloseRequested: vi.fn(async (h: () => boolean) => ((onClose = h), () => {})),
+    closeWindow: vi.fn(async () => {}),
+  });
+  render(<Planner api={api} locale="en-GB" />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Style" }));
+  await waitFor(() => expect(api.onCloseRequested).toHaveBeenCalled());
+  expect(onClose()).toBe(false);
+  fireEvent.click(screen.getByRole("radio", { name: "Load skyline" }));
+  let kept = false;
+  act(() => {
+    kept = onClose();
+  });
+  expect(kept).toBe(true);
+  expect(screen.getByRole("dialog", { name: "Close without applying?" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Close without applying" }));
+  expect(api.closeWindow).toHaveBeenCalled();
 });
 
 test("undo errors are shown", async () => {
   const api = fakeApi({ putIconsBack: vi.fn(async () => Promise.reject("Backlith hasn't changed anything yet, so there is nothing to put back.")) });
   render(<Planner api={api} locale="en-GB" />);
   await screen.findByRole("tab", { name: "Style" });
-  openMenu("Undo");
+  openMenu("Restore");
   fireEvent.click(screen.getByRole("menuitem", { name: "Put my icons back" }));
   expect(await screen.findByText("Backlith hasn't changed anything yet, so there is nothing to put back.")).toBeInTheDocument();
 });
@@ -90,7 +148,7 @@ test("the first run leads through the steps and ends on Apply", async () => {
     expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
   }
   fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-  expect(await screen.findByText("Moved 3 icons.")).toBeInTheDocument();
+  expect(await screen.findByText(/^Your new wallpaper is set, and Backlith keeps it up to date\..*Moved 3 icons\.$/)).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Your desktop" })).toBeInTheDocument();
   expect(screen.getByRole("tablist", { name: "Planner sections" })).toBeInTheDocument();
 });

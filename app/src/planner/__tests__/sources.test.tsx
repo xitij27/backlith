@@ -67,10 +67,10 @@ test("same name asks to replace", async () => {
   await waitFor(() => expect(upload).toHaveBeenLastCalledWith("uni.json", expect.any(Uint8Array), true));
 });
 
-test("a pasted LLM answer is added without its code fence, then cleared", async () => {
+test("a pasted chatbot answer is added without its code fence, then cleared", async () => {
   const upload = vi.fn(async () => ({ id: "src-1", ok: true, message: null, eventCount: 12 }));
   setup({ upload });
-  const box = screen.getByLabelText("The LLM's answer") as HTMLTextAreaElement;
+  const box = screen.getByLabelText("The chatbot's answer") as HTMLTextAreaElement;
   fireEvent.change(box, { target: { value: 'Here it is:\n```json\n{ "name": "Uni" }\n```' } });
   fireEvent.click(screen.getByRole("button", { name: "Add timetable" }));
   expect(await screen.findByText("Added: 12 events in the next 8 weeks.")).toBeInTheDocument();
@@ -81,7 +81,7 @@ test("a pasted LLM answer is added without its code fence, then cleared", async 
 
 test("copy prompt", async () => {
   setup();
-  fireEvent.click(screen.getByRole("button", { name: "Copy prompt for an LLM" }));
+  fireEvent.click(screen.getByRole("button", { name: "Copy the request for a chatbot" }));
   expect(await screen.findByText("Copied")).toBeInTheDocument();
   expect(writeText).toHaveBeenCalledWith("PROMPT");
 });
@@ -108,4 +108,20 @@ test("a failing link says since when", () => {
   state.sources = [{ id: "work", ok: false, message: "unreachable since 10:20", eventCount: 12 }];
   setup({}, state);
   expect(screen.getByText("unreachable since 10:20")).toBeInTheDocument();
+});
+
+test("removing My events warns that the events go with it", async () => {
+  const state = plannerState();
+  state.settings.calendars.push({ id: "mine", name: "My events", color: "#8FD15A", enabled: true, kind: { kind: "schedule", file: "my-events.json" } });
+  const { api } = setup({}, state);
+  fireEvent.click(screen.getByRole("button", { name: "Remove My events" }));
+  expect(screen.getByText(/Every event you added in Backlith is deleted, and this can't be undone/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  await waitFor(() => expect(api.removeSource).toHaveBeenCalledWith("mine"));
+});
+
+test("the link help says where to find the link in each service", () => {
+  setup();
+  fireEvent.click(screen.getByText("Where do I find this link?"));
+  for (const service of ["Google Calendar", "Outlook", "iCloud"]) expect(screen.getByText(service)).toBeInTheDocument();
 });
