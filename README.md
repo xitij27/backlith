@@ -70,6 +70,7 @@ Backlith then runs in the tray. It redraws the wallpaper every 5 minutes, or str
 
 | Item | What it does |
 |---|---|
+| **Backlith <version>** | Shows the version that's running (greyed out). The planner's title bar shows it too. |
 | **Open planner** | Change the layout, calendars or style. |
 | **Redraw now** | Draw the wallpaper again straight away. |
 | **Pause** | Stop changing the wallpaper and moving icons. |

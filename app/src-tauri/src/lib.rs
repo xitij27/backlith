@@ -31,7 +31,7 @@ pub fn open_planner(app: &AppHandle) -> tauri::Result<()> {
         return Ok(());
     }
     WebviewWindowBuilder::new(app, "planner", WebviewUrl::App("index.html".into()))
-        .title("Backlith planner")
+        .title(format!("Backlith planner {}", app.package_info().version))
         .center()
         .inner_size(1280.0, 820.0)
         .min_inner_size(900.0, 600.0)
@@ -90,6 +90,9 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
     let menu = Menu::with_items(
         app,
         &[
+            // Shows which version is running, so a finished update can be seen.
+            &MenuItem::with_id(app, "version", format!("Backlith {}", app.package_info().version), false, None::<&str>)?,
+            &PredefinedMenuItem::separator(app)?,
             &item("open", "Open planner")?,
             &item("redraw", "Redraw now")?,
             &pause,
