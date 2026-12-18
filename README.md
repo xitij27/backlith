@@ -147,6 +147,7 @@ Installers are built on Windows, or cross-compiled from Linux or WSL. [`docs/dev
 - [`CHANGELOG.md`](CHANGELOG.md): every version.
 - [`docs/development.md`](docs/development.md): building, testing, the project layout and releasing.
 - [`docs/decisions.md`](docs/decisions.md): the research, decisions, test results and open questions, and how the project got here.
+- [`docs/feature-audit.md`](docs/feature-audit.md): what Backlith does, what similar products offer, and feature ideas.
 - [`docs/superpowers/specs/2026-11-22-backlith-v1-design.md`](docs/superpowers/specs/2026-11-22-backlith-v1-design.md): the v1 design.
 - [`docs/superpowers/plans/`](docs/superpowers/plans/): the build plans.
 - [`docs/windows-checklist.md`](docs/windows-checklist.md): the hand-check for each release.

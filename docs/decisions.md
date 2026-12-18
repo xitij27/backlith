@@ -77,6 +77,8 @@ Checked and dropped:
 
 Conclusion: no maintained open-source tool merges all calendars onto the wallpaper with a view of the week's load. The gap is real.
 
+Searched again on 18 December 2026: still true for the whole package, but several new calendar wallpapers and the paid Windows app Dayvu have appeared. See `docs/feature-audit.md`.
+
 ## Decisions
 
 Decisions 2 to 5 below were replaced on 22 November 2026 by the v1 design in `docs/superpowers/specs/2026-11-22-backlith-v1-design.md`. Backlith is now one Tauri app that draws the wallpaper as a picture. Lively, Task Scheduler and `data.js` are no longer part of the plan. They are kept here for the reasoning.
@@ -871,6 +873,15 @@ The author: the README image "doesnt look realistic enough". It was a bare rende
 - margins round the zone and the calendar, as a person would lay them out
 - captured with Windows' headless Edge from a Vite dev server, so the Segoe fonts are real. How to redo it is in `docs/development.md`.
 
+## Feature audit against other products (18 December 2026)
+
+The author: "audit the features and compare it with other online offerings, I don't think anyone is working with the desktop background as we are, but I want to know what else we can add as features." The full audit, comparison table, ideas and sources are in `docs/feature-audit.md`. What was found:
+- Nobody else combines the planned layout with icon zones, a plain picture with no engine running, many calendars merged without sign-in, and how busy each day is. The author's view holds for the whole package.
+- But calendar-on-the-wallpaper is no longer empty: four small projects started between 9 November and 15 December 2026 (none with a star yet), and **Dayvu** is a paid Windows app ($2.99/month or $49 once) that pins Google Calendar or Outlook behind the icons, with reminders, any monitor, and one calendar at a time.
+- A gap that is a bug: declined invitations are counted as busy time. `ics.rs` drops cancelled events and doesn't count free ones, but ignores the user's own `PARTSTAT=DECLINED`.
+- The README doesn't mention that Backlith updates itself daily from GitHub Releases (`updates.rs`).
+- Claude's recommended order: leave out declined invitations, "now and next" above the week, a second tool (progress or weather, then tasks), a "Show my week" window with a hotkey, better "how busy". Not decided; the author picks.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.
@@ -910,6 +921,7 @@ Settled since 22 November 2026: the language (Rust and TypeScript, one Tauri app
 - Whether to push plan 2's commits to GitHub, and when.
 - The open items in "Every failure or problem met in plan 2" above: finding Backlith after a restart, the planner opening off-screen, and clipping at 150%.
 - A way to pick a different base picture, and showing the base in the planner's preview (left from plan 1).
+- Which features come next: the ideas and Claude's recommended order are in `docs/feature-audit.md` (18 December 2026).
 
 ## Sources
 
