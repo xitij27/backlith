@@ -178,7 +178,8 @@ export async function readBytes(file: File): Promise<Uint8Array> {
 /** The name a pasted timetable is sent under: the schedule's own `name` names the calendar. */
 const PASTED = "pasted.json";
 
-function Uploads({ api, reload }: Props) {
+/** A file, or a chatbot's answer pasted in; they share the checking and its errors. */
+function Uploads({ api, reload, part }: Props & { part: "file" | "chatbot" }) {
   const [errors, setErrors] = useState<string[]>([]);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [replacing, setReplacing] = useState<{ name: string; fileName: string; bytes: Uint8Array } | null>(null);
@@ -223,45 +224,49 @@ function Uploads({ api, reload }: Props) {
 
   return (
     <div className="stack" style={{ gap: 12 }}>
-      <div
-        className="drop"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          void take(e.dataTransfer.files[0]);
-        }}
-      >
-        <Icon glyph={GLYPH.upload} />
-        <p>Drop a calendar or timetable file here (.ics, or a .json made for Backlith).</p>
-        <label>
-          <span className="btn">Choose a file</span>
-          <input type="file" aria-label="Choose a file" accept=".json,.ics" onChange={(e) => void take(e.target.files?.[0])} className="visually-hidden" />
-        </label>
-      </div>
-      <div className="card stack" style={{ padding: 16, gap: 4, alignItems: "flex-start" }}>
-        <p>Timetable as a picture, a PDF or a web page?</p>
-        <p className="caption">An AI chatbot such as Copilot or ChatGPT can turn it into a calendar. Copy the request below, paste it into the chatbot with your timetable, then paste the chatbot's answer here.</p>
-        <button type="button" className="btn" style={{ marginTop: 8 }} onClick={() => void api.llmPrompt().then((p) => copy("prompt", p))}>
-          <Icon glyph={copied === "prompt" ? GLYPH.check : GLYPH.copy} />
-          {copied === "prompt" ? "Copied" : "Copy the request for a chatbot"}
-        </button>
-        <label htmlFor="pasted-timetable" className="label" style={{ marginTop: 12 }}>
-          The chatbot's answer
-        </label>
-        <textarea
-          id="pasted-timetable"
-          className="field"
-          rows={6}
-          value={pasted}
-          onChange={(e) => setPasted(e.target.value)}
-          placeholder="Paste the chatbot's answer here"
-          spellCheck={false}
-          style={{ resize: "vertical", fontFamily: "ui-monospace, Consolas, monospace", fontSize: 12 }}
-        />
-        <button type="button" className="btn accent" style={{ marginTop: 8 }} disabled={pasted.trim() === ""} onClick={addPasted}>
-          Add timetable
-        </button>
-      </div>
+      {part === "file" && (
+        <div
+          className="drop"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            void take(e.dataTransfer.files[0]);
+          }}
+        >
+          <Icon glyph={GLYPH.upload} />
+          <p>Drop a calendar or timetable file here (.ics, or a .json made for Backlith).</p>
+          <label>
+            <span className="btn">Choose a file</span>
+            <input type="file" aria-label="Choose a file" accept=".json,.ics" onChange={(e) => void take(e.target.files?.[0])} className="visually-hidden" />
+          </label>
+        </div>
+      )}
+      {part === "chatbot" && (
+        <div className="card stack" style={{ padding: 16, gap: 4, alignItems: "flex-start" }}>
+          <p>Timetable as a picture, a PDF or a web page?</p>
+          <p className="caption">An AI chatbot such as Copilot or ChatGPT can turn it into a calendar. Copy the request below, paste it into the chatbot with your timetable, then paste the chatbot's answer here.</p>
+          <button type="button" className="btn" style={{ marginTop: 8 }} onClick={() => void api.llmPrompt().then((p) => copy("prompt", p))}>
+            <Icon glyph={copied === "prompt" ? GLYPH.check : GLYPH.copy} />
+            {copied === "prompt" ? "Copied" : "Copy the request for a chatbot"}
+          </button>
+          <label htmlFor="pasted-timetable" className="label" style={{ marginTop: 12 }}>
+            The chatbot's answer
+          </label>
+          <textarea
+            id="pasted-timetable"
+            className="field"
+            rows={6}
+            value={pasted}
+            onChange={(e) => setPasted(e.target.value)}
+            placeholder="Paste the chatbot's answer here"
+            spellCheck={false}
+            style={{ resize: "vertical", fontFamily: "ui-monospace, Consolas, monospace", fontSize: 12 }}
+          />
+          <button type="button" className="btn accent" style={{ marginTop: 8 }} disabled={pasted.trim() === ""} onClick={addPasted}>
+            Add timetable
+          </button>
+        </div>
+      )}
       {note && <Note tone={note.ok ? "good" : "error"}>{note.text}</Note>}
       {errors.length > 0 && (
         <div className="infobar error" role="alert">
@@ -314,6 +319,7 @@ function Uploads({ api, reload }: Props) {
 
 export function SourcesPanel(props: Props) {
   const { state } = props;
+  const [way, setWay] = useState<(typeof WAYS)[number]["id"]>("link");
   const statuses = new Map(state.sources.map((s) => [s.id, s]));
   return (
     <>
@@ -321,7 +327,7 @@ export function SourcesPanel(props: Props) {
         {state.settings.calendars.length === 0 ? (
           <div className="card row">
             <Icon glyph={GLYPH.calendar} />
-            <p className="grow hint">No calendars yet. Add a link to your online calendar, or a timetable, below.</p>
+            <p className="grow hint">No calendars yet. Add one below.</p>
           </div>
         ) : (
           <ul className="card" style={{ margin: 0, padding: 0, listStyle: "none" }}>
@@ -331,12 +337,29 @@ export function SourcesPanel(props: Props) {
           </ul>
         )}
       </Section>
-      <Section title="Add a calendar link">
-        <AddLinkForm {...props} />
-      </Section>
-      <Section title="Upload a timetable">
-        <Uploads {...props} />
+      <Section title="Add a calendar">
+        <div className="card" role="radiogroup" aria-label="How to add a calendar">
+          {WAYS.map((w) => (
+            <label key={w.id} className="row">
+              <input type="radio" className="radio" name="add-way" checked={way === w.id} onChange={() => setWay(w.id)} />
+              <span className="grow">
+                {w.label}
+                <span className="caption" style={{ display: "block" }}>
+                  {w.hint}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {way === "link" ? <AddLinkForm {...props} /> : <Uploads {...props} part={way} />}
       </Section>
     </>
   );
 }
+
+/** One way to add a calendar shown at a time, so the step asks one question, not four. */
+const WAYS = [
+  { id: "link", label: "An online calendar", hint: "Google, Outlook or iCloud, by its private link" },
+  { id: "file", label: "A calendar file", hint: "An .ics file on this computer" },
+  { id: "chatbot", label: "A timetable, with an AI chatbot", hint: "From a picture, a PDF or a web page" },
+] as const;

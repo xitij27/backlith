@@ -1090,3 +1090,11 @@ details > summary {
 details dd {
   margin: 0;
 }
+
+/* Add events: the settings pane steps aside and the stage takes the whole width. */
+.workspace.no-pane {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pane[hidden] {
+  display: none;
+}

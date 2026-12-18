@@ -68,7 +68,7 @@ test("unapplied changes can be discarded", async () => {
   expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
 });
 
-test("each tab opens at its top, and the Layout tab brings back Arrange", async () => {
+test("each tab opens at its top, and Add events puts the settings pane away until Arrange", async () => {
   render(<Planner api={fakeApi()} locale="en-GB" />);
   await screen.findByRole("tab", { name: "Style" });
   const pane = document.getElementById("pane-content")!;
@@ -76,8 +76,9 @@ test("each tab opens at its top, and the Layout tab brings back Arrange", async 
   fireEvent.click(screen.getByRole("tab", { name: "Style" }));
   expect(pane.scrollTop).toBe(0);
   fireEvent.click(screen.getByRole("button", { name: "Add events" }));
-  fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
-  expect(screen.getByRole("button", { name: "Arrange" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByRole("tablist", { name: "Planner sections" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Arrange" }));
+  expect(screen.getByRole("tablist", { name: "Planner sections" })).toBeInTheDocument();
 });
 
 test("closing with unapplied changes asks first", async () => {

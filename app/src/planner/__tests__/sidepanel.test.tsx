@@ -32,8 +32,24 @@ test("adding an icon zone puts it in free space", () => {
   expect(added.rect.y * 1032).toBeCloseTo(400);
 });
 
-test("no room says so", () => {
-  const setLayout = setup(plannerState().settings.layout);
+test("a full screen makes room for a new zone by narrowing the calendar", () => {
+  const layout = plannerState().settings.layout;
+  const setLayout = setup(layout);
+  fireEvent.click(screen.getByRole("button", { name: "Add icon zone" }));
+  const next = setLayout.mock.calls[0][0] as Layout;
+  const width = (l: Layout) => l.items.find((i) => i.item.kind === "calendar")!.rect.w;
+  expect(width(next)).toBeLessThan(width(layout));
+  expect(next.items.filter((i) => i.item.kind === "iconZone")).toHaveLength(2);
+  expect(screen.getByText(/The calendar was made narrower to fit the new zone/)).toBeInTheDocument();
+});
+
+test("no room at all says how to make some", () => {
+  const layout = plannerState().settings.layout;
+  layout.items = [
+    { id: "cal", rect: { x: 0, y: 0, w: 1000 / 1920, h: 1 }, item: layout.items.find((i) => i.item.kind === "calendar")!.item },
+    { id: "zone-1", rect: { x: 1000 / 1920, y: 0, w: 920 / 1920, h: 1 }, item: { kind: "iconZone", name: "All", takesNewIcons: true, iconOrder: [] } },
+  ];
+  const setLayout = setup(layout);
   fireEvent.click(screen.getByRole("button", { name: "Add icon zone" }));
   expect(screen.getByText(/Drag an edge of the calendar inward on the preview to make room/)).toBeInTheDocument();
   expect(setLayout).not.toHaveBeenCalled();

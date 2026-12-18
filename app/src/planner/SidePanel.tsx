@@ -10,7 +10,7 @@ import type { PlannerState } from "../generated/PlannerState";
 import type { ZoneSettings } from "../generated/ZoneSettings";
 import { toFraction } from "../render/geometry";
 import { CalendarSettings } from "./CalendarSettings";
-import { findFreeSpot } from "./geometry";
+import { findFreeSpot, makeRoomForZone } from "./geometry";
 import { readBytes, SourcesPanel } from "./SourcesPanel";
 import { GLYPH, Icon, Note, PaneHeading, Section } from "./ui";
 
@@ -62,6 +62,7 @@ function StylePane({ layout, setLayout }: Props) {
 
 function LayoutPane({ state, layout, selectedId, onSelect, setLayout }: Props) {
   const [noRoom, setNoRoom] = useState(false);
+  const [madeRoom, setMadeRoom] = useState(false);
   const zones = layout.items.filter((i) => i.item.kind === "iconZone");
   const selected = zones.find((i) => i.id === selectedId);
   const zone = selected ? zoneOf(selected) : null;
@@ -70,7 +71,15 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout }: Props) {
     setLayout({ ...layout, items: layout.items.map((i) => (i.id === id ? { ...i, item: { ...(i.item as { kind: "iconZone" } & ZoneSettings), ...patch } } : i)) });
 
   const addZone = () => {
-    const spot = findFreeSpot(layout, state.workArea, state.grid);
+    let base = layout;
+    let spot = findFreeSpot(base, state.workArea, state.grid);
+    // The calendar often fills the screen: make room by narrowing it rather than refusing.
+    const roomy = spot ? null : makeRoomForZone(layout, state.workArea, state.grid);
+    if (roomy) {
+      spot = roomy.spot;
+      base = roomy.layout;
+    }
+    setMadeRoom(base !== layout);
     if (!spot) {
       setNoRoom(true);
       return;
@@ -79,8 +88,8 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout }: Props) {
     let n = zones.length + 1;
     while (layout.items.some((i) => i.id === `zone-${n}`)) n += 1;
     setLayout({
-      ...layout,
-      items: [...layout.items, { id: `zone-${n}`, rect: toFraction(spot, state.workArea), item: { kind: "iconZone", name: `Zone ${n}`, takesNewIcons: zones.length === 0, iconOrder: [] } }],
+      ...base,
+      items: [...base.items, { id: `zone-${n}`, rect: toFraction(spot, state.workArea), item: { kind: "iconZone", name: `Zone ${n}`, takesNewIcons: zones.length === 0, iconOrder: [] } }],
     });
     onSelect(`zone-${n}`);
   };
@@ -147,6 +156,7 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout }: Props) {
             Add icon zone
           </button>
         </div>
+        {madeRoom && <Note tone="good">The calendar was made narrower to fit the new zone. Drag its edge on the preview to change that.</Note>}
         {noRoom && <Note tone="error">There's no free space for a new zone. Drag an edge of the calendar inward on the preview to make room, then add the zone again.</Note>}
       </Section>
       {selected && zone ? (

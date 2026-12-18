@@ -24,6 +24,7 @@ function setup(overrides: Partial<Record<keyof Api, unknown>> = {}, state: Plann
 }
 
 function chooseFile(name: string, text = "{}") {
+  if (!screen.queryByLabelText("Choose a file")) fireEvent.click(screen.getByRole("radio", { name: /^A calendar file/ }));
   const input = screen.getByLabelText("Choose a file") as HTMLInputElement;
   fireEvent.change(input, { target: { files: [new File([text], name)] } });
 }
@@ -70,6 +71,7 @@ test("same name asks to replace", async () => {
 test("a pasted chatbot answer is added without its code fence, then cleared", async () => {
   const upload = vi.fn(async () => ({ id: "src-1", ok: true, message: null, eventCount: 12 }));
   setup({ upload });
+  fireEvent.click(screen.getByRole("radio", { name: /^A timetable, with an AI chatbot/ }));
   const box = screen.getByLabelText("The chatbot's answer") as HTMLTextAreaElement;
   fireEvent.change(box, { target: { value: 'Here it is:\n```json\n{ "name": "Uni" }\n```' } });
   fireEvent.click(screen.getByRole("button", { name: "Add timetable" }));
@@ -81,6 +83,7 @@ test("a pasted chatbot answer is added without its code fence, then cleared", as
 
 test("copy prompt", async () => {
   setup();
+  fireEvent.click(screen.getByRole("radio", { name: /^A timetable, with an AI chatbot/ }));
   fireEvent.click(screen.getByRole("button", { name: "Copy the request for a chatbot" }));
   expect(await screen.findByText("Copied")).toBeInTheDocument();
   expect(writeText).toHaveBeenCalledWith("PROMPT");
@@ -97,6 +100,7 @@ test("sources can be switched off and recoloured", async () => {
 
 test("accepts .json and .ics only", () => {
   const { api } = setup();
+  fireEvent.click(screen.getByRole("radio", { name: /^A calendar file/ }));
   expect((screen.getByLabelText("Choose a file") as HTMLInputElement).accept).toBe(".json,.ics");
   chooseFile("timetable.pdf");
   expect(screen.getByText("Use a .json schedule or an .ics calendar file.")).toBeInTheDocument();
@@ -124,4 +128,13 @@ test("the link help says where to find the link in each service", () => {
   setup();
   fireEvent.click(screen.getByText("Where do I find this link?"));
   for (const service of ["Google Calendar", "Outlook", "iCloud"]) expect(screen.getByText(service)).toBeInTheDocument();
+});
+
+test("one way to add a calendar shows at a time, the link first", () => {
+  setup();
+  expect(screen.getByLabelText("Calendar link")).toBeInTheDocument();
+  expect(screen.queryByLabelText("Choose a file")).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: /^A calendar file/ }));
+  expect(screen.queryByLabelText("Calendar link")).toBeNull();
+  expect(screen.getByLabelText("Choose a file")).toBeInTheDocument();
 });

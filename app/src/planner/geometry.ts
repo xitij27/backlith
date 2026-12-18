@@ -7,7 +7,7 @@ import type { IconGrid } from "../generated/IconGrid";
 import type { Layout } from "../generated/Layout";
 import type { PointPx } from "../generated/PointPx";
 import type { RectPx } from "../generated/RectPx";
-import { toPx } from "../render/geometry";
+import { toFraction, toPx } from "../render/geometry";
 
 export type Handle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 export const HANDLES: Handle[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
@@ -165,4 +165,26 @@ export function findFreeSpot(layout: Layout, workArea: RectPx, grid: IconGrid): 
     }
   }
   return null;
+}
+
+/** The narrowest calendar "Add icon zone" will leave when it makes room: 8 icon columns. */
+const MIN_CALENDAR_CELLS = 8;
+
+/**
+ * Room for a new zone at the calendar's right end: the calendar narrowed to
+ * the grid line at least 3 icon columns in, and the zone filling the rest
+ * up to the calendar's old right edge, from its top. So "Add icon zone" makes
+ * its own room instead of failing on a layout the calendar fills. Null when
+ * the calendar would get narrower than 8 columns or too short for the zone.
+ */
+export function makeRoomForZone(layout: Layout, workArea: RectPx, grid: IconGrid): { layout: Layout; spot: RectPx } | null {
+  const calendar = layout.items.find((i) => i.item.kind === "calendar");
+  if (!calendar) return null;
+  const r = toPx(calendar.rect, workArea);
+  const right = r.x + r.w;
+  const x = workArea.x + Math.floor((right - 3 * grid.cellW - workArea.x) / grid.cellW) * grid.cellW;
+  const h = labelPx(grid) + 3 * grid.cellH;
+  if (x - r.x < MIN_CALENDAR_CELLS * grid.cellW || h > r.h) return null;
+  const narrowed: Layout = { ...layout, items: layout.items.map((i) => (i === calendar ? { ...i, rect: toFraction({ ...r, w: x - r.x }, workArea) } : i)) };
+  return { layout: narrowed, spot: { x, y: r.y, w: right - x, h } };
 }

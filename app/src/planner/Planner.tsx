@@ -45,15 +45,15 @@ export function layoutIsValid(layout: Layout, state: PlannerState): boolean {
 }
 
 /** The scale that fits a `viewW` x `viewH` part of the screen into the stage. */
-function useViewScale(viewW: number | undefined, viewH: number | undefined): number {
+function useViewScale(viewW: number | undefined, viewH: number | undefined, paneShown: boolean): number {
   const compute = useCallback(() => {
     if (!viewW || !viewH) return 1;
     // clientWidth/Height leave out scrollbars, so the preview never causes one.
     const root = typeof document === "undefined" ? null : document.documentElement;
-    const w = (root?.clientWidth || 1280) - PANE_PX - 2 * PAD_PX;
+    const w = (root?.clientWidth || 1280) - (paneShown ? PANE_PX : 0) - 2 * PAD_PX;
     const h = (root?.clientHeight || 800) - BAR_PX - 2 * PAD_PX - CAPTION_PX - MODES_PX;
     return Math.max(0.1, Math.min(w / viewW, h / viewH));
-  }, [viewW, viewH]);
+  }, [viewW, viewH, paneShown]);
   const [scale, setScale] = useState(compute);
   useEffect(() => {
     setScale(compute());
@@ -100,12 +100,13 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   useEffect(() => {
     void reload();
   }, [reload]);
-  // In Add events the preview zooms to the calendar, the only thing to aim at.
+  // In Add events the preview zooms to the calendar, the only thing to aim at,
+  // and the settings pane steps aside so the calendar gets the whole window.
   const addingEvents = !!state && !(state.firstRun && !skipped) && mode === "events";
   const calendarRect = layout?.items.find((i) => i.item.kind === "calendar")?.rect;
   const focus = addingEvents && calendarRect && state ? toPx(calendarRect, state.workArea) : undefined;
   const view = focus ?? state?.screen;
-  const viewScale = useViewScale(view?.w, view?.h);
+  const viewScale = useViewScale(view?.w, view?.h, !addingEvents);
 
   // Each tab and step starts at its top, not where the last one was scrolled to.
   useEffect(() => {
@@ -230,11 +231,6 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     // Selecting a block opens its settings, except during setup, where the steps lead.
     if (!setup) setTab(layout.items.find((i) => i.id === id)?.item.kind === "calendar" ? "style" : "layout");
   };
-  /** The Layout tab is about moving blocks, so it brings the preview back to Arrange. */
-  const openTab = (t: Tab) => {
-    setTab(t);
-    if (t === "layout") setMode("arrange");
-  };
   const resume = () => void run(async () => (await api.resume(), "Backlith is running again. Your wallpaper will update in a moment."));
 
   return (
@@ -290,7 +286,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           </Note>
         )}
       </div>
-      <main className="workspace">
+      <main className={`workspace${addingEvents ? " no-pane" : ""}`}>
         <div className="stage">
           {!setup && (
             <div className="modes">
@@ -338,7 +334,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           {addingEvents ? (
             <>
               <p className="caption">
-                {style === "timeGrid" ? "Drag down a day on the calendar to add an event" : "Click a day on the calendar to add an event"}, or click one of your events to change it. Your events show on the wallpaper straight away.
+                {style === "timeGrid" ? "Drag down a day on the calendar to add an event" : "Click a day on the calendar to add an event"}, or click one of your events to change it. Your events show on the wallpaper straight away. Switch back to Arrange for your settings.
               </p>
               {mine && !mine.enabled && <Note tone="error">“My events” is switched off on the Calendars tab, so your events don't show.</Note>}
             </>
@@ -346,8 +342,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
             <p className="caption">Drag the blocks to move them, and their edges to resize them. Nothing on your desktop changes until you apply.</p>
           )}
         </div>
-        <aside className="pane">
-          <header>{setup ? <Steps steps={TABS} current={step} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={openTab} />}</header>
+        <aside className="pane" hidden={addingEvents}>
+          <header>{setup ? <Steps steps={TABS} current={step} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={setTab} />}</header>
           <div className="content" ref={pane} id="pane-content" role={setup ? undefined : "tabpanel"} aria-labelledby={setup ? undefined : `tab-${tab}`}>
             <SidePanel tab={tab} api={api} state={state} layout={layout} selectedId={selectedId} onSelect={setSelectedId} setLayout={setLayout} reload={reload} />
           </div>

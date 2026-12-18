@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { collides, growToFit, moveRect, placeIcons, resizeRect, snapMove, snapRect } from "../geometry";
+import { collides, findFreeSpot, growToFit, makeRoomForZone, moveRect, placeIcons, resizeRect, snapMove, snapRect } from "../geometry";
+import { toPx } from "../../render/geometry";
 import { icons, plannerState } from "./fixture";
 
 const WA = { x: 0, y: 0, w: 1920, h: 1032 };
@@ -61,4 +62,17 @@ test("moving keeps the size and can sit flush against an edge", () => {
   const left = snapMove({ ...flush, x: 290 }, WA, GRID);
   expect(left).toEqual({ x: 300, y: 0, w: 1600, h: 1032 });
   expect(snapMove({ ...left, x: 320 }, WA, GRID)).toEqual(flush);
+});
+
+test("a full layout gets room for a zone by narrowing the calendar, but not past 8 columns", () => {
+  const full = plannerState().settings.layout;
+  expect(findFreeSpot(full, WA, GRID)).toBeNull();
+  const { layout: roomy, spot } = makeRoomForZone(full, WA, GRID)!;
+  expect(spot.x % GRID.cellW).toBe(0);
+  expect(spot.w).toBeGreaterThanOrEqual(3 * GRID.cellW);
+  expect(spot.x + spot.w).toBeLessThanOrEqual(WA.w);
+  expect(collides(spot, roomy.items.map((i) => toPx(i.rect, WA)))).toBe(false);
+  const narrow = structuredClone(full);
+  for (const i of narrow.items) if (i.item.kind === "calendar") i.rect = { ...i.rect, w: 1000 / 1920 };
+  expect(makeRoomForZone(narrow, WA, GRID)).toBeNull();
 });
