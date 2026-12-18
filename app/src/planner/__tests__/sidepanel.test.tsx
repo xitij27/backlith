@@ -64,7 +64,7 @@ test("renaming a zone", () => {
 
 test("new icons go to one zone only", () => {
   const setLayout = setup(twoZones(), "zone-2");
-  fireEvent.click(screen.getByLabelText("New icons go here"));
+  fireEvent.click(screen.getByRole("button", { name: "Put new icons here" }));
   const next = setLayout.mock.calls[0][0];
   const z1 = zone(next, "zone-1").item;
   const z2 = zone(next, "zone-2").item;

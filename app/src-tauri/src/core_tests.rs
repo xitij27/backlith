@@ -549,3 +549,40 @@ fn resume_after_restoring_redraws_and_stays_resumed() {
     let saved: Settings = load_json(&e.dir.path().join("data").join("settings.json")).unwrap().unwrap();
     assert!(!saved.paused, "kept across restarts");
 }
+
+#[test]
+fn saving_without_moving_icons_still_draws_the_wallpaper_and_leaves_icons_alone() {
+    let e = env();
+    let now = at("2026-11-25T13:40");
+    let original = positions(&e.desktop);
+    let state = e.core.planner_state(now).unwrap();
+    e.core.save_layout(state.settings.layout).unwrap();
+    e.core.apply_without_moving_icons().unwrap();
+    assert!(!e.core.is_first_run());
+    assert!(e.core.tick(now).is_some(), "the wallpaper is drawn (critique F1)");
+    assert!(e.desktop.auto_arrange().unwrap() && e.desktop.align_to_grid().unwrap(), "Windows' settings untouched");
+    // Not even after an Explorer restart, which otherwise turns them off again.
+    e.core.after_explorer_restart().unwrap();
+    assert!(e.desktop.auto_arrange().unwrap() && e.desktop.align_to_grid().unwrap());
+    assert_eq!(positions(&e.desktop), original);
+    // The undo record keeps the wallpaper from before, so Restore works.
+    e.core.restore_wallpaper().unwrap();
+    // A later real Apply takes over the icons, and keeps them after a restart.
+    e.core.apply_layout().unwrap();
+    e.desktop.set_auto_arrange(true).unwrap();
+    e.core.resume().unwrap();
+    e.core.after_explorer_restart().unwrap();
+    assert!(!e.desktop.auto_arrange().unwrap());
+}
+
+#[test]
+fn apply_resumes_a_pause() {
+    let e = env();
+    let now = at("2026-11-25T13:40");
+    applied(&e);
+    e.core.restore_wallpaper().unwrap();
+    assert!(e.core.is_paused());
+    e.core.apply_layout().unwrap();
+    assert!(!e.core.is_paused(), "critique F2: Apply reported success while paused");
+    assert!(e.core.tick(now).is_some());
+}

@@ -15,6 +15,10 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
   - Closing the planner with unapplied changes asks first. "Not applied yet" has Discard. The command bar's "Undo" menu is now called "Restore", since it puts back what Backlith changed rather than undoing an edit.
   - Deleting one of your events can be undone. Removing the "My events" calendar warns that its events go with it.
   - In Add events the preview zooms to the calendar, and the drag shows its times.
+  - **Fixed: "Save without moving icons" set no wallpaper at all.** It now sets the wallpaper and leaves your icons and Windows' icon settings alone. **Fixed: Apply did nothing visible while Backlith was paused;** it now resumes.
+  - Add events gives the calendar the whole window; "Layout & settings" brings the settings back.
+  - The Calendars step asks how you want to add a calendar and shows just that. Pressing Next adds a link you pasted but didn't add, and a calendar left unnamed is named after its service.
+  - "Add icon zone" makes room on a full screen by narrowing the calendar. Clicking an icon selects its zone. Clicking another calendar's event in Add events says whose it is. Discard can be undone.
   - Smaller fixes: each tab opens at its top; the Time grid's hours sit on their own line and only show for the Time grid; the Layout tab switches back to Arrange; a clearer message when there's no room for a new zone; the end of setup says what happened and where to find Backlith; dialogs keep keyboard focus inside them.
 
 ## 1.2.1 — paste a timetable, see the version, update by hand (not released yet)

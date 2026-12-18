@@ -68,7 +68,7 @@ test("unapplied changes can be discarded", async () => {
   expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
 });
 
-test("each tab opens at its top, and Add events puts the settings pane away until Arrange", async () => {
+test("each tab opens at its top, and Add events puts the settings pane away until Layout & settings", async () => {
   render(<Planner api={fakeApi()} locale="en-GB" />);
   await screen.findByRole("tab", { name: "Style" });
   const pane = document.getElementById("pane-content")!;
@@ -77,7 +77,7 @@ test("each tab opens at its top, and Add events puts the settings pane away unti
   expect(pane.scrollTop).toBe(0);
   fireEvent.click(screen.getByRole("button", { name: "Add events" }));
   expect(screen.queryByRole("tablist", { name: "Planner sections" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Arrange" }));
+  fireEvent.click(screen.getByRole("button", { name: "Layout & settings" }));
   expect(screen.getByRole("tablist", { name: "Planner sections" })).toBeInTheDocument();
 });
 
@@ -149,7 +149,7 @@ test("the first run leads through the steps and ends on Apply", async () => {
     expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
   }
   fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-  expect(await screen.findByText(/^Your new wallpaper is set, and Backlith keeps it up to date\..*Moved 3 icons\.$/)).toBeInTheDocument();
+  expect(await screen.findByText(/^Your new wallpaper is set and keeps itself up to date\..*Moved 3 icons\.$/)).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Your desktop" })).toBeInTheDocument();
   expect(screen.getByRole("tablist", { name: "Planner sections" })).toBeInTheDocument();
 });
@@ -159,4 +159,42 @@ test("the setup can be skipped", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Skip setup" }));
   expect(screen.getByRole("button", { name: "Apply" })).toBeInTheDocument();
   expect(screen.getByRole("tablist", { name: "Planner sections" })).toBeInTheDocument();
+});
+
+test("setup's Next adds a pasted link instead of losing it, and says Skip with nothing to add", async () => {
+  const state = { ...plannerState(), firstRun: true, autoArrange: false, alignToGrid: false };
+  state.settings.calendars = [];
+  const addLink = vi.fn(async () => ({ id: "x", ok: true, message: null, eventCount: 3 }));
+  render(<Planner api={fakeApi({ plannerState: vi.fn(async () => state), addLink })} locale="en-GB" />);
+  expect(await screen.findByRole("button", { name: "Skip for now" })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Calendar link"), { target: { value: "https://calendar.google.com/calendar/ical/x/basic.ics" } });
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  await waitFor(() => expect(addLink).toHaveBeenCalledWith("Google calendar", expect.any(String), "https://calendar.google.com/calendar/ical/x/basic.ics"));
+  expect(await screen.findByRole("heading", { name: "Choose a style" })).toBeInTheDocument();
+});
+
+test("discarding can be undone, and an overlapping drop says why it went back", async () => {
+  render(<Planner api={fakeApi()} locale="en-GB" />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Load skyline" }));
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  expect(await screen.findByText("Your changes are back.")).toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: "Load skyline" })).toBeChecked();
+  // The Downloads zone dragged onto the calendar.
+  const zone = screen.getByTestId("frame-zone-1");
+  fireEvent.pointerDown(zone, { clientX: 10, clientY: 10, pointerId: 1, pointerType: "mouse", button: 0 });
+  fireEvent.pointerMove(zone, { clientX: 400, clientY: 10, pointerId: 1, pointerType: "mouse" });
+  fireEvent.pointerUp(zone, { clientX: 400, clientY: 10, pointerId: 1, pointerType: "mouse" });
+  expect(screen.getByText(/^Blocks can't overlap, so it went back/)).toBeInTheDocument();
+});
+
+test("clicking an icon selects the zone it is in", async () => {
+  render(<Planner api={fakeApi()} locale="en-GB" />);
+  const icon = await screen.findByTestId("icon-Projects");
+  fireEvent.pointerDown(icon, { clientX: 5, clientY: 5, pointerId: 1, pointerType: "mouse", button: 0 });
+  fireEvent.pointerUp(icon, { clientX: 5, clientY: 5, pointerId: 1, pointerType: "mouse" });
+  expect(screen.getByRole("tab", { name: "Layout" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByLabelText("Zone name")).toHaveValue("Downloads");
 });

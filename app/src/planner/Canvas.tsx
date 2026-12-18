@@ -35,7 +35,7 @@ function minuteAt(p: Pick, clientY: number): number {
   return Math.min(p.to - SNAP, Math.max(p.from, m));
 }
 
-export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (layout: Layout) => void; viewScale: number; selectedId?: string | null; onSelect?: (id: string) => void; locale?: string; baseImageUrl?: string; mode?: "arrange" | "events"; onSlot?: (slot: Slot) => void; focus?: RectPx }) {
+export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (layout: Layout) => void; viewScale: number; selectedId?: string | null; onSelect?: (id: string) => void; locale?: string; baseImageUrl?: string; mode?: "arrange" | "events"; onSlot?: (slot: Slot) => void; focus?: RectPx; onOverlap?: () => void }) {
   const { state, layout, onChange, viewScale: k, locale } = props;
   const { workArea: wa, grid, screen } = state;
   const [live, setLive] = useState<{ id: string; rect: RectPx } | null>(null);
@@ -101,12 +101,18 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
   const commit = (id: string, r: RectPx, from: RectPx) => {
     setLive(null);
     if (r.x === from.x && r.y === from.y && r.w === from.w && r.h === from.h) return;
-    if (collides(r, others(id))) return;
+    if (collides(r, others(id))) return props.onOverlap?.();
     onChange(withRect(id, r));
   };
 
+  const zoneAt = (p: PointPx) => items.find(({ item, rect }) => item.item.kind === "iconZone" && p.x >= rect.x && p.x < rect.x + rect.w && p.y >= rect.y && p.y < rect.y + rect.h);
+  const selectZoneAt = (p: PointPx) => {
+    const zone = zoneAt(p);
+    if (zone) props.onSelect?.(zone.item.id);
+  };
+
   const dropIcon = (iconId: string, center: PointPx) => {
-    const target = items.find(({ item, rect }) => item.item.kind === "iconZone" && center.x >= rect.x && center.x < rect.x + rect.w && center.y >= rect.y && center.y < rect.y + rect.h);
+    const target = zoneAt(center);
     if (!target) return;
     const cols = Math.max(1, Math.floor(target.rect.w / grid.cellW));
     const col = Math.min(cols - 1, Math.max(0, Math.floor((center.x - target.rect.x) / grid.cellW)));
@@ -160,7 +166,7 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
         );
       })}
       <div style={{ display: "contents", pointerEvents: events ? "none" : undefined }}>
-        <IconLayer icons={state.icons} positions={placement.positions} grid={grid} origin={origin} scale={k} onDrop={dropIcon} />
+        <IconLayer icons={state.icons} positions={placement.positions} grid={grid} origin={origin} scale={k} onDrop={dropIcon} onTap={selectZoneAt} />
       </div>
       {!events && items.map(({ item, rect }) => {
         const extra = placement.overflow.get(item.id)?.length ?? 0;

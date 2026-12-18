@@ -356,20 +356,66 @@ impl AppCore {
         self.data_dir.join("undo.json")
     }
 
+    /// Writes the undo record before the first change to the desktop, and
+    /// keeps whether Backlith has taken over the icons (a later Apply that
+    /// moves them says so in the record kept from before).
+    fn record_undo(&self, moved_icons: bool) -> Result<(), String> {
+        let fail = |e: anyhow::Error| e.to_string();
+        match load_json::<UndoRecord>(&self.undo_path()).map_err(|e| e.to_string())? {
+            Some(mut record) => {
+                if moved_icons && record.moved_icons == Some(false) {
+                    record.moved_icons = Some(true);
+                    save_json(&self.undo_path(), &record).map_err(|e| e.to_string())?;
+                }
+            }
+            None => {
+                let record = UndoRecord {
+                    version: SETTINGS_VERSION,
+                    icons: self.desktop.list_icons().map_err(fail)?.iter().map(|i| (i.id.clone(), i.position)).collect(),
+                    wallpaper: self.desktop.current_wallpaper().map_err(fail)?,
+                    taken_at: local_now(),
+                    auto_arrange: Some(self.desktop.auto_arrange().map_err(fail)?),
+                    align_to_grid: Some(self.desktop.align_to_grid().map_err(fail)?),
+                    moved_icons: Some(moved_icons),
+                };
+                save_json(&self.undo_path(), &record).map_err(|e| e.to_string())?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether Backlith keeps icons in their zones: after an Apply that moved them.
+    fn icons_are_ours(&self) -> bool {
+        matches!(load_json::<UndoRecord>(&self.undo_path()), Ok(Some(r)) if r.moved_icons != Some(false))
+    }
+
+    pub fn is_paused(&self) -> bool {
+        self.lock().settings.paused
+    }
+
+    /// Applying is asking to see the layout on the wallpaper, so it also resumes a pause.
+    fn resume_for_apply(state: &mut CoreState) {
+        state.settings.paused = false;
+        state.last_wallpaper = None;
+    }
+
+    /// Sets the layout as the wallpaper but leaves the icons, Auto arrange and
+    /// "Align icons to grid" as Windows has them: the planner's "Save without
+    /// moving icons". Like Apply, it ends the first run and resumes a pause.
+    pub fn apply_without_moving_icons(&self) -> Result<(), String> {
+        self.record_undo(false)?;
+        let mut state = self.lock();
+        Self::resume_for_apply(&mut state);
+        state.first_run = false;
+        state.redraw.dirty = true;
+        self.changed.notify_one();
+        self.save(&state)
+    }
+
     pub fn apply_layout(&self) -> Result<ApplyResult, String> {
         let fail = |e: anyhow::Error| e.to_string();
+        self.record_undo(true)?;
         let icons = self.desktop.list_icons().map_err(fail)?;
-        if !self.undo_path().exists() {
-            let record = UndoRecord {
-                version: SETTINGS_VERSION,
-                icons: icons.iter().map(|i| (i.id.clone(), i.position)).collect(),
-                wallpaper: self.desktop.current_wallpaper().map_err(fail)?,
-                taken_at: local_now(),
-                auto_arrange: Some(self.desktop.auto_arrange().map_err(fail)?),
-                align_to_grid: Some(self.desktop.align_to_grid().map_err(fail)?),
-            };
-            save_json(&self.undo_path(), &record).map_err(|e| e.to_string())?;
-        }
         if self.desktop.auto_arrange().map_err(fail)? {
             self.desktop.set_auto_arrange(false).map_err(fail)?;
         }
@@ -379,6 +425,7 @@ impl AppCore {
         }
         let mut state = self.lock();
         let plan = self.place_icons(&state.settings.layout, &icons)?;
+        Self::resume_for_apply(&mut state);
         state.first_run = false;
         state.redraw.dirty = true;
         self.changed.notify_one();
@@ -396,13 +443,13 @@ impl AppCore {
 
     /// Puts icons back into their zones, for after a change of scaling,
     /// which makes Windows rearrange them. Does nothing before the first
-    /// Apply, while paused, or once the user has turned Auto arrange or
+    /// Apply that moved icons, while paused, or once the user has turned Auto arrange or
     /// grid alignment back on.
     pub fn keep_icons_in_zones(&self) -> Result<IconPlan, String> {
         let fail = |e: anyhow::Error| e.to_string();
         let layout = {
             let state = self.lock();
-            if state.settings.paused || !self.undo_path().exists() {
+            if state.settings.paused || !self.icons_are_ours() {
                 return Ok(IconPlan::default());
             }
             state.settings.layout.clone()
@@ -472,7 +519,7 @@ impl AppCore {
     /// setting turned on is the user's choice and Backlith steps aside.
     pub fn after_explorer_restart(&self) -> Result<IconPlan, String> {
         let fail = |e: anyhow::Error| e.to_string();
-        if self.lock().settings.paused || !self.undo_path().exists() {
+        if self.lock().settings.paused || !self.icons_are_ours() {
             return Ok(IconPlan::default());
         }
         if self.desktop.auto_arrange().map_err(fail)? {

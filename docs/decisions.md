@@ -964,7 +964,39 @@ Left for the author to decide, or for later:
 - **Step 1, Calendars,** shows a link form, a drop area and the chatbot box at once (F13). A "Where is your calendar?" choice first would show one path.
 - **Not done:** renaming "Load skyline" and "Full day (hours)" (F28, F29); a real Ctrl+Z for layout edits; the smaller P3s (F20–F22, F25–F27, F31–F34).
 
-Checked: Rust 158 tests (new: resume redraws at once and stays resumed), interface 91 tests (new: paused bar and Resume, Discard, tab scroll, Layout tab back to Arrange, close guard, delete Undo, the zoom, the dialog's focus trap, the "click a day" caption, the My events warning, the link help, hours only for the Time grid), the build, the detector over the changed files (nothing) and the page, and Edge screenshots of the fixed states. **Not tried on Windows yet:** the close guard and Resume in the real app (the capability is checked when the app is built, and the build passed).
+### Second round, the same day
+
+The goal's check said the first round wasn't enough: the critique's own priority issues were still open and nothing was re-scored. So Claude made the calls listed above as open, and ran the critique again.
+
+Rulings (Claude):
+- **Add events hides the settings pane,** so the zoomed calendar gets the whole window (about 580 px wide at 150% scaling, from about 400). The switch's first half is now "Layout & settings", since it brings the pane back.
+- **The Calendars step asks how to add a calendar first** (an online calendar, a calendar file, a timetable with an AI chatbot) and shows only that form (F13).
+- **"Add icon zone" makes its own room:** on a full screen it narrows the calendar from its right edge, on the icon grid, by at least 3 columns, as long as 8 are left, and says so (F10). The first layout itself is unchanged.
+- **Apply stays the way to put Style and Background on the wallpaper.** Saving them at once would split one saved layout in two, and the Style heading, Discard and the close prompt now cover the confusion. Cost if wrong: the reviewers still list it (second run F5, P2).
+
+**Second critique: 26/40, up from 23** (`.impeccable/critique/2026-12-18T06-25-10Z__app-src-planner.md`). The design reviewer also read the Rust core and found two real bugs that the harness had hidden:
+- **F1, P0, "Save without moving icons" never drew the wallpaper.** Only `apply_layout` wrote the undo record, and `tick()` draws nothing without one. Yet setup ended and said "Saved". Windows has "Align icons to grid" on by default, so most first runs offer that choice. **Fixed:** a new `apply_without_moving_icons` writes the undo record with `moved_icons: false` (a new optional field; older records mean true) and sets the wallpaper. Backlith then never touches the icons or Windows' icon settings, not even after an Explorer restart, until a real Apply, which updates the record.
+- **F2, P1, Apply while paused reported success but changed nothing.** **Fixed:** both Applies resume, and the tray's Pause follows.
+
+Also fixed from the second run:
+- **F3:** setup's Next adds a link typed but not added, instead of dropping it.
+- **F11:** with nothing to add, the button says "Skip for now".
+- **F15:** an unnamed calendar is named after its service ("Google calendar").
+- **F4:** messages above the workspace shrink the preview instead of pushing it out of the window.
+- **F7:** clicking another calendar's event in Add events says whose it is, with "Add an event here", instead of opening a blank "New event".
+- **F8:** an overlapping drop says why it went back.
+- **F9:** clicking an icon selects its zone.
+- **F10:** the Layout copy says icons can be dragged between zones.
+- **F12:** during setup the drag caption shows only on the Layout step.
+- **F13:** "New icons go here" is a button, "Put new icons here", not a checkbox that can't be unticked.
+- **F18:** Discard can be undone.
+- **F22:** "Your events" lists the shown week's earlier events too.
+- **F23:** the chatbot steps are numbered.
+- **F24:** a shorter end-of-setup message.
+
+Not done from the second run: F14 (focus a new zone's name), F16 (two accent buttons in step 1), F17 ("Not applied yet" is faint), F19 (Apply enabled with nothing pending; kept, since it re-places icons after "Put my icons back"), F20, F21. The detector's remaining hits are the known misfires, plus low contrast inside the preview's dimmed past days, which is the renderer's, outside the planner.
+
+Checked: Rust 158 tests (new: resume redraws at once and stays resumed), interface 91 tests (new: paused bar and Resume, Discard, tab scroll, Layout tab back to Arrange, close guard, delete Undo, the zoom, the dialog's focus trap, the "click a day" caption, the My events warning, the link help, hours only for the Time grid), the build, the detector over the changed files (nothing) and the page, and Edge screenshots of the fixed states. **Not tried on Windows yet:** the close guard and Resume in the real app (the capability is checked when the app is built, and the build passed). Second round: Rust 160 tests (new: save without moving icons draws the wallpaper, leaves icons and Windows' settings alone through an Explorer restart, and a later Apply takes over; Apply resumes a pause), interface 98 tests, the build, the detector, and Edge screenshots.
 
 ## Calendar data
 

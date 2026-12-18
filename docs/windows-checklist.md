@@ -44,6 +44,8 @@ Before you start: note the Windows version and system type (Settings › System 
 - [ ] Tray › "Put my icons back". **Expect:** every icon goes back to where it was before the first Apply, and Auto arrange and "Align icons to grid" come back if they were on.
 - [ ] Tray › "Restore my old wallpaper". **Expect:** the old wallpaper is back, and Backlith is paused (Pause ticked).
 - [ ] Planner › Restore › "Restore my old wallpaper". **Expect:** the old wallpaper is back, the planner shows "Backlith is paused" with Resume, and the tray's Pause is ticked. Press Resume. **Expect:** the bar goes, the calendar wallpaper comes back within seconds, and Pause is unticked.
+- [ ] On a fresh install with "Align icons to grid" on, choose "Save without moving icons" at the first Apply. **Expect:** the calendar wallpaper appears within seconds; icons, Auto arrange and "Align icons to grid" stay as they were, also after an Explorer restart.
+- [ ] Restore my old wallpaper, then press Apply in the planner. **Expect:** the calendar wallpaper comes back and the paused bar goes.
 - [ ] In the planner, change the style without applying, then close the window. **Expect:** "Close without applying?". "Keep editing" keeps the window; closing again and choosing "Close without applying" closes it. With no unapplied changes, the window closes without asking.
 - [ ] Uninstall from Settings › Apps, answer Yes to putting things back, and tick "delete app data". **Expect:**
   - put back: the icons, wallpaper and both settings, as before the first Apply

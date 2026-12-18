@@ -19,7 +19,7 @@ export function iconGlyph(icon: DesktopIcon): number {
   return ["lnk", "url", "exe", "appref-ms"].includes(ext) ? 0xecaa : 0xe8a5; // app, document
 }
 
-function Icon({ icon, at, grid, origin, scale, onDrop }: { icon: DesktopIcon; at: PointPx; grid: IconGrid; origin: { x: number; y: number }; scale: number; onDrop: (id: string, center: PointPx) => void }) {
+function Icon({ icon, at, grid, origin, scale, onDrop, onTap }: { icon: DesktopIcon; at: PointPx; grid: IconGrid; origin: { x: number; y: number }; scale: number; onDrop: (id: string, center: PointPx) => void; onTap?: (center: PointPx) => void }) {
   const [offset, setOffset] = useState<[number, number] | null>(null);
   const drag = usePointerDrag({
     scale,
@@ -27,6 +27,8 @@ function Icon({ icon, at, grid, origin, scale, onDrop }: { icon: DesktopIcon; at
     onEnd: (dx, dy) => {
       setOffset(null);
       if (dx !== 0 || dy !== 0) onDrop(icon.id, { x: at.x + dx + grid.cellW / 2, y: at.y + dy + grid.cellH / 2 });
+      // A click without a drag means the zone under it: icons cover their zone's frame.
+      else onTap?.({ x: at.x + grid.cellW / 2, y: at.y + grid.cellH / 2 });
     },
   });
   const [dx, dy] = offset ?? [0, 0];
@@ -53,11 +55,11 @@ function Icon({ icon, at, grid, origin, scale, onDrop }: { icon: DesktopIcon; at
   );
 }
 
-export function IconLayer(props: { icons: DesktopIcon[]; positions: Map<string, PointPx>; grid: IconGrid; origin: { x: number; y: number }; scale: number; onDrop: (id: string, center: PointPx) => void }) {
+export function IconLayer(props: { icons: DesktopIcon[]; positions: Map<string, PointPx>; grid: IconGrid; origin: { x: number; y: number }; scale: number; onDrop: (id: string, center: PointPx) => void; onTap?: (center: PointPx) => void }) {
   return (
     <>
       {props.icons.map((icon) => (
-        <Icon key={icon.id} icon={icon} at={props.positions.get(icon.id) ?? icon.position} grid={props.grid} origin={props.origin} scale={props.scale} onDrop={props.onDrop} />
+        <Icon key={icon.id} icon={icon} at={props.positions.get(icon.id) ?? icon.position} grid={props.grid} origin={props.origin} scale={props.scale} onDrop={props.onDrop} onTap={props.onTap} />
       ))}
     </>
   );

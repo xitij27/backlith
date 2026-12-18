@@ -17,6 +17,9 @@ function fakeApi(autoArrange: boolean, alignToGrid = autoArrange) {
       calls.push("apply");
       return { moved: 8, overflow: [] };
     }),
+    applyWithoutMovingIcons: vi.fn(async () => {
+      calls.push("wallpaper only");
+    }),
   } as unknown as Api;
   return { api, calls };
 }
@@ -52,8 +55,9 @@ test("keeping auto arrange still saves the layout", async () => {
   render(<Planner api={api} locale="en-GB" />);
   fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
   fireEvent.click(screen.getByRole("button", { name: "Save without moving icons" }));
-  expect(await screen.findByText("Saved. Your icons were not moved, so they may cover your tools.")).toBeInTheDocument();
-  expect(calls).toEqual(["save"]);
+  // It still sets the wallpaper (critique F1: it used to set nothing).
+  expect(await screen.findByText("Your new wallpaper is set. Your icons were not moved, so they may cover your tools.")).toBeInTheDocument();
+  expect(calls).toEqual(["save", "wallpaper only"]);
 });
 
 test("grid alignment alone is asked about too, by its own name", async () => {

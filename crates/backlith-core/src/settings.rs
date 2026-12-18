@@ -73,6 +73,11 @@ pub struct UndoRecord {
     pub auto_arrange: Option<bool>,
     #[serde(default)]
     pub align_to_grid: Option<bool>,
+    /// False when the layout was saved without moving icons, so Backlith
+    /// leaves them where Windows puts them. Missing (older records) means
+    /// icons were moved.
+    #[serde(default)]
+    pub moved_icons: Option<bool>,
 }
 
 /// Everything the renderer needs to draw the background.

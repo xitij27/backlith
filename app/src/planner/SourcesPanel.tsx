@@ -13,7 +13,19 @@ import { MY_EVENTS_FILE } from "./EventDialog";
 import { nextColor, PALETTE } from "./palette";
 import { Dialog, GLYPH, Icon, Note, Section } from "./ui";
 
-type Props = { api: Api; state: PlannerState; reload: () => Promise<void> };
+/** A link typed but not yet added: kept by the planner so setup's Next can add it instead of losing it. */
+export type LinkDraft = { name: string; url: string };
+type Props = { api: Api; state: PlannerState; reload: () => Promise<void>; linkDraft?: LinkDraft; setLinkDraft?: (d: LinkDraft) => void };
+
+/** The name for a calendar left unnamed: its service's, so two of them can be told apart. */
+export function calendarName(name: string, url: string): string {
+  if (name.trim()) return name.trim();
+  const host = url.toLowerCase();
+  if (host.includes("google.com")) return "Google calendar";
+  if (host.includes("outlook") || host.includes("live.com") || host.includes("office365") || host.includes("office.com")) return "Outlook calendar";
+  if (host.includes("icloud.com")) return "iCloud calendar";
+  return "Calendar";
+}
 
 const upcoming = (n: number) => (n === 1 ? "1 event in the next 8 weeks" : `${n} events in the next 8 weeks`);
 const errorText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));
@@ -93,19 +105,22 @@ function SourceRow({ source, status, api, reload }: { source: CalendarSource; st
   );
 }
 
-function AddLinkForm({ api, state, reload }: Props) {
-  const [name, setName] = useState("");
-  const [url, setUrl] = useState("");
+function AddLinkForm({ api, state, reload, linkDraft, setLinkDraft }: Props) {
+  const [local, setLocal] = useState<LinkDraft>({ name: "", url: "" });
+  const draft = linkDraft ?? local;
+  const setDraft = setLinkDraft ?? setLocal;
+  const { name, url } = draft;
+  const setName = (v: string) => setDraft({ ...draft, name: v });
+  const setUrl = (v: string) => setDraft({ ...draft, url: v });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const add = async () => {
     setBusy(true);
     setResult(null);
     try {
-      const status = await api.addLink(name.trim() || "Calendar", nextColor(state.settings.calendars.map((c) => c.color)), url.trim());
+      const status = await api.addLink(calendarName(name, url), nextColor(state.settings.calendars.map((c) => c.color)), url.trim());
       setResult({ ok: true, text: upcoming(status.eventCount) });
-      setName("");
-      setUrl("");
+      setDraft({ name: "", url: "" });
       await reload();
     } catch (e) {
       setResult({ ok: false, text: errorText(e) });
@@ -244,7 +259,12 @@ function Uploads({ api, reload, part }: Props & { part: "file" | "chatbot" }) {
       {part === "chatbot" && (
         <div className="card stack" style={{ padding: 16, gap: 4, alignItems: "flex-start" }}>
           <p>Timetable as a picture, a PDF or a web page?</p>
-          <p className="caption">An AI chatbot such as Copilot or ChatGPT can turn it into a calendar. Copy the request below, paste it into the chatbot with your timetable, then paste the chatbot's answer here.</p>
+          <p className="caption">An AI chatbot such as Copilot or ChatGPT can turn it into a calendar:</p>
+        <ol className="caption" style={{ margin: 0, paddingLeft: 18 }}>
+          <li>Copy the request.</li>
+          <li>Paste it into the chatbot, with your timetable.</li>
+          <li>Paste the chatbot's answer below.</li>
+        </ol>
           <button type="button" className="btn" style={{ marginTop: 8 }} onClick={() => void api.llmPrompt().then((p) => copy("prompt", p))}>
             <Icon glyph={copied === "prompt" ? GLYPH.check : GLYPH.copy} />
             {copied === "prompt" ? "Copied" : "Copy the request for a chatbot"}

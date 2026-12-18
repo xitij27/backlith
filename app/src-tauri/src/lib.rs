@@ -206,6 +206,7 @@ pub fn run() {
             commands::planner_state,
             commands::save_layout,
             commands::apply_layout,
+            commands::apply_without_moving_icons,
             commands::put_icons_back,
             commands::restore_wallpaper,
             commands::resume,

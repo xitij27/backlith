@@ -11,7 +11,7 @@ import type { ZoneSettings } from "../generated/ZoneSettings";
 import { toFraction } from "../render/geometry";
 import { CalendarSettings } from "./CalendarSettings";
 import { findFreeSpot, makeRoomForZone } from "./geometry";
-import { readBytes, SourcesPanel } from "./SourcesPanel";
+import { readBytes, SourcesPanel, type LinkDraft } from "./SourcesPanel";
 import { GLYPH, Icon, Note, PaneHeading, Section } from "./ui";
 
 export const TABS = [
@@ -22,7 +22,7 @@ export const TABS = [
 ] as const;
 export type Tab = (typeof TABS)[number]["id"];
 
-type Props = { tab: Tab; api: Api; state: PlannerState; layout: Layout; selectedId: string | null; onSelect: (id: string) => void; setLayout: (l: Layout) => void; reload: () => Promise<void> };
+type Props = { tab: Tab; api: Api; state: PlannerState; layout: Layout; selectedId: string | null; onSelect: (id: string) => void; setLayout: (l: Layout) => void; reload: () => Promise<void>; linkDraft?: LinkDraft; setLinkDraft?: (d: LinkDraft) => void };
 
 function zoneOf(item: LayoutItem): ZoneSettings | null {
   return item.item.kind === "iconZone" ? item.item : null;
@@ -34,7 +34,7 @@ export function SidePanel(props: Props) {
       return (
         <>
           <PaneHeading title="Add your calendars">Backlith shows your week from every calendar you add here. These changes take effect straight away.</PaneHeading>
-          <SourcesPanel api={props.api} state={props.state} reload={props.reload} />
+          <SourcesPanel api={props.api} state={props.state} reload={props.reload} linkDraft={props.linkDraft} setLinkDraft={props.setLinkDraft} />
         </>
       );
     case "style":
@@ -109,7 +109,7 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout }: Props) {
 
   return (
     <>
-      <PaneHeading title="Arrange your screen">Drag the calendar and the icon zones on the preview, and drag their edges to resize them. When you apply, your desktop icons move into the zones so they never cover the calendar.</PaneHeading>
+      <PaneHeading title="Arrange your screen">Drag the calendar and the icon zones on the preview, and drag their edges to resize them. Drag an icon from one zone to another to move it. When you apply, your desktop icons move into the zones so they never cover the calendar.</PaneHeading>
       <Section title="Icon zones">
         {zones.length > 0 && (
           <div
@@ -168,11 +168,15 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout }: Props) {
               </label>
               <input id="zone-name" className="field" value={zone.name} onChange={(e) => setZone(selected.id, { name: e.target.value })} />
             </div>
-            <label className="cluster" style={{ gap: 12, minHeight: 32 }}>
-              <input type="checkbox" className="check" checked={zone.takesNewIcons} disabled={zone.takesNewIcons} onChange={() => takeNewIcons(selected.id)} />
-              New icons go here
-            </label>
-            {zone.takesNewIcons && zones.length > 1 && <p className="caption">To send new icons elsewhere, select another zone and tick this there.</p>}
+            {zone.takesNewIcons ? (
+              <p className="caption">New icons on your desktop go into this zone.{zones.length > 1 && " To send them elsewhere, select another zone."}</p>
+            ) : (
+              <div>
+                <button type="button" className="btn" onClick={() => takeNewIcons(selected.id)}>
+                  Put new icons here
+                </button>
+              </div>
+            )}
             <div>
               <button type="button" className="btn danger" onClick={() => removeZone(selected.id)}>
                 <Icon glyph={GLYPH.delete} />

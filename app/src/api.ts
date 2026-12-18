@@ -15,6 +15,8 @@ export const api = {
   plannerState: () => invoke<PlannerState>("planner_state"),
   saveLayout: (layout: Layout) => invoke<void>("save_layout", { layout }),
   applyLayout: () => invoke<ApplyResult>("apply_layout"),
+  /** Sets the saved layout as the wallpaper without moving icons or changing Windows' icon settings. */
+  applyWithoutMovingIcons: () => invoke<void>("apply_without_moving_icons"),
   setStartAtSignIn: (on: boolean) => invoke<void>("set_start_at_sign_in", { on }),
   /** Saves a picture into Backlith's base folder; resolves to its path. */
   saveBasePicture: (bytes: Uint8Array, extension: string) => invoke<string>("save_base_picture", bytes, { headers: { "x-extension": extension } }),

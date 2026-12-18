@@ -26,9 +26,25 @@ pub fn save_layout(core: Core<'_>, layout: Layout) -> Result<(), String> {
     core.save_layout(layout)
 }
 
+/// Applying resumes a pause; the tray's Pause item follows.
 #[tauri::command]
-pub fn apply_layout(core: Core<'_>) -> Result<ApplyResult, String> {
-    core.apply_layout()
+pub fn apply_layout(app: tauri::AppHandle, core: Core<'_>) -> Result<ApplyResult, String> {
+    let was_paused = core.is_paused();
+    let result = core.apply_layout()?;
+    if was_paused {
+        crate::show_resumed(&app);
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+pub fn apply_without_moving_icons(app: tauri::AppHandle, core: Core<'_>) -> Result<(), String> {
+    let was_paused = core.is_paused();
+    core.apply_without_moving_icons()?;
+    if was_paused {
+        crate::show_resumed(&app);
+    }
+    Ok(())
 }
 
 /// The picture arrives as the raw request body (not a JSON number array),

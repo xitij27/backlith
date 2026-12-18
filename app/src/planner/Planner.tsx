@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The planner window: the command bar, the screen preview, and the pane.
 // On first run the pane's tabs become setup steps that end on Apply.
-// After setup, the preview has two modes: Arrange (move and resize the
-// blocks) and Add events (drag on the calendar to add your own events).
+// After setup, the preview has two modes: Layout & settings (move and resize the
+// blocks, with the settings pane) and Add events (drag on the calendar to add your own events).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api as realApi, type Api } from "../api";
 import type { ApplyResult } from "../generated/ApplyResult";
@@ -16,6 +16,8 @@ import { Canvas, type Slot } from "./Canvas";
 import { EventDialog, isoDate, LAST_MINUTE, MY_EVENTS_FILE, toMinute, toTime, type Draft } from "./EventDialog";
 import { collides } from "./geometry";
 import { SidePanel, TABS, type Tab } from "./SidePanel";
+import { calendarName, type LinkDraft } from "./SourcesPanel";
+import { nextColor } from "./palette";
 import { dayOfMonth, formatTime, weekdayShort } from "../render/format";
 import { Dialog, GLYPH, Icon, Menu, Note, Selector, Steps } from "./ui";
 
@@ -45,15 +47,15 @@ export function layoutIsValid(layout: Layout, state: PlannerState): boolean {
 }
 
 /** The scale that fits a `viewW` x `viewH` part of the screen into the stage. */
-function useViewScale(viewW: number | undefined, viewH: number | undefined, paneShown: boolean): number {
+function useViewScale(viewW: number | undefined, viewH: number | undefined, paneShown: boolean, noticeH: number): number {
   const compute = useCallback(() => {
     if (!viewW || !viewH) return 1;
     // clientWidth/Height leave out scrollbars, so the preview never causes one.
     const root = typeof document === "undefined" ? null : document.documentElement;
     const w = (root?.clientWidth || 1280) - (paneShown ? PANE_PX : 0) - 2 * PAD_PX;
-    const h = (root?.clientHeight || 800) - BAR_PX - 2 * PAD_PX - CAPTION_PX - MODES_PX;
+    const h = (root?.clientHeight || 800) - BAR_PX - 2 * PAD_PX - CAPTION_PX - MODES_PX - noticeH;
     return Math.max(0.1, Math.min(w / viewW, h / viewH));
-  }, [viewW, viewH, paneShown]);
+  }, [viewW, viewH, paneShown, noticeH]);
   const [scale, setScale] = useState(compute);
   useEffect(() => {
     setScale(compute());
@@ -78,8 +80,11 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const [mode, setMode] = useState<"arrange" | "events">("arrange");
   const [planned, setPlanned] = useState<PlannedEvent[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
-  /** An action that takes back the last one, offered in the notice row (deleting an event). */
-  const [undo, setUndo] = useState<{ text: string; run: () => Promise<void> } | null>(null);
+  /** A note with one action, in the notice row: Undo after deleting an event or discarding, "Add an event here" after clicking another calendar's event. */
+  const [offer, setOffer] = useState<{ text: string; label: string; run: () => Promise<string> } | null>(null);
+  const [linkDraft, setLinkDraft] = useState<LinkDraft>({ name: "", url: "" });
+  const [noticeH, setNoticeH] = useState(0);
+  const notice = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
   const saved = useRef<Layout | null>(null);
   const pane = useRef<HTMLDivElement>(null);
@@ -106,7 +111,16 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const calendarRect = layout?.items.find((i) => i.item.kind === "calendar")?.rect;
   const focus = addingEvents && calendarRect && state ? toPx(calendarRect, state.workArea) : undefined;
   const view = focus ?? state?.screen;
-  const viewScale = useViewScale(view?.w, view?.h, !addingEvents);
+  const viewScale = useViewScale(view?.w, view?.h, !addingEvents, noticeH);
+
+  // Notes above the workspace take height from the preview, so it shrinks instead of being pushed out of the window.
+  useEffect(() => {
+    const el = notice.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setNoticeH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [state === null]);
 
   // Each tab and step starts at its top, not where the last one was scrolled to.
   useEffect(() => {
@@ -182,7 +196,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     setBusy(true);
     setError(null);
     setMessage(null);
-    setUndo(null);
+    setOffer(null);
     try {
       setMessage(await work());
       await reload();
@@ -198,15 +212,39 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       await api.saveLayout(layout);
       const result = applyMessage(await api.applyLayout());
       // The end of setup says what happened and how to come back; the icon count comes second.
-      return first
-        ? `Your new wallpaper is set, and Backlith keeps it up to date. To change it later, open Backlith from its icon by the clock (it may be under the ^ arrow). To add your own events, switch the preview to Add events. ${result}`
-        : result;
+      return first ? `Your new wallpaper is set and keeps itself up to date. To change it later, open Backlith from its icon by the clock. ${result}` : result;
     });
+  // Sets the wallpaper, but leaves the icons and Windows' icon settings as they are.
   const saveOnly = () =>
     run(async () => {
       await api.saveLayout(layout);
-      return "Saved. Your icons were not moved, so they may cover your tools.";
+      await api.applyWithoutMovingIcons();
+      return "Your new wallpaper is set. Your icons were not moved, so they may cover your tools.";
     });
+  /** Setup's Next: a link typed but not added is added first, instead of being lost. */
+  const next = () =>
+    void (async () => {
+      if (tab === "calendars" && linkDraft.url.trim()) {
+        setBusy(true);
+        setError(null);
+        try {
+          await api.addLink(calendarName(linkDraft.name, linkDraft.url), nextColor(state.settings.calendars.map((c) => c.color)), linkDraft.url.trim());
+          setLinkDraft({ name: "", url: "" });
+          await reload();
+        } catch (e) {
+          setError(`Couldn't add that calendar: ${errorText(e)}`);
+          return;
+        } finally {
+          setBusy(false);
+        }
+      }
+      setTab(TABS[step + 1].id);
+    })();
+  const discard = () => {
+    const before = layout;
+    if (saved.current) setLayout(saved.current);
+    setOffer({ text: "Discarded your unapplied changes.", label: "Undo", run: async () => (setLayout(before), "Your changes are back.") });
+  };
   const askThenApply = () => (state.autoArrange || state.alignToGrid ? setAsking(true) : void apply());
 
   const mine = state.settings.calendars.find((c) => c.kind.kind === "schedule" && c.kind.file === MY_EVENTS_FILE);
@@ -222,9 +260,22 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       const index = planned.findIndex((e) => e.date === slot.date && e.title === hit.title && toMinute(e.start) === hit.start && toMinute(e.end) === hit.end);
       if (index >= 0) return setDraft({ index, event: planned[index] });
     }
+    if (hit) {
+      // Another calendar's event: say whose it is, rather than opening a blank "New event" over it.
+      const from = state.settings.calendars.find((c) => c.id === hit.calendarId)?.name ?? "another calendar";
+      setMessage(null);
+      setOffer({
+        text: `“${hit.title}” is from ${from}, ${formatTime(hit.start, locale)} – ${formatTime(hit.end % 1440, locale)}. Backlith only shows it; change it where it came from.`,
+        label: "Add an event here",
+        run: async () => (newEvent(slot.date, hit.start, Math.min(LAST_MINUTE, hit.end)), ""),
+      });
+      return;
+    }
     newEvent(slot.date, slot.start, slot.end);
   };
-  const coming = planned.map((event, index) => ({ event, index })).filter(({ event }) => event.date >= today).slice(0, MENU_EVENTS);
+  // The shown week's events and the coming ones, so every event on the preview can be reached without a pointer.
+  const weekStart = (previewWeek ?? state.week).days[0]?.date ?? today;
+  const coming = planned.map((event, index) => ({ event, index })).filter(({ event }) => event.date >= (weekStart < today ? weekStart : today)).slice(0, MENU_EVENTS);
 
   const select = (id: string) => {
     setSelectedId(id);
@@ -242,13 +293,13 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         pending={pending}
         startAtSignIn={state.settings.startAtSignIn}
         onApply={askThenApply}
-        onDiscard={() => saved.current && setLayout(saved.current)}
+        onDiscard={discard}
         onSkipSetup={() => setSkipped(true)}
         onPutIconsBack={() => void run(async () => (await api.putIconsBack(), "Your icons are back where they were."))}
         onRestoreWallpaper={() => void run(async () => (await api.restoreWallpaper(), "Your old wallpaper is back."))}
         onStartAtSignIn={(on) => void run(async () => (await api.setStartAtSignIn(on), on ? "Backlith will start when you sign in to Windows." : "Backlith won't start when you sign in. Start it from the Start menu."))}
       />
-      <div className="notice stack" style={{ gap: 8 }}>
+      <div className="notice stack" style={{ gap: 8 }} ref={notice}>
         {state.settings.paused && (
           <Note
             tone="info"
@@ -261,17 +312,17 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
             Backlith is paused, so it isn't changing your wallpaper or moving your icons.
           </Note>
         )}
-        {undo && (
+        {offer && (
           <Note
-            tone="good"
-            onDismiss={() => setUndo(null)}
+            tone="info"
+            onDismiss={() => setOffer(null)}
             action={
-              <button type="button" className="btn" onClick={() => void run(async () => (await undo.run(), "Put back."))}>
-                Undo
+              <button type="button" className="btn" onClick={() => void run(offer.run)}>
+                {offer.label}
               </button>
             }
           >
-            {undo.text}
+            {offer.text}
           </Note>
         )}
         {(error || message) && (
@@ -291,8 +342,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           {!setup && (
             <div className="modes">
               <div className="segmented" role="group" aria-label="What the preview does">
-                <button type="button" className="btn" aria-pressed={mode === "arrange"} onClick={() => setMode("arrange")} title="Move and resize the calendar and the icon zones">
-                  Arrange
+                <button type="button" className="btn" aria-pressed={mode === "arrange"} onClick={() => setMode("arrange")} title="Arrange the calendar and icon zones, and change your calendars, style and background">
+                  Layout & settings
                 </button>
                 <button type="button" className="btn" aria-pressed={mode === "events"} onClick={() => setMode("events")} title="Add your own events by dragging on the calendar">
                   Add events
@@ -330,14 +381,17 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
             mode={addingEvents ? "events" : "arrange"}
             onSlot={onSlot}
             focus={focus}
+            onOverlap={() => setError("Blocks can't overlap, so it went back. Make the other block smaller first to make room.")}
           />
           {addingEvents ? (
             <>
               <p className="caption">
-                {style === "timeGrid" ? "Drag down a day on the calendar to add an event" : "Click a day on the calendar to add an event"}, or click one of your events to change it. Your events show on the wallpaper straight away. Switch back to Arrange for your settings.
+                {style === "timeGrid" ? "Drag down a day to add an event" : "Click a day to add an event"}; click one of yours to change it. Your settings are under Layout & settings.
               </p>
               {mine && !mine.enabled && <Note tone="error">“My events” is switched off on the Calendars tab, so your events don't show.</Note>}
             </>
+          ) : setup && tab !== "layout" ? (
+            <p className="caption">This is your screen. It changes as you choose, and your desktop changes when you apply.</p>
           ) : (
             <p className="caption">Drag the blocks to move them, and their edges to resize them. Nothing on your desktop changes until you apply.</p>
           )}
@@ -345,7 +399,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         <aside className="pane" hidden={addingEvents}>
           <header>{setup ? <Steps steps={TABS} current={step} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={setTab} />}</header>
           <div className="content" ref={pane} id="pane-content" role={setup ? undefined : "tabpanel"} aria-labelledby={setup ? undefined : `tab-${tab}`}>
-            <SidePanel tab={tab} api={api} state={state} layout={layout} selectedId={selectedId} onSelect={setSelectedId} setLayout={setLayout} reload={reload} />
+            <SidePanel tab={tab} api={api} state={state} layout={layout} selectedId={selectedId} onSelect={setSelectedId} setLayout={setLayout} reload={reload} linkDraft={linkDraft} setLinkDraft={setLinkDraft} />
           </div>
           {setup && (
             <footer>
@@ -353,8 +407,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
                 Back
               </button>
               {step < TABS.length - 1 ? (
-                <button type="button" className="btn accent" onClick={() => setTab(TABS[step + 1].id)}>
-                  Next
+                <button type="button" className="btn accent" disabled={busy} onClick={next}>
+                  {busy ? "Adding…" : step === 0 && state.settings.calendars.length === 0 && !linkDraft.url.trim() ? "Skip for now" : "Next"}
                 </button>
               ) : (
                 <button type="button" className="btn accent" disabled={!canApply || busy} onClick={askThenApply}>
@@ -375,7 +429,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           reload={reload}
           onDeleted={(before, title) => {
             setMessage(null);
-            setUndo({ text: `Deleted “${title}”.`, run: () => api.savePlannedEvents(before) });
+            setOffer({ text: `Deleted “${title}”.`, label: "Undo", run: async () => (await api.savePlannedEvents(before), "Put back.") });
           }}
         />
       )}

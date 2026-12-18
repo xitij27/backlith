@@ -54,14 +54,14 @@ function drag(el: Element, fromMinute: number, toMinute: number) {
   fireEvent.pointerUp(el, { clientY: toMinute, pointerId: 1, pointerType: "mouse" });
 }
 
-test("the preview starts in Arrange, and Add events puts the frames away", async () => {
+test("the preview starts in Layout & settings, and Add events puts the frames away", async () => {
   setup();
-  expect(await screen.findByRole("button", { name: "Arrange" })).toHaveAttribute("aria-pressed", "true");
+  expect(await screen.findByRole("button", { name: "Layout & settings" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByTestId("frame-zone-1")).toBeInTheDocument();
   await addEventsMode();
   expect(screen.queryByTestId("frame-zone-1")).toBeNull();
-  expect(screen.getByText(/Drag down a day on the calendar to add an event/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Arrange" }));
+  expect(screen.getByText(/^Drag down a day to add an event/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Layout & settings" }));
   expect(screen.getByTestId("frame-zone-1")).toBeInTheDocument();
 });
 
@@ -81,12 +81,23 @@ test("dragging down a day on the calendar picks the time, and Save adds the even
   expect(api.plannerState).toHaveBeenCalledTimes(2);
 });
 
-test("a click without dragging gives half an hour, even on another calendar's event", async () => {
+test("a click without dragging gives half an hour", async () => {
   setup();
   await addEventsMode();
-  const standup = within(column("2026-11-25") as HTMLElement).getByText("Standup");
-  drag(standup, 120, 120);
+  drag(column("2026-11-25"), 240, 240); // 11:00, an empty slot
   expect(screen.getByRole("dialog", { name: "New event" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Starts")).toHaveValue("11:00");
+  expect(screen.getByLabelText("Ends")).toHaveValue("11:30");
+});
+
+test("clicking another calendar's event says whose it is, and offers to add one at its time", async () => {
+  setup();
+  await addEventsMode();
+  drag(within(column("2026-11-25") as HTMLElement).getByText("Standup"), 120, 120);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText(/^“Standup” is from Work · Outlook, 09:00 – 09:30\. Backlith only shows it/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Add an event here" }));
+  expect(await screen.findByRole("dialog", { name: "New event" })).toBeInTheDocument();
   expect(screen.getByLabelText("Starts")).toHaveValue("09:00");
   expect(screen.getByLabelText("Ends")).toHaveValue("09:30");
 });
@@ -128,7 +139,7 @@ test("Add events zooms the preview to the calendar, and Tab stays inside the box
 test("in a style without hours, the caption says to click a day", async () => {
   setup([], withMine([], "dayStacks"));
   await addEventsMode();
-  expect(screen.getByText(/^Click a day on the calendar to add an event/)).toBeInTheDocument();
+  expect(screen.getByText(/^Click a day to add an event/)).toBeInTheDocument();
 });
 
 test("in a style without hours, clicking a day opens it at 9 am", async () => {
@@ -145,8 +156,8 @@ test("your coming events can be opened from a menu, without the pointer", async 
   setup([CLIMBING, later]);
   await addEventsMode();
   fireEvent.click(screen.getByRole("button", { name: "Your events" }));
-  // Past events aren't listed.
-  expect(screen.queryByRole("menuitem", { name: /Climbing/ })).toBeNull();
+  // The shown week's events are listed even when past, so every event on the preview can be reached by keyboard.
+  expect(screen.getByRole("menuitem", { name: /^Climbing · / })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("menuitem", { name: /^Dentist again · / }));
   expect(screen.getByRole("dialog", { name: "Edit event" })).toBeInTheDocument();
   expect(screen.getByLabelText("Starts")).toHaveValue("08:30");

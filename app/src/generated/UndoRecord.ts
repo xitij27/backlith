@@ -9,4 +9,10 @@ export type UndoRecord = { version: number, icons: Array<[string, PointPx]>, wal
  * Auto arrange and "Align icons to grid" before Apply turned them off.
  * Missing from records taken before 0.4.0's uninstall test.
  */
-autoArrange: boolean | null, alignToGrid: boolean | null, };
+autoArrange: boolean | null, alignToGrid: boolean | null, 
+/**
+ * False when the layout was saved without moving icons, so Backlith
+ * leaves them where Windows puts them. Missing (older records) means
+ * icons were moved.
+ */
+movedIcons: boolean | null, };
