@@ -151,11 +151,15 @@ export async function readBytes(file: File): Promise<Uint8Array> {
   });
 }
 
+/** The name a pasted timetable is sent under: the schedule's own `name` names the calendar. */
+const PASTED = "pasted.json";
+
 function Uploads({ api, reload }: Props) {
   const [errors, setErrors] = useState<string[]>([]);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [replacing, setReplacing] = useState<{ name: string; fileName: string; bytes: Uint8Array } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [pasted, setPasted] = useState("");
 
   const send = async (fileName: string, bytes: Uint8Array, replace: boolean) => {
     setErrors([]);
@@ -163,6 +167,7 @@ function Uploads({ api, reload }: Props) {
     try {
       const status = await api.upload(fileName, bytes, replace);
       setNote({ ok: true, text: `Added: ${upcoming(status.eventCount)}.` });
+      if (fileName === PASTED) setPasted("");
       await reload();
     } catch (e) {
       const err = e as UploadError | string;
@@ -180,6 +185,12 @@ function Uploads({ api, reload }: Props) {
       return;
     }
     await send(file.name, await readBytes(file), false);
+  };
+  const addPasted = () => {
+    const text = pasted.trim();
+    // LLMs often wrap the JSON in ``` fences or a sentence: keep from the first { to the last }.
+    const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1) || text;
+    void send(PASTED, new TextEncoder().encode(json), false);
   };
   const copy = async (what: string, text: string) => {
     await copyText(text);
@@ -205,10 +216,26 @@ function Uploads({ api, reload }: Props) {
       </div>
       <div className="card stack" style={{ padding: 16, gap: 4, alignItems: "flex-start" }}>
         <p>Timetable in another format?</p>
-        <p className="caption">Copy the prompt, paste it into any LLM with your timetable, and drop the file it gives you here.</p>
+        <p className="caption">Copy the prompt, paste it into any LLM with your timetable, and paste its answer below.</p>
         <button type="button" className="btn" style={{ marginTop: 8 }} onClick={() => void api.llmPrompt().then((p) => copy("prompt", p))}>
           <Icon glyph={copied === "prompt" ? GLYPH.check : GLYPH.copy} />
           {copied === "prompt" ? "Copied" : "Copy prompt for an LLM"}
+        </button>
+        <label htmlFor="pasted-timetable" className="label" style={{ marginTop: 12 }}>
+          The LLM's answer
+        </label>
+        <textarea
+          id="pasted-timetable"
+          className="field"
+          rows={6}
+          value={pasted}
+          onChange={(e) => setPasted(e.target.value)}
+          placeholder="Paste the JSON here"
+          spellCheck={false}
+          style={{ resize: "vertical", fontFamily: "ui-monospace, Consolas, monospace", fontSize: 12 }}
+        />
+        <button type="button" className="btn accent" style={{ marginTop: 8 }} disabled={pasted.trim() === ""} onClick={addPasted}>
+          Add timetable
         </button>
       </div>
       {note && <Note tone={note.ok ? "good" : "error"}>{note.text}</Note>}
@@ -216,7 +243,7 @@ function Uploads({ api, reload }: Props) {
         <div className="infobar error" role="alert">
           <Icon glyph={GLYPH.error} />
           <div className="grow">
-            <p className="strong">The file has these problems:</p>
+            <p className="strong">The timetable has these problems:</p>
             <ul>
               {errors.map((e, i) => (
                 <li key={i}>{e}</li>

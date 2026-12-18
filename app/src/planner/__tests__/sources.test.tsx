@@ -67,6 +67,18 @@ test("same name asks to replace", async () => {
   await waitFor(() => expect(upload).toHaveBeenLastCalledWith("uni.json", expect.any(Uint8Array), true));
 });
 
+test("a pasted LLM answer is added without its code fence, then cleared", async () => {
+  const upload = vi.fn(async () => ({ id: "src-1", ok: true, message: null, eventCount: 12 }));
+  setup({ upload });
+  const box = screen.getByLabelText("The LLM's answer") as HTMLTextAreaElement;
+  fireEvent.change(box, { target: { value: 'Here it is:\n```json\n{ "name": "Uni" }\n```' } });
+  fireEvent.click(screen.getByRole("button", { name: "Add timetable" }));
+  expect(await screen.findByText("Added: 12 events in the next 8 weeks.")).toBeInTheDocument();
+  const [name, bytes, replace] = upload.mock.calls[0] as unknown as [string, Uint8Array, boolean];
+  expect([name, new TextDecoder().decode(bytes), replace]).toEqual(["pasted.json", '{ "name": "Uni" }', false]);
+  expect(box.value).toBe("");
+});
+
 test("copy prompt", async () => {
   setup();
   fireEvent.click(screen.getByRole("button", { name: "Copy prompt for an LLM" }));
