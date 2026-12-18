@@ -5,7 +5,7 @@ import { fitCount } from "../fit";
 import { formatHours, formatTime } from "../format";
 import { ink, theme, tint } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
-import { AllDayChips, DayName, FullnessBar, LEVEL_LABEL, levelColor, oneLine } from "./parts";
+import { AllDayChips, DayName, eventData, FullnessBar, LEVEL_LABEL, levelColor, oneLine } from "./parts";
 
 /** A card's head: day name, hours, level, bar and all-day chips. */
 export const DAY_STACK_HEAD_PX = 148;
@@ -29,6 +29,7 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
           <div
             key={day.date}
             data-testid="day-card"
+            data-date={day.date}
             style={{
               boxSizing: "border-box",
               padding: "16px 12px",
@@ -63,7 +64,7 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
                 }
                 const color = colors.get(it.calendarId) ?? theme.fallbackCalendar;
                 return (
-                  <div key={i} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: "8px 12px", borderRadius: 10, background: tint(color, it.counts ? 0.2 : 0.08), color: ink(color), opacity: it.done ? 0.45 : 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minWidth: 0 }}>
+                  <div key={i} {...eventData(it.calendarId, it.title, it.start, it.end)} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: "8px 12px", borderRadius: 10, background: tint(color, it.counts ? 0.2 : 0.08), color: ink(color), opacity: it.done ? 0.45 : 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minWidth: 0 }}>
                     <span style={{ ...oneLine, fontSize: 12, opacity: 0.8 }}>{range}</span>
                     <span data-testid="event-title" style={{ ...oneLine, fontSize: 14, fontWeight: 600 }}>
                       {settings.showTitles ? it.title : "Busy"}

@@ -34,6 +34,9 @@ export function levelColor(day: DayView): string {
 export { LEVEL_LABEL };
 
 /** Text that stays on one line and ends in an ellipsis when too long. */
+/** Marks a drawn event, so the planner's preview can tell which one was clicked. Nothing visible. */
+export const eventData = (calendarId: string, title: string, start: number, end: number) => ({ "data-calendar": calendarId, "data-title": title, "data-start": start, "data-end": end });
+
 export const oneLine = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const;
 
 /** All-day events. With titles hidden, each reads "All day": the switch is for people who share their screen. */

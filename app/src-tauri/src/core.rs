@@ -12,10 +12,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use backlith_core::{
-    build_week, build_week_from, check_schedule, decide_redraw, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
+    build_week, check_schedule, decide_redraw, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
     save_json, secret_key, validate_layout, week_dates, Base, CalendarSource, CalendarToolSettings, DateRange, DesktopIcon, IcsError,
     IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Settings, SettingsError, SourceKind, Times, UndoRecord,
-    WeekOptions, WeekView, When, ZoneOverflow, SETTINGS_VERSION,
+    WeekView, When, ZoneOverflow, SETTINGS_VERSION,
 };
 use backlith_sources::{normalize_link, FetchOutcome, Fetcher, SecretStore, MAX_CALENDAR_BYTES};
 use chrono::{Duration, NaiveDate, NaiveDateTime};
@@ -29,13 +29,13 @@ use crate::desktop::Desktop;
 /// lightness and not only in hue.
 pub const PALETTE: [&str; 8] = ["#5A8CF0", "#F5B65C", "#4FBF9F", "#E06C9F", "#9B8CF0", "#F08A5A", "#8FD15A", "#5AC8E0"];
 
-/// The file in `calendars/` holding the events added in the planner's week
-/// grid, in the schedule format. The file name marks the "My events"
+/// The file in `calendars/` holding the events added on the planner's preview,
+/// in the schedule format. The file name marks the "My events"
 /// calendar, rather than a new kind of source, so older versions of
 /// Backlith can still read settings.json.
 pub const MY_EVENTS_FILE: &str = "my-events.json";
 
-/// One event added in the planner's week grid. The fields are the schedule
+/// One event added on the planner's preview. The fields are the schedule
 /// format's own, as text, so the file's checker is the one that judges them.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -262,17 +262,7 @@ impl AppCore {
         build_week(&occurrences, now, &tool.week)
     }
 
-    /// The seven days from `start` with every enabled calendar and the
-    /// weekend, for the planner's week grid, which can show any week.
-    pub fn events_week(&self, now: NaiveDateTime, start: NaiveDate) -> WeekView {
-        let state = self.lock();
-        let options = WeekOptions { show_weekend: true, ..calendar_settings(&state.settings.layout).week };
-        let range = DateRange { from: start - Duration::days(1), to: start + Duration::days(8) };
-        let occurrences: Vec<Occurrence> = state.settings.calendars.iter().filter(|s| s.enabled).flat_map(|s| self.occurrences(s, &range)).collect();
-        build_week_from(start, &occurrences, now, &options)
-    }
-
-    /// The events added in the planner's week grid, by date and time.
+    /// The events added on the planner's preview, by date and time.
     pub fn planned_events(&self) -> Vec<PlannedEvent> {
         let Ok(bytes) = std::fs::read(self.calendars_dir().join(MY_EVENTS_FILE)) else { return Vec::new() };
         let Ok(file) = check_schedule(&bytes) else { return Vec::new() };
@@ -291,7 +281,7 @@ impl AppCore {
             .collect()
     }
 
-    /// Replaces the events added in the planner's week grid, checked as any
+    /// Replaces the events added on the planner's preview, checked as any
     /// schedule is. The "My events" calendar is made on first use and kept
     /// when its last event goes, so its colour and switch stay.
     pub fn save_planned_events(&self, mut events: Vec<PlannedEvent>) -> Result<(), String> {

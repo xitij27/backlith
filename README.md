@@ -32,7 +32,7 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 - **Your week on the desktop.** Every calendar in one view, with today highlighted, a line for "now", and a measure of how full each day is.
 - **Three calendar styles.** Day stacks, Skyline and Time grid.
 - **Any calendar.** Add a calendar's secret ICS link (Google, Outlook and others), or upload a timetable in Backlith's [schedule format](schemas/).
-- **Your own events.** Drag across the hours in the planner's week grid, as in Teams or Outlook, to add an event. It goes on the wallpaper straight away.
+- **Your own events.** Switch the planner's preview to **Add events** and drag across the hours on your calendar, as in Teams or Outlook. The event goes on the wallpaper straight away.
 - **Tidy icons.** Draw zones for your desktop icons. Backlith keeps icons inside them, moves new files into a zone within seconds, and puts them back after Explorer restarts or the display scaling changes.
 - **A plain wallpaper, not a running page.** Backlith draws the layout as a picture and sets it as the normal Windows wallpaper. No web engine stays running between redraws, so it idles at about 8 MB and 0% CPU ([measurements](docs/performance.md)).
 - **Easy to undo.** One click puts your icons and your old wallpaper back, and so does uninstalling.
@@ -109,7 +109,7 @@ The installers aren't code-signed yet, so SmartScreen doesn't know them. Choose 
 A minute after Backlith starts, and then once a day, it checks this repository's latest release. If there's a newer version, it downloads it, checks that it's signed with the project's key, installs it for your user and starts again. It waits while the planner is open, so you don't lose changes. To update straight away, choose **Check for updates** in the tray.
 
 **Can I click the calendar?**
-No. It's part of the wallpaper, a plain picture. To change what it shows, or to add an event, open the planner from the tray and use its **Events** tab.
+No. It's part of the wallpaper, a plain picture. To change what it shows, or to add an event, open the planner from the tray and switch its preview to **Add events**.
 
 **Do events I add in Backlith go to my Google or Outlook calendar?**
 No. Backlith only reads those calendars, through their links. Events you add go into Backlith's own "My events" calendar, on this computer.

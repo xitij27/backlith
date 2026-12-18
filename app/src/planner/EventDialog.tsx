@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Adding, changing or deleting one of your own events: the box that opens
+// from the preview in "Add events" mode. Events go into the "My events"
+// calendar, kept in the schedule format (calendars/my-events.json), and are
+// saved at once, like calendar sources.
+import { useState } from "react";
+import type { Api } from "../api";
+import type { PlannedEvent } from "../generated/PlannedEvent";
+import { Dialog, Note } from "./ui";
+
+/** The file that marks the "My events" calendar: MY_EVENTS_FILE in app/src-tauri/src/core.rs. */
+export const MY_EVENTS_FILE = "my-events.json";
+/** The schedule format has no 24:00, so an event ends by 23:59. */
+export const LAST_MINUTE = 23 * 60 + 59;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+export const toTime = (minute: number) => `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
+export const toMinute = (time: string) => {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+};
+export const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** `index` is the event's place in the list when changing one, null for a new one. */
+export type Draft = { index: number | null; event: PlannedEvent };
+
+const errorText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));
+
+export function EventDialog({ api, events, draft, onClose, reload }: { api: Api; events: PlannedEvent[]; draft: Draft; onClose: () => void; reload: () => Promise<void> }) {
+  const [event, setEvent] = useState(draft.event);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const set = (patch: Partial<PlannedEvent>) => setEvent({ ...event, ...patch });
+  const endsBeforeStart = event.start !== "" && event.end !== "" && event.end <= event.start;
+  const valid = event.title.trim() !== "" && event.date !== "" && event.start !== "" && !endsBeforeStart;
+
+  const save = async (list: PlannedEvent[]) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.savePlannedEvents(list);
+      onClose();
+      await reload();
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  };
+  const submit = () => {
+    if (!valid) return;
+    const saved = { ...event, title: event.title.trim() };
+    void save(draft.index === null ? [...events, saved] : events.map((e, i) => (i === draft.index ? saved : e)));
+  };
+
+  return (
+    <Dialog
+      title={draft.index === null ? "New event" : "Edit event"}
+      onCancel={onClose}
+      buttons={
+        <>
+          <button type="submit" form="event-form" className="btn accent" disabled={!valid || busy}>
+            {busy ? "Saving…" : "Save"}
+          </button>
+          {draft.index !== null && (
+            <button type="button" className="btn danger" disabled={busy} onClick={() => void save(events.filter((_, i) => i !== draft.index))}>
+              Delete
+            </button>
+          )}
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+        </>
+      }
+    >
+      <form
+        id="event-form"
+        className="stack"
+        style={{ gap: 12 }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <div>
+          <label htmlFor="event-title" className="label">
+            Title
+          </label>
+          <input id="event-title" className="field" autoFocus value={event.title} onChange={(e) => set({ title: e.target.value })} placeholder="Gym, call, deep work…" />
+        </div>
+        <div>
+          <label htmlFor="event-date" className="label">
+            Day
+          </label>
+          <input id="event-date" type="date" className="field" value={event.date} onChange={(e) => set({ date: e.target.value })} />
+        </div>
+        <div className="cluster" style={{ gap: 12 }}>
+          <div className="grow">
+            <label htmlFor="event-start" className="label">
+              Starts
+            </label>
+            <input id="event-start" type="time" step={300} className="field" value={event.start} onChange={(e) => set({ start: e.target.value })} />
+          </div>
+          <div className="grow">
+            <label htmlFor="event-end" className="label">
+              Ends
+            </label>
+            <input id="event-end" type="time" step={300} className="field" value={event.end} onChange={(e) => set({ end: e.target.value })} />
+          </div>
+        </div>
+        {endsBeforeStart && <p className="caption bad">The event must end after it starts, on the same day.</p>}
+        <p className="caption">It shows on your wallpaper straight away, in the “My events” calendar. It isn't added to Google, Outlook or any other calendar.</p>
+        {error && <Note tone="error">{error}</Note>}
+      </form>
+    </Dialog>
+  );
+}

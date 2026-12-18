@@ -32,9 +32,7 @@ export const api = {
   renderInput: () => invoke<RenderInput>("render_input"),
   /** The week with these calendar settings, without saving them. */
   previewWeek: (settings: CalendarToolSettings) => invoke<WeekView>("preview_week", { settings }),
-  /** The seven days from `start` (YYYY-MM-DD), every enabled calendar, weekend included. */
-  eventsWeek: (start: string) => invoke<WeekView>("events_week", { start }),
-  /** The events added in the planner's week grid. */
+  /** The events added on the planner's preview. */
   plannedEvents: () => invoke<PlannedEvent[]>("planned_events"),
   /** Replaces them all; rejects with the schedule checker's errors, one per line. */
   savePlannedEvents: (events: PlannedEvent[]) => invoke<void>("save_planned_events", { events }),

@@ -8,8 +8,6 @@ export const GLYPH = {
   cancel: 0xe711,
   more: 0xe712,
   chevronDown: 0xe70d,
-  chevronLeft: 0xe76b,
-  chevronRight: 0xe76c,
   delete: 0xe74d,
   undo: 0xe7a7,
   calendar: 0xe787,

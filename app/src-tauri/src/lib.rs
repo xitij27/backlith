@@ -205,7 +205,6 @@ pub fn run() {
             commands::llm_prompt,
             commands::render_input,
             commands::preview_week,
-            commands::events_week,
             commands::planned_events,
             commands::save_planned_events,
             commands::set_start_at_sign_in,

@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use backlith_core::{CalendarToolSettings, Layout, RenderInput, WeekView};
-use chrono::{NaiveDate, NaiveDateTime};
+use chrono::NaiveDateTime;
 use tauri::State;
 
 use crate::core::{AppCore, ApplyResult, PlannedEvent, PlannerState, SourceStatus, UploadError};
@@ -96,12 +96,6 @@ pub fn render_input(core: Core<'_>) -> Result<RenderInput, String> {
 #[tauri::command]
 pub fn preview_week(core: Core<'_>, settings: CalendarToolSettings) -> WeekView {
     core.preview_week(now(), settings)
-}
-
-/// The seven days from `start`, for the planner's week grid.
-#[tauri::command]
-pub fn events_week(core: Core<'_>, start: NaiveDate) -> WeekView {
-    core.events_week(now(), start)
 }
 
 #[tauri::command]

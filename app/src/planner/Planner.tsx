@@ -1,25 +1,32 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The planner window: the command bar, the screen preview, and the pane.
 // On first run the pane's tabs become setup steps that end on Apply.
+// After setup, the preview has two modes: Arrange (move and resize the
+// blocks) and Add events (drag on the calendar to add your own events).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api as realApi, type Api } from "../api";
 import type { ApplyResult } from "../generated/ApplyResult";
 import type { Layout } from "../generated/Layout";
+import type { PlannedEvent } from "../generated/PlannedEvent";
 import type { PlannerState } from "../generated/PlannerState";
 import type { WeekView } from "../generated/WeekView";
 import { toPx } from "../render/geometry";
 import { ApplyBar, AutoArrangeDialog } from "./ApplyBar";
-import { Canvas } from "./Canvas";
+import { Canvas, type Slot } from "./Canvas";
+import { EventDialog, isoDate, LAST_MINUTE, MY_EVENTS_FILE, toMinute, toTime, type Draft } from "./EventDialog";
 import { collides } from "./geometry";
-import { EventPlanner } from "./EventPlanner";
-import { SETUP_TABS, SidePanel, TABS, type Tab } from "./SidePanel";
-import { Note, Selector, Steps } from "./ui";
+import { SidePanel, TABS, type Tab } from "./SidePanel";
+import { dayOfMonth, formatTime, weekdayShort } from "../render/format";
+import { GLYPH, Icon, Menu, Note, Selector, Steps } from "./ui";
 
 // The window's parts around the preview, in CSS px (fluent.css's shell).
 const PANE_PX = 380;
 const BAR_PX = 56;
 const PAD_PX = 24;
 const CAPTION_PX = 52; // the 12 px gap and a caption of up to two lines
+const MODES_PX = 44; // the mode switch above the preview, and its gap
+/** How many of your coming events the "Your events" menu lists. */
+const MENU_EVENTS = 15;
 
 function applyMessage(r: ApplyResult): string {
   const moved = r.moved === 0 ? "Everything was already in place." : r.moved === 1 ? "Moved 1 icon." : `Moved ${r.moved} icons.`;
@@ -43,7 +50,7 @@ function useViewScale(screen: { w: number; h: number } | undefined): number {
     // clientWidth/Height leave out scrollbars, so the preview never causes one.
     const root = typeof document === "undefined" ? null : document.documentElement;
     const w = (root?.clientWidth || 1280) - PANE_PX - 2 * PAD_PX;
-    const h = (root?.clientHeight || 800) - BAR_PX - 2 * PAD_PX - CAPTION_PX;
+    const h = (root?.clientHeight || 800) - BAR_PX - 2 * PAD_PX - CAPTION_PX - MODES_PX;
     return Math.max(0.1, Math.min(w / screen.w, h / screen.h));
   }, [screen]);
   const [scale, setScale] = useState(compute);
@@ -67,6 +74,9 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [previewWeek, setPreviewWeek] = useState<WeekView | null>(null);
+  const [mode, setMode] = useState<"arrange" | "events">("arrange");
+  const [planned, setPlanned] = useState<PlannedEvent[]>([]);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const saved = useRef<Layout | null>(null);
 
   const reload = useCallback(async () => {
@@ -100,6 +110,16 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calendarKey, api, state]);
 
+  // Your own events, again after every reload (a save reloads).
+  useEffect(() => {
+    if (typeof api.plannedEvents !== "function") return;
+    let live = true;
+    api.plannedEvents().then((list) => live && setPlanned(list), () => {});
+    return () => {
+      live = false;
+    };
+  }, [api, state]);
+
   if (!state || !layout) {
     return (
       <div className="shell">
@@ -112,7 +132,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
 
   // The first run, until the first Apply or until the user skips it.
   const setup = state.firstRun && !skipped;
-  const step = SETUP_TABS.findIndex((t) => t.id === tab);
+  const step = TABS.findIndex((t) => t.id === tab);
   const canApply = layoutIsValid(layout, state);
 
   const run = async (work: () => Promise<string>) => {
@@ -142,6 +162,24 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       return "Saved. Your icons were not moved, so they may cover your tools.";
     });
   const askThenApply = () => (state.autoArrange || state.alignToGrid ? setAsking(true) : void apply());
+
+  const addingEvents = !setup && mode === "events";
+  const mine = state.settings.calendars.find((c) => c.kind.kind === "schedule" && c.kind.file === MY_EVENTS_FILE);
+  const today = isoDate(new Date());
+  /** A new event on `date`: the next hour today, 9 am on other days, unless the press gave times. */
+  const newEvent = (date: string, start: number | null = null, end: number | null = null) => {
+    const from = start ?? (date === today ? Math.min(22, new Date().getHours() + 1) : 9) * 60;
+    setDraft({ index: null, event: { title: "", date, start: toTime(from), end: toTime(end ?? Math.min(LAST_MINUTE, from + 60)) } });
+  };
+  const onSlot = (slot: Slot) => {
+    const hit = slot.hit;
+    if (hit && mine && hit.calendarId === mine.id) {
+      const index = planned.findIndex((e) => e.date === slot.date && e.title === hit.title && toMinute(e.start) === hit.start && toMinute(e.end) === hit.end);
+      if (index >= 0) return setDraft({ index, event: planned[index] });
+    }
+    newEvent(slot.date, slot.start, slot.end);
+  };
+  const coming = planned.map((event, index) => ({ event, index })).filter(({ event }) => event.date >= today).slice(0, MENU_EVENTS);
 
   const select = (id: string) => {
     setSelectedId(id);
@@ -178,36 +216,69 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       </div>
       <main className="workspace">
         <div className="stage">
-          {tab === "events" ? (
-            <EventPlanner api={api} state={state} reload={reload} locale={locale} />
-          ) : (
+          {!setup && (
+            <div className="modes">
+              <div className="segmented" role="group" aria-label="What the preview does">
+                <button type="button" className="btn" aria-pressed={mode === "arrange"} onClick={() => setMode("arrange")}>
+                  Arrange
+                </button>
+                <button type="button" className="btn" aria-pressed={mode === "events"} onClick={() => setMode("events")}>
+                  Add events
+                </button>
+              </div>
+              {addingEvents && (
+                <>
+                  <button type="button" className="btn" onClick={() => newEvent(today)}>
+                    <Icon glyph={GLYPH.add} />
+                    New event
+                  </button>
+                  {coming.length > 0 && (
+                    <Menu
+                      label="Your events"
+                      glyph={GLYPH.calendar}
+                      items={coming.map(({ event, index }) => ({
+                        label: `${event.title} · ${weekdayShort(event.date, locale)} ${dayOfMonth(event.date)}, ${formatTime(toMinute(event.start), locale)}`,
+                        onSelect: () => setDraft({ index, event }),
+                      }))}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          <Canvas
+            state={previewWeek ? { ...state, week: previewWeek } : state}
+            layout={layout}
+            baseImageUrl={layout.base.kind === "image" ? api.assetUrl?.(layout.base.path) : undefined}
+            onChange={setLayout}
+            viewScale={viewScale}
+            selectedId={selectedId}
+            onSelect={select}
+            locale={locale}
+            mode={addingEvents ? "events" : "arrange"}
+            onSlot={onSlot}
+          />
+          {addingEvents ? (
             <>
-              <Canvas
-                state={previewWeek ? { ...state, week: previewWeek } : state}
-                layout={layout}
-                baseImageUrl={layout.base.kind === "image" ? api.assetUrl?.(layout.base.path) : undefined}
-                onChange={setLayout}
-                viewScale={viewScale}
-                selectedId={selectedId}
-                onSelect={select}
-                locale={locale}
-              />
-              <p className="caption">Drag the blocks to move them, and their edges to resize them. Nothing on your desktop changes until you apply.</p>
+              <p className="caption">Drag down a day on the calendar to add an event, or click one of your events to change it. Your events show on the wallpaper straight away.</p>
+              {mine && !mine.enabled && <Note tone="error">“My events” is switched off on the Calendars tab, so your events don't show.</Note>}
             </>
+          ) : (
+            <p className="caption">Drag the blocks to move them, and their edges to resize them. Nothing on your desktop changes until you apply.</p>
           )}
         </div>
         <aside className="pane">
-          <header>{setup ? <Steps steps={SETUP_TABS} current={step} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={setTab} />}</header>
+          <header>{setup ? <Steps steps={TABS} current={step} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={setTab} />}</header>
           <div className="content" id="pane-content" role={setup ? undefined : "tabpanel"} aria-labelledby={setup ? undefined : `tab-${tab}`}>
             <SidePanel tab={tab} api={api} state={state} layout={layout} selectedId={selectedId} onSelect={setSelectedId} setLayout={setLayout} reload={reload} />
           </div>
           {setup && (
             <footer>
-              <button type="button" className="btn" disabled={step === 0} onClick={() => setTab(SETUP_TABS[step - 1].id)}>
+              <button type="button" className="btn" disabled={step === 0} onClick={() => setTab(TABS[step - 1].id)}>
                 Back
               </button>
-              {step < SETUP_TABS.length - 1 ? (
-                <button type="button" className="btn accent" onClick={() => setTab(SETUP_TABS[step + 1].id)}>
+              {step < TABS.length - 1 ? (
+                <button type="button" className="btn accent" onClick={() => setTab(TABS[step + 1].id)}>
                   Next
                 </button>
               ) : (
@@ -219,6 +290,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           )}
         </aside>
       </main>
+      {draft && <EventDialog key={JSON.stringify(draft)} api={api} events={planned} draft={draft} onClose={() => setDraft(null)} reload={reload} />}
       {asking && <AutoArrangeDialog autoArrange={state.autoArrange} alignToGrid={state.alignToGrid} onContinue={() => void apply()} onSaveOnly={() => void saveOnly()} onCancel={() => setAsking(false)} />}
     </div>
   );

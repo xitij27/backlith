@@ -535,12 +535,3 @@ fn an_upload_named_my_events_does_not_replace_the_planners_events() {
     e.core.upload("mine.json".into(), mine.into_bytes(), false).unwrap();
     assert_eq!(e.core.planned_events().len(), 1);
 }
-
-#[test]
-fn events_week_shows_any_week_with_the_weekend() {
-    let e = env();
-    e.core.save_planned_events(vec![planned("Later", "2026-12-06", "10:00", "11:00")]).unwrap();
-    let week = e.core.events_week(at("2026-11-25T13:40"), chrono::NaiveDate::from_ymd_opt(2026, 11, 30).unwrap());
-    assert_eq!(week.days.len(), 7);
-    assert_eq!(week.days[6].events[0].title, "Later", "Sunday 6 December");
-}

@@ -3,109 +3,147 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { vi } from "vitest";
 import type { Api } from "../../api";
 import type { PlannedEvent } from "../../generated/PlannedEvent";
-import { addDays, EventPlanner, MY_EVENTS_FILE, mondayOf } from "../EventPlanner";
+import type { PlannerState } from "../../generated/PlannerState";
+import { MY_EVENTS_FILE } from "../EventDialog";
+import { Planner } from "../Planner";
 import { plannerState } from "./fixture";
 
-const HOUR_PX = 48;
 const CLIMBING: PlannedEvent = { title: "Climbing", date: "2026-11-26", start: "18:00", end: "19:00" };
 
-function setup(planned: PlannedEvent[] = [], overrides: Partial<Record<keyof Api, unknown>> = {}) {
+/** The fixture with a "My events" calendar holding `planned`, drawn in the week as the core would. */
+function withMine(planned: PlannedEvent[], style: "timeGrid" | "dayStacks" = "timeGrid"): PlannerState {
   const state = plannerState();
   state.settings.calendars.push({ id: "mine", name: "My events", color: "#8FD15A", enabled: true, kind: { kind: "schedule", file: MY_EVENTS_FILE } });
-  // The core's week holds the planner's own events too; the grid must not draw them twice.
-  const week = structuredClone(state.week);
-  week.days.find((d) => d.date === "2026-11-26")!.events.push({ calendarId: "mine", title: "Climbing", location: null, startMinute: 1080, endMinute: 1140, done: false, countsAsBusy: true, continuesFromPreviousDay: false, continuesToNextDay: false });
+  for (const item of state.settings.layout.items) if (item.item.kind === "calendar") item.item.style = style;
+  for (const p of planned) {
+    const [sh, sm] = p.start.split(":").map(Number);
+    const [eh, em] = p.end.split(":").map(Number);
+    state.week.days.find((d) => d.date === p.date)?.events.push({ calendarId: "mine", title: p.title, location: null, startMinute: sh * 60 + sm, endMinute: eh * 60 + em, done: false, countsAsBusy: true, continuesFromPreviousDay: false, continuesToNextDay: false });
+  }
+  return state;
+}
+
+function setup(planned: PlannedEvent[] = [], state = withMine(planned), extra: Partial<Record<keyof Api, unknown>> = {}) {
   const api = {
-    eventsWeek: vi.fn(async () => week),
+    plannerState: vi.fn(async () => state),
     plannedEvents: vi.fn(async () => planned),
     savePlannedEvents: vi.fn(async () => {}),
-    ...overrides,
+    ...extra,
   } as unknown as Api;
-  const reload = vi.fn(async () => {});
-  render(<EventPlanner api={api} state={state} reload={reload} locale="en-GB" />);
-  return { api, reload };
+  render(<Planner api={api} locale="en-GB" />);
+  return api;
 }
 
-async function day(date: string) {
-  await screen.findAllByText("Standup");
-  return screen.getAllByTestId("plan-day").find((d) => d.dataset.date === date)!;
+// jsdom lays nothing out: give each Time grid column 1 px per minute, from its first hour.
+beforeEach(() => {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const col = this as HTMLElement;
+    return col.dataset?.from ? new DOMRect(0, 0, 100, Number(col.dataset.to) - Number(col.dataset.from)) : new DOMRect(0, 0, 0, 0);
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+async function addEventsMode() {
+  fireEvent.click(await screen.findByRole("button", { name: "Add events" }));
+}
+const column = (date: string) => screen.getByTestId("preview").querySelector(`[data-date="${date}"]`)!;
+/** A press at `fromMinute` after the column's first hour (7 am), dragged to `toMinute`. */
+function drag(el: Element, fromMinute: number, toMinute: number) {
+  fireEvent.pointerDown(el, { clientY: fromMinute, pointerId: 1, pointerType: "mouse", button: 0 });
+  fireEvent.pointerMove(el, { clientY: toMinute, pointerId: 1, pointerType: "mouse" });
+  fireEvent.pointerUp(el, { clientY: toMinute, pointerId: 1, pointerType: "mouse" });
 }
 
-function drag(el: Element, fromHour: number, toHour: number) {
-  fireEvent.pointerDown(el, { clientY: fromHour * HOUR_PX, pointerId: 1, pointerType: "mouse", button: 0 });
-  fireEvent.pointerMove(el, { clientY: toHour * HOUR_PX, pointerId: 1, pointerType: "mouse" });
-  fireEvent.pointerUp(el, { clientY: toHour * HOUR_PX, pointerId: 1, pointerType: "mouse" });
-}
+test("the preview starts in Arrange, and Add events puts the frames away", async () => {
+  setup();
+  expect(await screen.findByRole("button", { name: "Arrange" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByTestId("frame-zone-1")).toBeInTheDocument();
+  await addEventsMode();
+  expect(screen.queryByTestId("frame-zone-1")).toBeNull();
+  expect(screen.getByText(/Drag down a day on the calendar to add an event/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Arrange" }));
+  expect(screen.getByTestId("frame-zone-1")).toBeInTheDocument();
+});
 
-test("dragging down a day picks the time, and Save adds the event", async () => {
-  const { api, reload } = setup([CLIMBING]);
-  drag(await day("2026-11-24"), 9, 10.5);
+test("dragging down a day on the calendar picks the time, and Save adds the event", async () => {
+  const api = setup([CLIMBING]);
+  await addEventsMode();
+  drag(column("2026-11-24"), 120, 210); // 9:00, dragged to 10:30
   const dialog = screen.getByRole("dialog", { name: "New event" });
+  expect(within(dialog).getByLabelText("Day")).toHaveValue("2026-11-24");
   expect(within(dialog).getByLabelText("Starts")).toHaveValue("09:00");
   expect(within(dialog).getByLabelText("Ends")).toHaveValue("10:45");
   expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
   fireEvent.change(within(dialog).getByLabelText("Title"), { target: { value: "  Deep work " } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
   await waitFor(() => expect(api.savePlannedEvents).toHaveBeenCalledWith([CLIMBING, { title: "Deep work", date: "2026-11-24", start: "09:00", end: "10:45" }]));
-  expect(reload).toHaveBeenCalled();
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(api.plannerState).toHaveBeenCalledTimes(2);
 });
 
-test("a click without dragging gives half an hour", async () => {
+test("a click without dragging gives half an hour, even on another calendar's event", async () => {
   setup();
-  drag(await day("2026-11-25"), 14, 14);
-  expect(screen.getByLabelText("Starts")).toHaveValue("14:00");
-  expect(screen.getByLabelText("Ends")).toHaveValue("14:30");
+  await addEventsMode();
+  const standup = within(column("2026-11-25") as HTMLElement).getByText("Standup");
+  drag(standup, 120, 120);
+  expect(screen.getByRole("dialog", { name: "New event" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Starts")).toHaveValue("09:00");
+  expect(screen.getByLabelText("Ends")).toHaveValue("09:30");
 });
 
-test("your events are drawn once, and can be changed or deleted", async () => {
-  const { api } = setup([CLIMBING]);
-  await day("2026-11-26");
-  expect(await screen.findAllByRole("button", { name: /^Climbing,/ })).toHaveLength(1);
-  expect(screen.getAllByText("Climbing")).toHaveLength(1);
-  // Other calendars' events are shown, but aren't buttons.
-  expect(screen.queryByRole("button", { name: /Standup/ })).not.toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole("button", { name: /^Climbing,/ }));
+test("clicking one of your events opens it to change or delete", async () => {
+  const api = setup([CLIMBING]);
+  await addEventsMode();
+  const mine = within(column("2026-11-26") as HTMLElement).getByText("Climbing");
+  drag(mine, 660, 660);
   const dialog = screen.getByRole("dialog", { name: "Edit event" });
   fireEvent.change(within(dialog).getByLabelText("Ends"), { target: { value: "19:30" } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
   await waitFor(() => expect(api.savePlannedEvents).toHaveBeenCalledWith([{ ...CLIMBING, end: "19:30" }]));
 
-  fireEvent.click(screen.getByRole("button", { name: /^Climbing,/ }));
+  drag(within(column("2026-11-26") as HTMLElement).getByText("Climbing"), 660, 660);
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(api.savePlannedEvents).toHaveBeenLastCalledWith([]));
 });
 
+test("in a style without hours, clicking a day opens it at 9 am", async () => {
+  setup([], withMine([], "dayStacks"));
+  await addEventsMode();
+  drag(column("2026-11-27"), 0, 0);
+  expect(screen.getByLabelText("Day")).toHaveValue("2026-11-27");
+  expect(screen.getByLabelText("Starts")).toHaveValue("09:00");
+  expect(screen.getByLabelText("Ends")).toHaveValue("10:00");
+});
+
+test("your coming events can be opened from a menu, without the pointer", async () => {
+  const later: PlannedEvent = { title: "Dentist again", date: "2099-01-05", start: "08:30", end: "09:00" };
+  setup([CLIMBING, later]);
+  await addEventsMode();
+  fireEvent.click(screen.getByRole("button", { name: "Your events" }));
+  // Past events aren't listed.
+  expect(screen.queryByRole("menuitem", { name: /Climbing/ })).toBeNull();
+  fireEvent.click(screen.getByRole("menuitem", { name: /^Dentist again · / }));
+  expect(screen.getByRole("dialog", { name: "Edit event" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Starts")).toHaveValue("08:30");
+});
+
 test("an end before the start can't be saved, and the core's errors show", async () => {
-  setup([], { savePlannedEvents: vi.fn(async () => Promise.reject("Event 1 (Gym): `title` is missing.")) });
-  drag(await day("2026-11-24"), 9, 9);
+  setup([], withMine([]), { savePlannedEvents: vi.fn(async () => Promise.reject("Event 1 (Gym): `title` is missing.")) });
+  await addEventsMode();
+  fireEvent.click(screen.getByRole("button", { name: "New event" }));
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Gym" } });
+  fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "10:00" } });
   fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "08:00" } });
   expect(screen.getByText("The event must end after it starts, on the same day.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-  fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "10:00" } });
+  fireEvent.change(screen.getByLabelText("Ends"), { target: { value: "11:00" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByText("Event 1 (Gym): `title` is missing.")).toBeInTheDocument();
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
 
-test("the week arrows ask for the week before and after", async () => {
-  const { api } = setup();
-  await day("2026-11-24");
-  const monday = mondayOf(new Date());
-  expect(api.eventsWeek).toHaveBeenLastCalledWith(monday);
-  fireEvent.click(screen.getByRole("button", { name: "Next week" }));
-  await waitFor(() => expect(api.eventsWeek).toHaveBeenLastCalledWith(addDays(monday, 7)));
-  fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
-  fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
-  await waitFor(() => expect(api.eventsWeek).toHaveBeenLastCalledWith(addDays(monday, -7)));
-});
-
-test("dates step across months and a daylight-saving change", () => {
-  expect(addDays("2026-10-24", 7)).toBe("2026-10-31");
-  expect(addDays("2026-11-30", 1)).toBe("2026-12-01");
-  expect(addDays("2027-01-01", -1)).toBe("2026-12-31");
-  expect(mondayOf(new Date(2026, 11, 20, 23, 30))).toBe("2026-12-14");
-  expect(mondayOf(new Date(2026, 11, 14, 0, 5))).toBe("2026-12-14");
+test("the first run's steps have no mode switch", async () => {
+  setup([], { ...withMine([]), firstRun: true });
+  expect(await screen.findByRole("heading", { name: "Set up Backlith" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Add events" })).toBeNull();
 });

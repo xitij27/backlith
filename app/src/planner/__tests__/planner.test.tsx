@@ -101,14 +101,3 @@ test("the setup can be skipped", async () => {
   expect(screen.getByRole("button", { name: "Apply" })).toBeInTheDocument();
   expect(screen.getByRole("tablist", { name: "Planner sections" })).toBeInTheDocument();
 });
-
-test("the Events tab swaps the screen preview for the week grid", async () => {
-  const api = fakeApi({ eventsWeek: vi.fn(async () => plannerState().week), plannedEvents: vi.fn(async () => []) });
-  render(<Planner api={api} locale="en-GB" />);
-  fireEvent.click(await screen.findByRole("tab", { name: "Events" }));
-  expect(screen.getByRole("heading", { name: "Add your own events" })).toBeInTheDocument();
-  expect(await screen.findAllByTestId("plan-day")).toHaveLength(7);
-  expect(screen.queryByTestId("frame-zone-1")).toBeNull();
-  fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
-  expect(screen.getByTestId("frame-zone-1")).toBeInTheDocument();
-});

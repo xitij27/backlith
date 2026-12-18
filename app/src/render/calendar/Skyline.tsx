@@ -5,7 +5,7 @@ import { fitCount, skylineFillPx } from "../fit";
 import { formatHours, formatTime } from "../format";
 import { theme } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
-import { AllDayChips, DayName, LEVEL_LABEL, oneLine } from "./parts";
+import { AllDayChips, DayName, eventData, LEVEL_LABEL, oneLine } from "./parts";
 
 const HEAD_PX = 64;
 const ROW_PX = 24;
@@ -28,6 +28,7 @@ export function Skyline({ week, settings, colors, height, locale }: StyleProps) 
           <div
             key={day.date}
             data-testid="day-column"
+            data-date={day.date}
             style={{ position: "relative", overflow: "hidden", borderRadius: 16, background: "rgba(255,255,255,0.025)", border: `1px solid ${day.isToday ? "rgba(230,235,242,0.45)" : "rgba(255,255,255,0.07)"}`, minWidth: 0 }}
           >
             <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: fill, boxSizing: "border-box", padding: "14px 16px", background: FILL[day.level].fill, borderTop: `2px solid ${FILL[day.level].edge}`, display: "flex", flexDirection: "column", gap: 4 }}>
@@ -41,7 +42,7 @@ export function Skyline({ week, settings, colors, height, locale }: StyleProps) 
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 {day.events.slice(0, shown).map((e, i) => (
-                  <div key={i} style={{ height: ROW_PX - 4, display: "flex", alignItems: "center", gap: 8, opacity: e.done ? 0.45 : 1, minWidth: 0 }}>
+                  <div key={i} {...eventData(e.calendarId, e.title, e.startMinute, e.endMinute)} style={{ height: ROW_PX - 4, display: "flex", alignItems: "center", gap: 8, opacity: e.done ? 0.45 : 1, minWidth: 0 }}>
                     <span style={{ flex: "none", width: 8, height: 8, borderRadius: 4, background: colors.get(e.calendarId) ?? theme.fallbackCalendar }} />
                     <span style={{ flex: "none", fontSize: 12, color: theme.muted }}>{formatTime(e.startMinute, locale)}</span>
                     <span data-testid="event-title" style={{ ...oneLine, fontSize: 13, color: theme.text }}>

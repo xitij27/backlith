@@ -6,7 +6,7 @@ import { eventText, lanes, visibleHours } from "../fit";
 import { formatHours, formatTime } from "../format";
 import { ink, theme, tint } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
-import { AllDayChips, DayName, FullnessBar, LEVEL_LABEL, levelColor, oneLine } from "./parts";
+import { AllDayChips, DayName, eventData, FullnessBar, LEVEL_LABEL, levelColor, oneLine } from "./parts";
 
 const DAY_HEAD_PX = 92;
 
@@ -19,6 +19,7 @@ function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: Da
   return (
     <div
       data-lane={`${lane.lane}/${lane.of}`}
+      {...eventData(e.calendarId, e.title, e.startMinute, e.endMinute)}
       style={{
         position: "absolute",
         left: `calc(${(lane.lane * 100) / lane.of}% + 4px)`,
@@ -78,7 +79,7 @@ export function TimeGrid({ week, settings, colors, height, locale }: StyleProps)
           {week.days.map((day) => {
             const placed = lanes(day.events);
             return (
-            <div key={day.date} data-testid="day-column" style={{ position: "relative", borderLeft: `1px solid ${theme.line}`, background: day.isToday ? "rgba(255,255,255,0.035)" : "transparent" }}>
+            <div key={day.date} data-testid="day-column" data-date={day.date} data-from={from * 60} data-to={to * 60} style={{ position: "relative", borderLeft: `1px solid ${theme.line}`, background: day.isToday ? "rgba(255,255,255,0.035)" : "transparent" }}>
               {day.events.map((e, i) => (
                 <EventBlock
                   key={i}
