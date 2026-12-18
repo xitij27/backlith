@@ -897,6 +897,7 @@ The author: "we really need to start using this in our computer … Is there a w
 - **Checked on Linux/WSL:** the Linux build and all workspace tests pass. A cross-compiled x64 build with the release config and the key makes `Backlith_1.2.0_x64-setup.exe` and its `.sig`, and a build without either still works.
 - **Not checked yet:** an update actually installing and Backlith starting again on Windows. That needs a published release newer than the installed one, so it can first be seen when 1.2.1 comes out. The release workflow and `tauri-action` haven't run yet.
 - Copies on 1.1.0 or earlier have no updater: 1.2.0 has to be installed by hand once.
+- **Later the same day,** the author: "stop keeping everything as auto-update … it's hard to … really see how it's going … add a way with which we can manually update if the auto-update has not done its job yet." The daily check stays. The tray has **Check for updates**, and that item's label reports the last check (checking, up to date, close the planner to update to X, couldn't check), from the manual or the daily check. **Ruling (Claude):** a label in the tray menu, not a notification or a dialog, which would need another plugin. The planner still holds an update back, even a manual one, so an edit isn't lost. The tray's first line and the planner's title bar show the running version (the author asked for both).
 
 ## Calendar data
 

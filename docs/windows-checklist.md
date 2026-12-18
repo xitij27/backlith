@@ -51,6 +51,8 @@ Before you start: note the Windows version and system type (Settings › System 
 
 Needs the previous version installed and running, with the planner closed. Do it after publishing.
 
+- [ ] Tray › "Check for updates" with the planner open. **Expect:** the item reads "Checking for updates…", then "Close the planner to update to <version>". Close the planner and choose it again: Backlith quits and comes back as the new version (the tray's first line shows it).
+- [ ] Tray › "Check for updates" on the newest version. **Expect:** "Up to date · check again".
 - [ ] Wait a minute after the new release is published, then start the previous version (or restart it). **Expect:** within about two minutes Backlith quits and comes back on its own; the installed-apps entry shows the new version; the layout, calendars and `Run` value are kept, and no Desktop shortcut appears.
 
 ## Measurements

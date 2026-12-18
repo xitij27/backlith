@@ -76,6 +76,7 @@ Backlith then runs in the tray. It redraws the wallpaper every 5 minutes, or str
 | **Pause** | Stop changing the wallpaper and moving icons. |
 | **Put my icons back** | Return every icon to where it was before Apply. |
 | **Restore my old wallpaper** | Bring back the wallpaper you had before Backlith. |
+| **Check for updates** | Look for a new version now and install it. The item's label then says how it went. |
 | **Quit** | Stop Backlith until the next sign-in. |
 
 Backlith starts when you sign in to Windows. You can turn that off in the planner, under **More options** (**⋯**).
@@ -104,7 +105,7 @@ A secret ICS link gives full read access to a calendar, so Backlith treats it li
 The installers aren't code-signed yet, so SmartScreen doesn't know them. Choose **More info › Run anyway**. You can check the download against the SHA-256 listed in the release notes, or build it yourself.
 
 **How do updates work?**
-A minute after Backlith starts, and then once a day, it checks this repository's latest release. If there's a newer version, it downloads it, checks that it's signed with the project's key, installs it for your user and starts again. It waits while the planner is open, so you don't lose changes.
+A minute after Backlith starts, and then once a day, it checks this repository's latest release. If there's a newer version, it downloads it, checks that it's signed with the project's key, installs it for your user and starts again. It waits while the planner is open, so you don't lose changes. To update straight away, choose **Check for updates** in the tray.
 
 **Can I click the calendar?**
 No. It's part of the wallpaper, a plain picture. To change what it shows, open the planner from the tray.

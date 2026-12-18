@@ -87,6 +87,8 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
     let item = |id: &str, label: &str| MenuItem::with_id(app, id, label, true, None::<&str>);
     let pause = CheckMenuItem::with_id(app, "pause", "Pause", true, paused, None::<&str>)?;
     app.manage(PauseItem(pause.clone()));
+    let update = item("update", "Check for updates")?;
+    app.manage(updates::UpdateItem(update.clone()));
     let menu = Menu::with_items(
         app,
         &[
@@ -100,6 +102,7 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
             &item("icons", "Put my icons back")?,
             &item("wallpaper", "Restore my old wallpaper")?,
             &PredefinedMenuItem::separator(app)?,
+            &update,
             &item("quit", "Quit")?,
         ],
     )?;
@@ -133,6 +136,7 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
                     }
                     Err(e) => eprintln!("Backlith: {e}"),
                 },
+                "update" => updates::check_now(app),
                 "quit" => app.exit(0),
                 _ => {}
             }
