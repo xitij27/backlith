@@ -63,11 +63,16 @@ export function lanes(events: { startMinute: number; endMinute: number }[]): { l
  * title alone (1), or nothing (0), and the font and vertical padding that
  * fit. At 125% and 150% blocks are shorter in CSS px, so text must follow.
  */
-export function eventText(heightPx: number): { lines: 0 | 1 | 2; fontPx: number; padY: number } {
-  if (heightPx >= 44) return { lines: 2, fontPx: 12.5, padY: 6 };
-  if (heightPx >= 21) return { lines: 1, fontPx: 12.5, padY: 2 };
-  if (heightPx >= 9) return { lines: 1, fontPx: Math.min(12.5, Math.floor(((heightPx - 2) / 1.2) * 2) / 2), padY: 1 };
-  return { lines: 0, fontPx: 0, padY: 0 };
+export function eventText(heightPx: number): { lines: 0 | 1 | 2; fontPx: number; padY: number; titleLines: number; timeLines: number } {
+  if (heightPx >= 44) {
+    // A tall block lets a long title wrap instead of ending in "…": the title's lines are 12.5 × 1.3 px, the time's about 15.
+    const room = heightPx - 2 * 6;
+    const timeLines = room >= 65 ? 2 : 1;
+    return { lines: 2, fontPx: 12.5, padY: 6, titleLines: Math.max(1, Math.floor((room - timeLines * 15) / 16.25)), timeLines };
+  }
+  if (heightPx >= 21) return { lines: 1, fontPx: 12.5, padY: 2, titleLines: 1, timeLines: 0 };
+  if (heightPx >= 9) return { lines: 1, fontPx: Math.min(12.5, Math.floor(((heightPx - 2) / 1.2) * 2) / 2), padY: 1, titleLines: 1, timeLines: 0 };
+  return { lines: 0, fontPx: 0, padY: 0, titleLines: 0, timeLines: 0 };
 }
 
 /** Side padding of a zone's label: less on narrow zones. */

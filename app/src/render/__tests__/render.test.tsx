@@ -98,12 +98,9 @@ test("zones draw their labels at their rects", () => {
   expect(zone.style.height).toBe("1032px");
 });
 
-test("long titles end with an ellipsis", () => {
+test("long titles never spill out of their block", () => {
   render(<Wallpaper input={withCalendar("timeGrid")} locale="en-GB" />);
-  for (const title of screen.getAllByTestId("event-title")) {
-    expect(title.style.textOverflow).toBe("ellipsis");
-    expect(title.style.whiteSpace).toBe("nowrap");
-  }
+  for (const title of screen.getAllByTestId("event-title")) expect(title.style.overflow).toBe("hidden");
 });
 
 test("week header sums", () => {
@@ -162,6 +159,15 @@ test("an event shows only what fits its height", () => {
   expect(eventText(15).fontPx).toBeLessThan(12.5);
   expect(eventText(15).fontPx * 1.2 + eventText(15).padY * 2).toBeLessThanOrEqual(15);
   expect(eventText(6)).toMatchObject({ lines: 0 });
+});
+
+test("a tall event's title wraps over the lines its height has room for", () => {
+  expect(eventText(44)).toMatchObject({ titleLines: 1, timeLines: 1 });
+  expect(eventText(90)).toMatchObject({ titleLines: 2, timeLines: 2 });
+  for (const h of [44, 60, 90, 435]) {
+    const f = eventText(h);
+    expect(f.titleLines * 16.25 + f.timeLines * 15 + 2 * f.padY).toBeLessThanOrEqual(h);
+  }
 });
 
 test("a zone label shrinks to fit a narrow zone", () => {

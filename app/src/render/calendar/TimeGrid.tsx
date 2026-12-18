@@ -9,6 +9,9 @@ import type { StyleProps } from "./CalendarBlock";
 import { AllDayChips, DayName, FullnessBar, LEVEL_LABEL, levelColor, oneLine } from "./parts";
 
 const DAY_HEAD_PX = 92;
+
+/** Up to `lines` lines, ending in "…" only if the text needs more; a word too long for the width breaks. */
+const clamp = (lines: number) => ({ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines, overflow: "hidden", overflowWrap: "break-word", hyphens: "auto" }) as const;
 const GUTTER_PX = 56;
 
 function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: DayEvent; top: number; height: number; color: string; showTitles: boolean; locale?: string; lane: { lane: number; of: number } }) {
@@ -35,11 +38,11 @@ function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: Da
       }}
     >
       {fit.lines > 0 && (
-        <div data-testid="event-title" style={{ ...oneLine, fontWeight: 600 }}>
+        <div data-testid="event-title" style={{ ...(fit.lines === 2 ? clamp(fit.titleLines) : oneLine), fontWeight: 600 }}>
           {showTitles ? e.title : "Busy"}
         </div>
       )}
-      {fit.lines === 2 && <div style={{ ...oneLine, opacity: 0.8, fontSize: 11.5 }}>{`${formatTime(e.startMinute, locale)} – ${formatTime(e.endMinute % 1440, locale)}`}</div>}
+      {fit.lines === 2 && <div style={{ ...clamp(fit.timeLines), opacity: 0.8, fontSize: 11.5 }}>{`${formatTime(e.startMinute, locale)} – ${formatTime(e.endMinute % 1440, locale)}`}</div>}
     </div>
   );
 }
