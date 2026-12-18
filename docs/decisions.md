@@ -880,6 +880,7 @@ The author: "audit the features and compare it with other online offerings, I do
 - But calendar-on-the-wallpaper is no longer empty: four small projects started between 9 November and 15 December 2026 (none with a star yet), and **Dayvu** is a paid Windows app ($2.99/month or $49 once) that pins Google Calendar or Outlook behind the icons, with reminders, any monitor, and one calendar at a time.
 - A gap that is a bug: declined invitations are counted as busy time. `ics.rs` drops cancelled events and doesn't count free ones, but ignores the user's own `PARTSTAT=DECLINED`.
 - Claude's recommended order: leave out declined invitations, "now and next" above the week, a second tool (progress or weather, then tasks), a "Show my week" window with a hotkey, better "how busy". Not decided; the author picks.
+- The author then asked for a plan for these: plan 3, `docs/superpowers/plans/2026-12-18-backlith-audit-recommendations.md`, written by Claude on 18 December 2026. It holds four questions for the author (declined events dropped or faded, Progress or Weather first, the tray label and hotkey for "Show my week", working hours), each with Claude's suggested answer, and suggests releasing it as 1.3.0, 1.4.0 and 1.5.0. Not started.
 
 ## Automatic updates, 1.2.0 (18 December 2026)
 
@@ -937,7 +938,7 @@ Settled since 22 November 2026: the language (Rust and TypeScript, one Tauri app
 - Whether an automatic update restarts Backlith on Windows (first seen with 1.2.1; see "Automatic updates, 1.2.0").
 - The open items in "Every failure or problem met in plan 2" above: finding Backlith after a restart, the planner opening off-screen, and clipping at 150%.
 - A way to pick a different base picture, and showing the base in the planner's preview (left from plan 1).
-- Which features come next: the ideas and Claude's recommended order are in `docs/feature-audit.md` (18 December 2026).
+- Which features come next: the ideas and Claude's recommended order are in `docs/feature-audit.md`, and plan 3 builds the first five; its four questions for the author are open (18 December 2026).
 
 ## Sources
 

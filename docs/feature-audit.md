@@ -21,7 +21,7 @@ The app
 - Links kept in Windows Credential Manager; starts at sign-in; one copy at a time.
 - Planner in the Windows 11 style, light or dark, with a four-step first run.
 
-Not there: sign-in with Google or Microsoft, more than one screen, any tool other than the calendar, any way to interact with or glance at details, reminders, a month view, and the interface in other languages. Updating itself from GitHub Releases was being built, uncommitted, while this audit was written.
+Not there: sign-in with Google or Microsoft, more than one screen, any tool other than the calendar, any way to interact with or glance at details, reminders, a month view, and the interface in other languages. Updating itself from GitHub Releases was added for 1.2.0 the same day, after this audit was written (not released yet).
 
 ## Who else is in the space
 
@@ -133,6 +133,8 @@ Each new tool is a new `ItemKind` beside `calendar` and `iconZone` (`crates/back
 - Clickable wallpaper: nothing drawn as the wallpaper can sit above the icons or take clicks safely; the "Show my week" window gives the same thing.
 
 ## Claude's recommendation
+
+The plan for these five is `docs/superpowers/plans/2026-12-18-backlith-audit-recommendations.md` (plan 3).
 
 In this order, smallest and surest first:
 
