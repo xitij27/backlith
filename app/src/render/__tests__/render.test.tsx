@@ -42,6 +42,13 @@ test("time grid has a column per day and one now line", () => {
   expect(columns[2]).toContainElement(lines[0]);
 });
 
+test("no now line outside the hours shown", () => {
+  const input = withCalendar("timeGrid");
+  input.week.nowMinute = 6 * 60; // before the grid's 7 am
+  render(<Wallpaper input={input} locale="en-GB" />);
+  expect(screen.queryByTestId("now-line")).toBeNull();
+});
+
 test("visibleHours widens for an early event", () => {
   expect(visibleHours(mockup.week)).toEqual([7, 22]);
   const early: WeekView = structuredClone(mockup.week);

@@ -5,6 +5,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 ## Unreleased
 
 - In the Time grid, a long event title wraps over as many lines as its block has room for, instead of being cut short with "…". The time can take two lines too. A word too long for a narrow column breaks onto the next line.
+- In the Time grid, the line for "now" is hidden while the time is outside the hours shown (before 7 am, say), instead of being drawn over the day names.
 
 ## 1.2.1 — paste a timetable, see the version, update by hand (not released yet)
 

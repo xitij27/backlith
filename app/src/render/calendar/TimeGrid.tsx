@@ -91,7 +91,8 @@ export function TimeGrid({ week, settings, colors, height, locale }: StyleProps)
                   lane={placed[i]}
                 />
               ))}
-              {day.isToday && (
+              {/* Outside the hours shown (before 7 am, say) there's no place for the line: it would land in the header. */}
+              {day.isToday && week.nowMinute >= from * 60 && week.nowMinute <= to * 60 && (
                 <div data-testid="now-line" style={{ position: "absolute", left: 0, right: 0, top: y(week.nowMinute), height: 2, background: theme.now }}>
                   <div style={{ position: "absolute", left: -5, top: -4, width: 10, height: 10, borderRadius: 5, background: theme.now }} />
                 </div>
