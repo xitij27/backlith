@@ -879,7 +879,6 @@ The author: "audit the features and compare it with other online offerings, I do
 - Nobody else combines the planned layout with icon zones, a plain picture with no engine running, many calendars merged without sign-in, and how busy each day is. The author's view holds for the whole package.
 - But calendar-on-the-wallpaper is no longer empty: four small projects started between 9 November and 15 December 2026 (none with a star yet), and **Dayvu** is a paid Windows app ($2.99/month or $49 once) that pins Google Calendar or Outlook behind the icons, with reminders, any monitor, and one calendar at a time.
 - A gap that is a bug: declined invitations are counted as busy time. `ics.rs` drops cancelled events and doesn't count free ones, but ignores the user's own `PARTSTAT=DECLINED`.
-- The README doesn't mention that Backlith updates itself daily from GitHub Releases (`updates.rs`).
 - Claude's recommended order: leave out declined invitations, "now and next" above the week, a second tool (progress or weather, then tasks), a "Show my week" window with a hotkey, better "how busy". Not decided; the author picks.
 
 ## Calendar data

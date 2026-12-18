@@ -18,10 +18,10 @@ The app
 - A plain picture set as the normal Windows wallpaper: about 8 MB and 0% CPU between redraws, a redraw within a second of a change, then every 5 minutes, no redraw while locked, slower on battery saver.
 - Pauses instead of fighting if someone else changes the wallpaper.
 - One-click undo for icons and the old wallpaper, also offered by the uninstaller.
-- Links kept in Windows Credential Manager; starts at sign-in; one copy at a time; updates itself daily from signed GitHub Releases (`app/src-tauri/src/updates.rs`; the README doesn't mention this yet).
+- Links kept in Windows Credential Manager; starts at sign-in; one copy at a time.
 - Planner in the Windows 11 style, light or dark, with a four-step first run.
 
-Not there: sign-in with Google or Microsoft, more than one screen, any tool other than the calendar, any way to interact with or glance at details, reminders, a month view, and the interface in other languages.
+Not there: sign-in with Google or Microsoft, more than one screen, any tool other than the calendar, any way to interact with or glance at details, reminders, a month view, and the interface in other languages. Updating itself from GitHub Releases was being built, uncommitted, while this audit was written.
 
 ## Who else is in the space
 
