@@ -4,7 +4,7 @@ import { vi } from "vitest";
 import type { CalendarToolSettings } from "../../generated/CalendarToolSettings";
 import { CalendarSettings } from "../CalendarSettings";
 
-const settings: CalendarToolSettings = { style: "timeGrid", week: { mode: "thisWeek", showWeekend: true, fullDayMinutes: 480 }, calendarIds: [], showTitles: true };
+const settings: CalendarToolSettings = { style: "timeGrid", week: { mode: "thisWeek", showWeekend: true, fullDayMinutes: 480 }, calendarIds: [], showTitles: true, dayStartHour: 7, dayEndHour: 22 };
 
 test("style choices", () => {
   render(<CalendarSettings settings={settings} onChange={() => {}} />);
@@ -34,4 +34,15 @@ test("changes reach the layout", () => {
   expect(onChange).toHaveBeenLastCalledWith({ ...settings, week: { ...settings.week, fullDayMinutes: 360 } });
   fireEvent.click(screen.getByLabelText("Show event titles"));
   expect(onChange).toHaveBeenLastCalledWith({ ...settings, showTitles: false });
+});
+
+test("the day's hours can only start before they end", () => {
+  const onChange = vi.fn();
+  render(<CalendarSettings settings={{ ...settings, dayStartHour: 9, dayEndHour: 12 }} onChange={onChange} />);
+  const values = (name: string) => within(screen.getByLabelText(name)).getAllByRole("option").map((o) => Number((o as HTMLOptionElement).value));
+  expect(Math.max(...values("Day starts"))).toBe(11);
+  expect(values("Day ends")).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+  expect(within(screen.getByLabelText("Day ends")).getByRole("option", { name: "Midnight" })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Day starts"), { target: { value: "5" } });
+  expect(onChange).toHaveBeenLastCalledWith({ ...settings, dayStartHour: 5, dayEndHour: 12 });
 });

@@ -48,7 +48,7 @@ function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: Da
 }
 
 export function TimeGrid({ week, settings, colors, height, locale }: StyleProps) {
-  const [from, to] = visibleHours(week);
+  const [from, to] = visibleHours(week, settings.dayStartHour, settings.dayEndHour);
   const bodyHeight = Math.max(0, height - DAY_HEAD_PX);
   const hourPx = bodyHeight / Math.max(1, to - from);
   const columns = `repeat(${week.days.length}, minmax(0, 1fr))`;

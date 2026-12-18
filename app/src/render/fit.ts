@@ -15,10 +15,10 @@ export function skylineFillPx(booked: number, fullDay: number, columnPx: number,
   return Math.max(88 * scale, Math.round(share * 0.65 * columnPx));
 }
 
-/** The hours the time grid shows: 07:00 to 22:00, widened to whole hours around any event outside them. */
-export function visibleHours(week: WeekView): [number, number] {
-  let start = 7;
-  let end = 22;
+/** The hours the time grid shows: the day's start to its end hour, widened to whole hours around any event outside them. */
+export function visibleHours(week: WeekView, dayStartHour: number, dayEndHour: number): [number, number] {
+  let start = dayStartHour;
+  let end = dayEndHour;
   for (const day of week.days) {
     for (const e of day.events) {
       start = Math.min(start, Math.floor(e.startMinute / 60));

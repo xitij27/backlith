@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import type { CalendarStyle } from "../generated/CalendarStyle";
 import type { CalendarToolSettings } from "../generated/CalendarToolSettings";
 import type { WeekMode } from "../generated/WeekMode";
+import { formatTime } from "../render/format";
 import { Select } from "./ui";
 
 // The wallpaper's own colours (app/src/render/theme.ts and the palette), so
@@ -81,6 +82,15 @@ const STYLES: { value: CalendarStyle; label: string; drawing: () => ReactElement
   { value: "skyline", label: "Load skyline", drawing: SkylineDrawing },
 ];
 
+/** One option per whole hour from `from` to `to`; 24 is midnight at the end of the day. */
+function hours(from: number, to: number) {
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i).map((h) => (
+    <option key={h} value={h}>
+      {h === 24 ? "Midnight" : formatTime(h * 60)}
+    </option>
+  ));
+}
+
 export function CalendarSettings({ settings, onChange }: { settings: CalendarToolSettings; onChange: (s: CalendarToolSettings) => void }) {
   const week = (patch: Partial<CalendarToolSettings["week"]>) => onChange({ ...settings, week: { ...settings.week, ...patch } });
   return (
@@ -130,6 +140,23 @@ export function CalendarSettings({ settings, onChange }: { settings: CalendarToo
               if (Number.isFinite(hours) && hours >= 1 && hours <= 16) week({ fullDayMinutes: Math.round(hours) * 60 });
             }}
           />
+        </div>
+        <div className="row">
+          <div className="grow">
+            <label htmlFor="cal-day-start">Day starts and ends</label>
+            <p id="cal-day-help" className="caption">
+              The hours the Time grid shows. It still stretches to fit an earlier or later event.
+            </p>
+          </div>
+          <div className="row" style={{ gap: 8, padding: 0, border: "none" }}>
+            <Select id="cal-day-start" aria-label="Day starts" aria-describedby="cal-day-help" value={settings.dayStartHour} onChange={(e) => onChange({ ...settings, dayStartHour: Number(e.target.value) })}>
+              {hours(0, settings.dayEndHour - 1)}
+            </Select>
+            <span className="caption">to</span>
+            <Select id="cal-day-end" aria-label="Day ends" aria-describedby="cal-day-help" value={settings.dayEndHour} onChange={(e) => onChange({ ...settings, dayEndHour: Number(e.target.value) })}>
+              {hours(settings.dayStartHour + 1, 24)}
+            </Select>
+          </div>
         </div>
         <label className="row">
           <span className="grow">Show the weekend</span>

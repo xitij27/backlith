@@ -42,6 +42,13 @@ test("time grid has a column per day and one now line", () => {
   expect(columns[2]).toContainElement(lines[0]);
 });
 
+test("the grid follows the day's chosen hours", () => {
+  expect(visibleHours(mockup.week, 5, 23)).toEqual([5, 23]);
+  expect(visibleHours(mockup.week, 10, 18)).toEqual([9, 22]); // events at 9:00 and until 22:00 still fit
+  render(<Wallpaper input={withCalendar("timeGrid", { dayStartHour: 5, dayEndHour: 24 })} locale="en-GB" />);
+  expect(screen.getByText("05:00")).toBeInTheDocument();
+});
+
 test("no now line outside the hours shown", () => {
   const input = withCalendar("timeGrid");
   input.week.nowMinute = 6 * 60; // before the grid's 7 am
@@ -50,10 +57,10 @@ test("no now line outside the hours shown", () => {
 });
 
 test("visibleHours widens for an early event", () => {
-  expect(visibleHours(mockup.week)).toEqual([7, 22]);
+  expect(visibleHours(mockup.week, 7, 22)).toEqual([7, 22]);
   const early: WeekView = structuredClone(mockup.week);
   early.days[3].events[0].startMinute = 360;
-  expect(visibleHours(early)).toEqual([6, 22]);
+  expect(visibleHours(early, 7, 22)).toEqual([6, 22]);
 });
 
 test("hidden titles show Busy only", () => {

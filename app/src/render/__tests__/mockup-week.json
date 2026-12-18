@@ -47,7 +47,9 @@
             "fullDayMinutes": 480
           },
           "calendarIds": [],
-          "showTitles": true
+          "showTitles": true,
+          "dayStartHour": 7,
+          "dayEndHour": 22
         }
       }
     ]

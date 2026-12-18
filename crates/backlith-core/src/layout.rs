@@ -64,11 +64,33 @@ pub struct CalendarToolSettings {
     /// The calendars shown. Empty means every enabled calendar.
     pub calendar_ids: Vec<String>,
     pub show_titles: bool,
+    /// The Time grid's first hour; it starts earlier for an earlier event.
+    /// Missing from settings saved before it could be changed.
+    #[serde(default = "default_day_start_hour")]
+    pub day_start_hour: u8,
+    /// The Time grid's last hour (24 is midnight); it ends later for a later event.
+    #[serde(default = "default_day_end_hour")]
+    pub day_end_hour: u8,
+}
+
+fn default_day_start_hour() -> u8 {
+    7
+}
+
+fn default_day_end_hour() -> u8 {
+    22
 }
 
 impl Default for CalendarToolSettings {
     fn default() -> Self {
-        Self { style: CalendarStyle::TimeGrid, week: WeekOptions::default(), calendar_ids: Vec::new(), show_titles: true }
+        Self {
+            style: CalendarStyle::TimeGrid,
+            week: WeekOptions::default(),
+            calendar_ids: Vec::new(),
+            show_titles: true,
+            day_start_hour: default_day_start_hour(),
+            day_end_hour: default_day_end_hour(),
+        }
     }
 }
 
@@ -126,6 +148,8 @@ pub enum LayoutError {
     OutOfBounds(String),
     #[error("Exactly one icon zone must take new icons.")]
     NewIconsZone,
+    #[error("The day must start before it ends.")]
+    DayHours,
 }
 
 /// Slack for comparing fractions, far below a pixel on any screen.
@@ -201,6 +225,9 @@ pub fn find_overlaps(layout: &Layout) -> Vec<(String, String)> {
 pub fn validate_layout(layout: &Layout) -> Result<(), LayoutError> {
     if layout.items.iter().filter(|i| matches!(i.item, ItemKind::Calendar(_))).count() > 1 {
         return Err(LayoutError::TwoCalendars);
+    }
+    if layout.items.iter().any(|i| matches!(&i.item, ItemKind::Calendar(c) if c.day_start_hour >= c.day_end_hour || c.day_end_hour > 24)) {
+        return Err(LayoutError::DayHours);
     }
     if let Some(bad) = layout.items.iter().find(|i| {
         let r = &i.rect;
@@ -290,6 +317,20 @@ pub(crate) mod tests {
         assert_eq!(validate_layout(&none_new), Err(LayoutError::NewIconsZone));
         let two_new = layout(vec![zone("z1", f(0.0, 0.0, 0.2, 0.5), true, &[]), zone("z2", f(0.0, 0.5, 0.2, 0.5), true, &[])]);
         assert_eq!(validate_layout(&two_new), Err(LayoutError::NewIconsZone));
+        let mut backwards = calendar("cal", f(0.0, 0.0, 0.5, 1.0));
+        if let ItemKind::Calendar(c) = &mut backwards.item {
+            (c.day_start_hour, c.day_end_hour) = (9, 9);
+        }
+        assert_eq!(validate_layout(&layout(vec![backwards])), Err(LayoutError::DayHours));
+        let late = layout(vec![calendar("cal", f(0.0, 0.0, 0.5, 1.0))]);
+        let mut late_json = serde_json::to_value(&late).unwrap();
+        late_json["items"][0]["item"]["dayEndHour"] = 25.into();
+        assert_eq!(validate_layout(&serde_json::from_value(late_json).unwrap()), Err(LayoutError::DayHours));
+        // Settings saved before the hours could be changed keep 7 am to 10 pm.
+        let mut old = serde_json::to_value(CalendarToolSettings::default()).unwrap();
+        old.as_object_mut().unwrap().retain(|k, _| !k.starts_with("day"));
+        let read: CalendarToolSettings = serde_json::from_value(old).unwrap();
+        assert_eq!((read.day_start_hour, read.day_end_hour), (7, 22));
         let past = layout(vec![calendar("cal", f(0.7, 0.0, 0.4, 1.0))]);
         assert_eq!(validate_layout(&past), Err(LayoutError::OutOfBounds("cal".into())));
         let overlap = layout(vec![calendar("cal", f(0.1, 0.0, 0.5, 1.0)), zone("z", f(0.0, 0.0, 0.2, 1.0), true, &[])]);

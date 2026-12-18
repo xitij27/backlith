@@ -6,4 +6,13 @@ export type CalendarToolSettings = { style: CalendarStyle, week: WeekOptions,
 /**
  * The calendars shown. Empty means every enabled calendar.
  */
-calendarIds: Array<string>, showTitles: boolean, };
+calendarIds: Array<string>, showTitles: boolean, 
+/**
+ * The Time grid's first hour; it starts earlier for an earlier event.
+ * Missing from settings saved before it could be changed.
+ */
+dayStartHour: number, 
+/**
+ * The Time grid's last hour (24 is midnight); it ends later for a later event.
+ */
+dayEndHour: number, };

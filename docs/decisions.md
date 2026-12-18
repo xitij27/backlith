@@ -899,6 +899,12 @@ The author: "we really need to start using this in our computer … Is there a w
 - Copies on 1.1.0 or earlier have no updater: 1.2.0 has to be installed by hand once.
 - **Later the same day,** the author: "stop keeping everything as auto-update … it's hard to … really see how it's going … add a way with which we can manually update if the auto-update has not done its job yet." The daily check stays. The tray has **Check for updates**, and that item's label reports the last check (checking, up to date, close the planner to update to X, couldn't check), from the manual or the daily check. **Ruling (Claude):** a label in the tray menu, not a notification or a dialog, which would need another plugin. The planner still holds an update back, even a manual one, so an edit isn't lost. The tray's first line and the planner's title bar show the running version (the author asked for both).
 
+## Time grid hours and the now line (18 December 2026)
+
+- The author, on the "now" line drawn over the day names before 7 am: "why is this at that time level? is it because it is before 7am?" Yes: the line was placed for the time without checking it against the grid's hours. It is now hidden outside them. **Ruling (Claude):** hidden rather than pinned to the edge, which would read as 7 am.
+- The author: "how to make the starting and end time changeable." `CalendarToolSettings` has `dayStartHour` and `dayEndHour` (7 and 22 when missing, so older settings load unchanged; end up to 24, start before end, checked in `validate_layout`). **Ruling (Claude):** the grid still stretches for an event outside the chosen hours, so no event is ever hidden.
+- "Couldn't check for updates" on 1.2.1 (18 December 2026): 1.2.0 and 1.2.1 were still drafts, so `releases/latest` was 1.1.0, which has no `latest.json`, and the check got a 404. Publishing fixes it.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.
