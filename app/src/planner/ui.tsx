@@ -218,15 +218,29 @@ export function Selector<T extends string>({ label, tabs, value, onChange, marke
 }
 
 /** The setup's steps, in order, with the current one marked. */
-export function Steps({ steps, current }: { steps: readonly { label: string }[]; current: number }) {
+/** Finished steps are buttons back to themselves, when `onStep` is given. */
+export function Steps({ steps, current, onStep }: { steps: readonly { label: string }[]; current: number; onStep?: (i: number) => void }) {
   return (
     <ol className="steps" aria-label="Setup steps">
-      {steps.map((s, i) => (
-        <li key={s.label} aria-current={i === current ? "step" : undefined} data-state={i < current ? "done" : undefined}>
-          <span className="dot num">{i < current ? <Icon glyph={GLYPH.check} /> : i + 1}</span>
-          {s.label}
-        </li>
-      ))}
+      {steps.map((s, i) => {
+        const face = (
+          <>
+            <span className="dot num">{i < current ? <Icon glyph={GLYPH.check} /> : i + 1}</span>
+            {s.label}
+          </>
+        );
+        return (
+          <li key={s.label} aria-current={i === current ? "step" : undefined} data-state={i < current ? "done" : undefined}>
+            {i < current && onStep ? (
+              <button type="button" aria-label={`Back to ${s.label}`} onClick={() => onStep(i)}>
+                {face}
+              </button>
+            ) : (
+              face
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }

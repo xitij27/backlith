@@ -10,9 +10,9 @@ import type { PlannerState } from "../generated/PlannerState";
 import type { ZoneSettings } from "../generated/ZoneSettings";
 import { toFraction } from "../render/geometry";
 import { CalendarSettings } from "./CalendarSettings";
-import { findFreeSpot, makeRoomForZone } from "./geometry";
+import { findFreeSpot, makeRoomForZone, placeIcons } from "./geometry";
 import { readBytes, SourcesPanel, type LinkDraft } from "./SourcesPanel";
-import { GLYPH, Icon, Note, PaneHeading, Section } from "./ui";
+import { GLYPH, Icon, Note, PaneHeading, Section, Select } from "./ui";
 
 export const TABS = [
   { id: "calendars", label: "Calendars" },
@@ -182,6 +182,7 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout, onPlaceIco
               </label>
               <input id="zone-name" className="field" value={zone.name} onChange={(e) => setZone(selected.id, { name: e.target.value })} />
             </div>
+            {zones.length > 1 && <ZoneIcons {...{ state, layout, setLayout }} zoneId={selected.id} />}
             {zone.takesNewIcons ? (
               <p className="caption">New icons on your desktop go into this zone.{zones.length > 1 && " To send them elsewhere, select another zone."}</p>
             ) : (
@@ -203,6 +204,42 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout, onPlaceIco
         zones.length > 0 && <Note>Select a zone here or on the preview to rename it or choose where new icons go.</Note>
       )}
     </>
+  );
+}
+
+/** The selected zone's icons, each with "Move to", so icons can change zones without dragging. */
+function ZoneIcons({ state, layout, setLayout, zoneId }: Pick<Props, "state" | "layout" | "setLayout"> & { zoneId: string }) {
+  const lists = placeIcons(layout, state.icons, state.workArea, state.grid).lists;
+  const here = lists.get(zoneId) ?? [];
+  const others = layout.items.filter((i) => i.item.kind === "iconZone" && i.id !== zoneId);
+  const moveTo = (iconId: string, target: string) => {
+    const next = new Map([...lists].map(([z, ids]) => [z, ids.filter((x) => x !== iconId)]));
+    next.set(target, [...(next.get(target) ?? []), iconId]);
+    setLayout({ ...layout, items: layout.items.map((i) => (i.item.kind === "iconZone" ? { ...i, item: { ...i.item, iconOrder: next.get(i.id) ?? [] } } : i)) });
+  };
+  if (here.length === 0) return <p className="caption">No icons here yet. Drag icons in on the preview, or move them here from another zone.</p>;
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      <p className="label">Icons in this zone</p>
+      {here.map((id) => {
+        const icon = state.icons.find((i) => i.id === id);
+        return (
+          <div key={id} className="cluster" style={{ gap: 8, justifyContent: "space-between" }}>
+            <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{icon?.name ?? id}</span>
+            <span style={{ width: 160, flex: "none" }}>
+              <Select aria-label={`Move ${icon?.name ?? id} to`} value="" onChange={(e) => e.target.value && moveTo(id, e.target.value)}>
+                <option value="">Move to…</option>
+                {others.map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {z.item.kind === "iconZone" ? z.item.name : z.id}
+                  </option>
+                ))}
+              </Select>
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

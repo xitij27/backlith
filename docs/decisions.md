@@ -1043,6 +1043,18 @@ Left: F8 (the accent Apply stays in Add events), F12 (a drawer for the pane at 1
 
 Checked: Rust 165 tests (new: put-back lasts), interface 112 tests, the build, and the detector over the changed files.
 
+### Settled: F1, and the last open items (19 December 2026)
+
+**F1, two ways of saving, is decided (Claude, not left open):** calendars and your own events are data and save at once; anything that changes the picture's layout, style or background, or moves icons, waits for Apply. Why: Apply is the one step that touches the desktop (icons, Windows' icon settings), and a layout half-saved would put a different picture on the wallpaper than the one being arranged. The cost of two models is handled where it hurts: tab dots and "Not applied yet" show what waits, Discard and Undo/Redo take it back, and closing asks "Apply your changes before closing?" with "Apply and close". The author can still choose otherwise; this is the standing decision until then.
+
+Also done:
+- **The settings pane can step aside** ("Hide settings" / "Show settings" beside the mode switch). It starts hidden when the window is under 1000 px wide, which is the 1280×820 window at 150% scaling, so the preview gets about 600 px instead of 425 (fourth critique F12). Setup always shows it.
+- **Finished setup steps are buttons back to themselves** (F17).
+- **Icons can change zones without dragging:** the selected zone lists its icons, each with "Move to…" (F20).
+- **The week stepper shows its dates** ("Next week · 21 – 27 December") (F22).
+
+Checked: interface 115 tests, the build, and Edge screenshots of the narrow window and the zone's icon list.
+
 ### Tried on Windows (19 December 2026)
 
 The author: "Yes, run it" (back up the data, stop the installed 1.2.1, test the fixes in a debug build of `1981924`, put everything back). Claude drove the planner with real input over the DevTools protocol, as on 18 December.

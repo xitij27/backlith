@@ -341,3 +341,19 @@ test("a dialog gives focus back to what opened it", async () => {
   fireEvent.keyDown(dialog, { key: "Escape" });
   expect(document.activeElement).toBe(apply);
 });
+
+test("finished setup steps can be clicked to go back", async () => {
+  render(<Planner api={fakeApi({ plannerState: vi.fn(async () => ({ ...plannerState(), firstRun: true })) })} locale="en-GB" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back to Calendars" }));
+  expect(screen.getByRole("heading", { name: "Add your calendars" })).toBeInTheDocument();
+});
+
+test("the settings pane can step aside for a bigger preview", async () => {
+  render(<Planner api={fakeApi()} locale="en-GB" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Hide settings" }));
+  expect(screen.queryByRole("tablist", { name: "Planner sections" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Show settings" }));
+  expect(screen.getByRole("tablist", { name: "Planner sections" })).toBeInTheDocument();
+});

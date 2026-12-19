@@ -22,6 +22,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
   - **Fixed: "Put my icons back" was undone later** when a file appeared on the desktop or Backlith restarted. It now stays until you choose Place my icons.
   - Undo and Redo buttons for layout changes (Ctrl+Z and Ctrl+Y work after clicking any control). After "Leave my icons", Backlith stops asking at every Apply. Calendars can be renamed, blocks move with the arrow keys, and a sample week shows before you add a calendar.
   - Closing with unapplied changes offers "Apply and close". The end of setup has a Close planner button. Saving an event says so, and results of adding a calendar scroll into view.
+  - The settings pane can be hidden for a bigger preview, and starts hidden in a small window. Finished setup steps can be clicked. Icons can be moved between zones from the zone's settings, without dragging.
   - Add events can look at the coming weeks (‹ This week · Next week ›), and opens on next week at the weekend.
   - The first Apply asks "Let Backlith place your icons?" in plain words, instead of naming Windows settings.
   - Tabs with unapplied changes are marked with a dot.

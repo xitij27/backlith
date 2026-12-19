@@ -122,3 +122,13 @@ test("the last pictures can be picked again", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Use TranscodedWallpaper" }));
   expect(setLayout.mock.calls.at(-1)![0].base).toEqual({ kind: "image", path: "C:\\b\\TranscodedWallpaper" });
 });
+
+test("an icon can be moved to another zone without dragging", () => {
+  const setLayout = setup(twoZones(), "zone-1");
+  const select = screen.getByLabelText("Move Projects to");
+  fireEvent.change(select, { target: { value: "zone-2" } });
+  const next = setLayout.mock.calls[0][0] as Layout;
+  const order = (id: string) => (zone(next, id).item.kind === "iconZone" ? (zone(next, id).item as { iconOrder: string[] }).iconOrder : []);
+  expect(order("zone-2")).toContain("C:\\Users\\me\\Desktop\\Projects");
+  expect(order("zone-1")).not.toContain("C:\\Users\\me\\Desktop\\Projects");
+});

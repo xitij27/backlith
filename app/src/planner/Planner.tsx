@@ -19,7 +19,7 @@ import { SidePanel, TABS, type Tab } from "./SidePanel";
 import { calendarName, type LinkDraft } from "./SourcesPanel";
 import { SAMPLE_CALENDAR, sampleWeek } from "./sample";
 import { nextColor } from "./palette";
-import { dayOfMonth, formatTime, weekdayShort } from "../render/format";
+import { dayOfMonth, formatTime, rangeLabel, weekdayShort } from "../render/format";
 import { Dialog, GLYPH, Icon, Menu, Note, Selector, Steps } from "./ui";
 
 // The window's parts around the preview, in CSS px (fluent.css's shell).
@@ -83,6 +83,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const [mode, setMode] = useState<"arrange" | "events">("arrange");
   /** Add events can look at later weeks; the wallpaper always shows its own week. */
   const [weeksAhead, setWeeksAhead] = useState(0);
+  /** The settings pane can step aside for a bigger preview; it starts hidden in a narrow window (150% scaling). */
+  const [paneHidden, setPaneHidden] = useState(() => typeof window !== "undefined" && window.innerWidth > 0 && window.innerWidth < 1000);
   const [planned, setPlanned] = useState<PlannedEvent[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   /** A note with one action, in the notice row: Undo after deleting an event or discarding, "Add an event here" after clicking another calendar's event. */
@@ -119,7 +121,9 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const calendarRect = layout?.items.find((i) => i.item.kind === "calendar")?.rect;
   const focus = addingEvents && calendarRect && state ? toPx(calendarRect, state.workArea) : undefined;
   const view = focus ?? state?.screen;
-  const viewScale = useViewScale(view?.w, view?.h, !addingEvents, noticeH);
+  const setupNow = !!state && state.firstRun && !skipped;
+  const paneShown = setupNow || (!addingEvents && !paneHidden);
+  const viewScale = useViewScale(view?.w, view?.h, paneShown, noticeH);
 
   // Notes above the workspace take height from the preview, so it shrinks instead of being pushed out of the window.
   useEffect(() => {
@@ -378,6 +382,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   };
   // The shown week's events and the coming ones, so every event on the preview can be reached without a pointer.
   const weekStart = (previewWeek ?? state.week).days[0]?.date ?? today;
+  const weekEnd = (previewWeek ?? state.week).days.at(-1)?.date ?? weekStart;
   const coming = planned.map((event, index) => ({ event, index })).filter(({ event }) => event.date >= (weekStart < today ? weekStart : today)).slice(0, MENU_EVENTS);
 
   const select = (id: string) => {
@@ -457,7 +462,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           </Note>
         )}
       </div>
-      <main className={`workspace${addingEvents ? " no-pane" : ""}`}>
+      <main className={`workspace${paneShown ? "" : " no-pane"}`}>
         <div className="stage">
           {!setup && (
             <div className="modes">
@@ -469,14 +474,19 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
                   Add events
                 </button>
               </div>
+              {!addingEvents && (
+                <button type="button" className="btn subtle" aria-pressed={!paneHidden} onClick={() => setPaneHidden(!paneHidden)} title="Show or hide the settings beside the preview">
+                  {paneHidden ? "Show settings" : "Hide settings"}
+                </button>
+              )}
               {addingEvents && (
                 <>
                   <div className="cluster" role="group" aria-label="Which week" style={{ gap: 2 }}>
                     <button type="button" className="btn subtle square" aria-label="Earlier week" disabled={weeksAhead === 0} onClick={() => setWeeksAhead(weeksAhead - 1)}>
                       <Icon glyph={GLYPH.chevronLeft} />
                     </button>
-                    <span className="caption" aria-live="polite" style={{ minWidth: 76, textAlign: "center" }}>
-                      {weeksAhead === 0 ? "This week" : weeksAhead === 1 ? "Next week" : `In ${weeksAhead} weeks`}
+                    <span className="caption" aria-live="polite" style={{ minWidth: 76, textAlign: "center", whiteSpace: "nowrap" }}>
+                      {`${weeksAhead === 0 ? "This week" : weeksAhead === 1 ? "Next week" : `In ${weeksAhead} weeks`} · ${rangeLabel(weekStart, weekEnd, locale)}`}
                     </span>
                     <button type="button" className="btn subtle square" aria-label="Later week" disabled={weeksAhead >= MAX_WEEKS_AHEAD} onClick={() => setWeeksAhead(weeksAhead + 1)}>
                       <Icon glyph={GLYPH.chevronRight} />
@@ -530,8 +540,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
             <p className="caption">Drag the blocks to move them, and their edges to resize them. Nothing on your desktop changes until you apply.</p>
           )}
         </div>
-        <aside className="pane" hidden={addingEvents}>
-          <header>{setup ? <Steps steps={TABS} current={step} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={setTab} marked={unapplied} markLabel="not applied yet" />}</header>
+        <aside className="pane" hidden={!paneShown}>
+          <header>{setup ? <Steps steps={TABS} current={step} onStep={(i) => setTab(TABS[i].id)} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={setTab} marked={unapplied} markLabel="not applied yet" />}</header>
           <div className="content" ref={pane} id="pane-content" role={setup ? undefined : "tabpanel"} aria-labelledby={setup ? undefined : `tab-${tab}`}>
             <SidePanel tab={tab} api={api} state={state} layout={layout} selectedId={selectedId} onSelect={setSelectedId} setLayout={edit} reload={reload} linkDraft={linkDraft} setLinkDraft={setLinkDraft} onPlaceIcons={() => setAsking(true)} />
           </div>

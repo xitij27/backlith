@@ -189,10 +189,10 @@ test("Add events can look at the coming weeks", async () => {
   const api = setup();
   await addEventsMode();
   const ahead = () => (api.previewWeek as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[1];
-  const start = screen.getByText(/^(This|Next) week$/).textContent;
+  const start = screen.getByText(/^(This|Next) week · /).textContent!;
   fireEvent.click(screen.getByRole("button", { name: "Later week" }));
-  expect(screen.getByText(start === "This week" ? "Next week" : "In 2 weeks")).toBeInTheDocument();
-  await waitFor(() => expect(ahead()).toBe(start === "This week" ? 1 : 2));
+  expect(screen.getByText(start.startsWith("This") ? /^Next week · / : /^In 2 weeks · /)).toBeInTheDocument();
+  await waitFor(() => expect(ahead()).toBe(start.startsWith("This") ? 1 : 2));
   expect(screen.getByText(/these events appear on it when their week comes/)).toBeInTheDocument();
 });
 
