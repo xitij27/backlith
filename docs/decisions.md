@@ -146,7 +146,7 @@ Mockups are in `docs/mockups/` (files for claude.ai's Design canvas; they need i
 - **Time grid** (`TimeGrid.dc.html`): hours down the side, events as blocks at their real times, a "now" line in today's column, a fullness bar in each day's header.
 - **Day stacks** (`DayStacks.dc.html`): one card per day, hours booked shown large, events listed in order, gaps of an hour or more shown as free time.
 - **Load skyline** (`Skyline.dc.html`): each column fills from the bottom by how busy the day is, so the week reads like a skyline; events listed above the fill.
-- Shared by all three: today highlighted, past events faded, a colour per calendar, a week summary (hours booked, busiest and lightest day), and a switch to hide the weekend. 8 hours counts as a full day: Light under 3 h, Steady 3 to 6 h, Busy 6 to 8 h, Packed 8 h or more.
+- Shared by all three: today highlighted, past events faded, a colour per calendar, and a switch to hide the weekend. 8 hours counts as a full day: Light under 3 h, Steady 3 to 6 h, Busy 6 to 8 h, Packed 8 h or more.
 - The mockups' look (dark ground, Inter with Space Grotesk for numbers and headings, orange for work, blue for personal, red for packed) was Claude's call for the mockups, not decided.
 
 ## Plan 1 built (22–23 November 2026)
@@ -242,7 +242,7 @@ Every call Claude made on the author's behalf while building plan 1, with what i
 - Final: Ruling: the CSP stays null until plan 2 — no innerHTML paths exist — cost if wrong: less protection if a script injection path appears.
 - Final: Ruling: RAM and CPU targets are measured on Windows in plan 2 — cost if wrong: none now.
 - Final: Ruling: the bundled fonts are OFL — bundling is aggregation, compatible with the GPL — cost if wrong: none.
-- Final: Ruling: "booked this week" also shows in Next-7-days mode — wording only — cost if wrong: slightly odd wording.
+- Final: Ruling: "booked this week" also shows in Next-7-days mode (moot since 19 December 2026: the week header is gone) — wording only — cost if wrong: slightly odd wording.
 - Final: Ruling: Credential Manager's size limit for very long links — needs Windows to test, plan 2 — cost if wrong: a very long link may not save on Windows.
 - Final: Ruling: put_icons_back doesn't turn Auto arrange back on — the spec promises positions only — cost if wrong: the user turns it back on by hand.
 
@@ -1163,6 +1163,10 @@ Settled since 22 November 2026: the language (Rust and TypeScript, one Tauri app
 - The open items in "Every failure or problem met in plan 2" above: finding Backlith after a restart, the planner opening off-screen, and clipping at 150%.
 - A way to pick a different base picture, and showing the base in the planner's preview (left from plan 1).
 - Which features come next: the ideas and Claude's recommended order are in `docs/feature-audit.md`, and plan 3 builds the first five; its four questions for the author are open (18 December 2026).
+
+## The week header is removed (19 December 2026)
+
+The author, looking at the wallpaper: the week summary (hours booked, busiest and lightest day, the calendar legend) "feels pointless", and the week number and date range above the days repeat what the dates over each day already say. So the whole header above the calendar is gone, the calendar gets its height, and the core no longer works out the week's total, busiest or lightest day. The mockups in `docs/mockups/` and the v1 design still show the header; they are left as the record of what was first planned.
 
 ## Sources
 

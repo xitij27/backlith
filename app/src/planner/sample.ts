@@ -45,9 +45,5 @@ export function sampleWeek(week: WeekView, fullDayMinutes: number): WeekView {
     const freeGaps = events.slice(1).flatMap((ev, i) => (ev.startMinute - events[i].endMinute >= 60 ? [{ startMinute: events[i].endMinute, endMinute: ev.startMinute }] : []));
     return { ...day, events, allDay: [], bookedMinutes: booked, level: level(booked, fullDayMinutes), freeGaps };
   });
-  const total = days.reduce((n, d) => n + d.bookedMinutes, 0);
-  const ref = (d: (typeof days)[number]) => ({ date: d.date, bookedMinutes: d.bookedMinutes });
-  const busiest = days.reduce((a, d) => (d.bookedMinutes > a.bookedMinutes ? d : a), days[0]);
-  const lightest = days.reduce((a, d) => (d.bookedMinutes < a.bookedMinutes ? d : a), days[0]);
-  return { ...week, days, totalBookedMinutes: total, busiest: days.length ? ref(busiest) : null, lightest: days.length ? ref(lightest) : null };
+  return { ...week, days };
 }

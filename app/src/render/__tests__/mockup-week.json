@@ -421,15 +421,6 @@
         "freeGaps": []
       }
     ],
-    "totalBookedMinutes": 1800,
-    "busiest": {
-      "date": "2026-11-25",
-      "bookedMinutes": 480
-    },
-    "lightest": {
-      "date": "2026-11-29",
-      "bookedMinutes": 60
-    },
     "nowMinute": 820
   },
   "calendars": [

@@ -37,14 +37,6 @@ export function dayOfMonth(iso: string): string {
   return String(parseDate(iso).getDate());
 }
 
-/** ISO 8601 week number. */
-export function isoWeek(iso: string): number {
-  const d = parseDate(iso);
-  const thursday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - ((d.getDay() + 6) % 7));
-  const firstThursday = new Date(thursday.getFullYear(), 0, 4);
-  return 1 + Math.round(((thursday.getTime() - firstThursday.getTime()) / 86_400_000 - 3 + ((firstThursday.getDay() + 6) % 7)) / 7);
-}
-
 /** "23 – 29 November", or "30 November – 6 December" across months. */
 export function rangeLabel(first: string, last: string, locale?: string): string {
   const a = parseDate(first);

@@ -210,7 +210,7 @@ fn switched_off_sources_leave_the_week() {
     let status = e.core.upload("uni.json".into(), EXAMPLE.as_bytes().to_vec(), false).unwrap();
     e.core.update_source(status.id.clone(), "Uni".into(), "#4FBF9F".into(), false).unwrap();
     let state = e.core.planner_state(at("2026-11-25T13:40")).unwrap();
-    assert_eq!(state.week.total_booked_minutes, 0);
+    assert!(state.week.days.iter().all(|d| d.booked_minutes == 0));
     assert_eq!(state.settings.calendars[0].name, "Uni");
 }
 
@@ -536,7 +536,7 @@ fn removing_the_last_planned_event_keeps_the_calendar() {
     assert!(e.core.planned_events().is_empty());
     let state = e.core.planner_state(at("2026-11-25T13:40")).unwrap();
     assert!(state.settings.calendars.iter().any(|s| s.name == "My events"));
-    assert_eq!(state.week.total_booked_minutes, 0);
+    assert!(state.week.days.iter().all(|d| d.booked_minutes == 0));
 }
 
 #[test]

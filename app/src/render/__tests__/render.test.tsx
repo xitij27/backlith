@@ -117,15 +117,6 @@ test("long titles never spill out of their block", () => {
   for (const title of screen.getAllByTestId("event-title")) expect(title.style.overflow).toBe("hidden");
 });
 
-test("week header sums", () => {
-  render(<Wallpaper input={mockup} locale="en-GB" />);
-  expect(screen.getByText("30h")).toBeInTheDocument();
-  expect(screen.getByText("Wed · 8h")).toBeInTheDocument();
-  expect(screen.getByText("Sun · 1h")).toBeInTheDocument();
-  expect(screen.getByText("Week 48")).toBeInTheDocument();
-  expect(screen.getByText("23 – 29 November")).toBeInTheDocument();
-});
-
 test("the base colour fills the screen", () => {
   render(<Wallpaper input={mockup} locale="en-GB" />);
   const root = screen.getByTestId("wallpaper");

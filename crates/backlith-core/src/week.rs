@@ -115,20 +115,8 @@ pub struct DayView {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct DayRef {
-    pub date: String,
-    pub booked_minutes: u32,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
 pub struct WeekView {
     pub days: Vec<DayView>,
-    pub total_booked_minutes: u32,
-    /// None when nothing is booked. Ties go to the earliest day.
-    pub busiest: Option<DayRef>,
-    pub lightest: Option<DayRef>,
     /// Minutes since today's midnight.
     pub now_minute: u16,
 }
@@ -261,28 +249,8 @@ pub fn build_week_from(start: NaiveDate, occurrences: &[Occurrence], now: NaiveD
         .map(|d| build_day(d, occurrences, now, options.full_day_minutes))
         .collect();
 
-    let total_booked_minutes = days.iter().map(|d| d.booked_minutes).sum();
-    let as_ref = |d: &DayView| DayRef { date: d.date.clone(), booked_minutes: d.booked_minutes };
-    let (busiest, lightest) = if total_booked_minutes == 0 {
-        (None, None)
-    } else {
-        // `fold` keeps the first day on ties, so ties go to the earliest day.
-        let most = days.iter().fold(None::<&DayView>, |best, d| match best {
-            Some(b) if b.booked_minutes >= d.booked_minutes => Some(b),
-            _ => Some(d),
-        });
-        let least = days.iter().fold(None::<&DayView>, |best, d| match best {
-            Some(b) if b.booked_minutes <= d.booked_minutes => Some(b),
-            _ => Some(d),
-        });
-        (most.map(as_ref), least.map(as_ref))
-    };
-
     WeekView {
         days,
-        total_booked_minutes,
-        busiest,
-        lightest,
         now_minute: (now.hour() * 60 + now.minute()) as u16,
     }
 }
@@ -417,9 +385,7 @@ mod tests {
     #[test]
     fn mockup_week_sums() {
         let w = week(&mockup_week());
-        assert_eq!(w.total_booked_minutes, 1800);
-        assert_eq!(w.busiest, Some(DayRef { date: "2026-11-25".into(), booked_minutes: 480 }));
-        assert_eq!(w.lightest, Some(DayRef { date: "2026-11-29".into(), booked_minutes: 60 }));
+        assert_eq!(w.days.iter().map(|d| d.booked_minutes).sum::<u32>(), 1800);
         assert_eq!(on(&w, "2026-11-25").level, Level::Packed);
     }
 
@@ -432,9 +398,9 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_week_has_no_busiest_day() {
+    fn an_empty_week_has_seven_empty_days() {
         let w = week(&[]);
         assert_eq!(w.days.len(), 7);
-        assert_eq!((w.busiest, w.lightest), (None, None));
+        assert!(w.days.iter().all(|d| d.booked_minutes == 0));
     }
 }
