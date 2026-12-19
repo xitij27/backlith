@@ -35,6 +35,18 @@ function SourceRow({ source, status, api, reload }: { source: CalendarSource; st
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isMine = source.kind.kind === "schedule" && source.kind.file === MY_EVENTS_FILE;
+  const [naming, setNaming] = useState<string | null>(null);
+  const rename = async () => {
+    const name = naming?.trim();
+    setNaming(null);
+    if (!name || name === source.name) return;
+    try {
+      await api.updateSource(source.id, name, source.color, source.enabled);
+      await reload();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
   const update = async (color: string, enabled: boolean) => {
     try {
       await api.updateSource(source.id, source.name, color, enabled);
@@ -48,7 +60,22 @@ function SourceRow({ source, status, api, reload }: { source: CalendarSource; st
       <div className="row">
         <button type="button" className="swatch" aria-label={`Colour for ${source.name}`} aria-expanded={picking} onClick={() => setPicking(!picking)} style={{ background: source.color }} />
         <div className="grow">
-          <div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{source.name}</div>
+          {naming !== null ? (
+            <input
+              className="field"
+              aria-label={`New name for ${source.name}`}
+              autoFocus
+              value={naming}
+              onChange={(e) => setNaming(e.target.value)}
+              onBlur={() => void rename()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void rename();
+                if (e.key === "Escape") setNaming(null);
+              }}
+            />
+          ) : (
+            <div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{source.name}</div>
+          )}
           {status && !status.ok && status.message ? (
             <>
               <p className="caption bad">{status.message}</p>
@@ -72,6 +99,9 @@ function SourceRow({ source, status, api, reload }: { source: CalendarSource; st
           </span>
         ) : (
           <>
+            <button type="button" className="btn subtle square" aria-label={`Rename ${source.name}`} title="Rename" onClick={() => setNaming(source.name)}>
+              <Icon glyph={GLYPH.rename} />
+            </button>
             <input type="checkbox" role="switch" className="switch" aria-label={`Show ${source.name}`} checked={source.enabled} onChange={() => void update(source.color, !source.enabled)} />
             <button type="button" className="btn subtle square danger" aria-label={`Remove ${source.name}`} onClick={() => setConfirming(true)}>
               <Icon glyph={GLYPH.delete} />

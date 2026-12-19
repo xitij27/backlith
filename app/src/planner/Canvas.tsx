@@ -168,6 +168,7 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
             onMoveEnd={(dx, dy) => commit(item.id, snapMove(moveRect(rect, dx, dy, wa), wa, grid), rect)}
             onResize={(h: Handle, dx, dy) => setLive({ id: item.id, rect: snapRect(resizeRect(rect, h, dx, dy, minSize, wa), wa, grid) })}
             onResizeEnd={(h: Handle, dx, dy) => commit(item.id, snapRect(resizeRect(rect, h, dx, dy, minSize, wa), wa, grid), rect)}
+            step={{ w: grid.cellW, h: grid.cellH }}
           />
         );
       })}

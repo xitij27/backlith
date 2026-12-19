@@ -235,3 +235,53 @@ test("restoring with no picture to put back says what happened", async () => {
   fireEvent.click(screen.getByRole("menuitem", { name: "Restore my old wallpaper" }));
   expect(await screen.findByText(/^Backlith had no picture to put back.*To use Spotlight again/)).toBeInTheDocument();
 });
+
+test("Ctrl+Z and Ctrl+Y step through layout edits, but not while typing", async () => {
+  render(<Planner api={fakeApi()} locale="en-GB" />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Load skyline" }));
+  fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+  expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
+  fireEvent.keyDown(window, { key: "y", ctrlKey: true });
+  expect(screen.getByRole("radio", { name: "Load skyline" })).toBeChecked();
+  fireEvent.click(screen.getByRole("tab", { name: /^Layout/ }));
+  fireEvent.click(screen.getByRole("listbox", { name: "Icon zones" }).querySelector("[role=option]")!);
+  fireEvent.keyDown(screen.getByLabelText("Zone name"), { key: "z", ctrlKey: true });
+  fireEvent.click(screen.getByRole("tab", { name: /^Style/ }));
+  expect(screen.getByRole("radio", { name: "Load skyline" })).toBeChecked();
+});
+
+test("a focused block resizes and moves by arrow keys, one icon cell at a time", async () => {
+  render(<Planner api={fakeApi()} locale="en-GB" />);
+  const zone = await screen.findByTestId("frame-zone-1");
+  const height = () => parseFloat(zone.style.height);
+  const top = () => parseFloat(zone.style.top);
+  const before = height();
+  zone.focus();
+  fireEvent.keyDown(zone, { key: "ArrowUp", shiftKey: true });
+  expect(height()).toBeLessThan(before);
+  expect(screen.getByText("Not applied yet")).toBeInTheDocument();
+  const was = top();
+  fireEvent.keyDown(zone, { key: "ArrowDown" });
+  expect(top()).toBeGreaterThan(was);
+});
+
+test("once icons were left alone, Apply doesn't ask again, and Layout offers to place them", async () => {
+  const applyWithoutMovingIcons = vi.fn(async () => {});
+  const state = { ...plannerState(), iconsLeftAlone: true, alignToGrid: true };
+  render(<Planner api={fakeApi({ plannerState: vi.fn(async () => state), applyWithoutMovingIcons, saveLayout: vi.fn(async () => {}) })} locale="en-GB" />);
+  fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => expect(applyWithoutMovingIcons).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole("tab", { name: /^Layout/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Place my icons" }));
+  expect(screen.getByRole("dialog", { name: "Let Backlith place your icons?" })).toBeInTheDocument();
+});
+
+test("before the first calendar, the preview shows a labelled sample week", async () => {
+  const state = plannerState();
+  state.settings.calendars = [];
+  render(<Planner api={fakeApi({ plannerState: vi.fn(async () => state) })} locale="en-GB" />);
+  expect(await screen.findByText(/^This is a sample week/)).toBeInTheDocument();
+  expect(screen.getAllByText("Team stand-up").length).toBeGreaterThan(0);
+});

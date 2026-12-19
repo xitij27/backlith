@@ -77,6 +77,8 @@ pub struct PlannerState {
     pub auto_arrange: bool,
     pub align_to_grid: bool,
     pub first_run: bool,
+    /// The user chose "Leave my icons": Apply sets the wallpaper without asking again.
+    pub icons_left_alone: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -350,6 +352,7 @@ impl AppCore {
             auto_arrange: self.desktop.auto_arrange()?,
             align_to_grid: self.desktop.align_to_grid()?,
             first_run: state.first_run,
+            icons_left_alone: self.undo_path().exists() && !self.icons_are_ours(),
         })
     }
 

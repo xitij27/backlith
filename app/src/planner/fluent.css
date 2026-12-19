@@ -1108,3 +1108,8 @@ details dd {
   border-radius: 3px;
   background: var(--accent);
 }
+/* A block focused by keyboard shows where the arrow keys act. */
+.frame:focus-visible {
+  outline: 2px solid var(--preview-accent);
+  outline-offset: 2px;
+}

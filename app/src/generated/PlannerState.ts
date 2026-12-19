@@ -6,4 +6,8 @@ import type { Settings } from "./Settings";
 import type { SourceStatus } from "./SourceStatus";
 import type { WeekView } from "./WeekView";
 
-export type PlannerState = { settings: Settings, icons: Array<DesktopIcon>, screen: RectPx, workArea: RectPx, grid: IconGrid, week: WeekView, sources: Array<SourceStatus>, autoArrange: boolean, alignToGrid: boolean, firstRun: boolean, };
+export type PlannerState = { settings: Settings, icons: Array<DesktopIcon>, screen: RectPx, workArea: RectPx, grid: IconGrid, week: WeekView, sources: Array<SourceStatus>, autoArrange: boolean, alignToGrid: boolean, firstRun: boolean, 
+/**
+ * The user chose "Leave my icons": Apply sets the wallpaper without asking again.
+ */
+iconsLeftAlone: boolean, };

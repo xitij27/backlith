@@ -138,3 +138,12 @@ test("one way to add a calendar shows at a time, the link first", () => {
   expect(screen.queryByLabelText("Calendar link")).toBeNull();
   expect(screen.getByLabelText("Choose a file")).toBeInTheDocument();
 });
+
+test("a calendar can be renamed in its row", async () => {
+  const { api } = setup();
+  fireEvent.click(screen.getByRole("button", { name: "Rename Work · Outlook" }));
+  const field = screen.getByLabelText("New name for Work · Outlook");
+  fireEvent.change(field, { target: { value: "Office" } });
+  fireEvent.keyDown(field, { key: "Enter" });
+  await waitFor(() => expect(api.updateSource).toHaveBeenCalledWith(expect.any(String), "Office", expect.any(String), true));
+});

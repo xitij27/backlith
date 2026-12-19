@@ -11,6 +11,7 @@ export const GLYPH = {
   chevronLeft: 0xe76b,
   chevronRight: 0xe76c,
   delete: 0xe74d,
+  rename: 0xe70f,
   undo: 0xe7a7,
   calendar: 0xe787,
   link: 0xe71b,

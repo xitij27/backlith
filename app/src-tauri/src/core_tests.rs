@@ -612,3 +612,14 @@ fn restore_without_a_recorded_picture_shows_the_plain_background() {
     assert_eq!(desktop.current_wallpaper().unwrap(), None);
     assert!(core.is_paused());
 }
+
+#[test]
+fn leaving_icons_alone_is_remembered_until_a_real_apply() {
+    let e = env();
+    let now = at("2026-11-25T13:40");
+    assert!(!e.core.planner_state(now).unwrap().icons_left_alone);
+    e.core.apply_without_moving_icons().unwrap();
+    assert!(e.core.planner_state(now).unwrap().icons_left_alone);
+    e.core.apply_layout().unwrap();
+    assert!(!e.core.planner_state(now).unwrap().icons_left_alone);
+}

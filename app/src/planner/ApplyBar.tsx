@@ -31,7 +31,7 @@ export function ApplyBar(props: Props) {
           {props.pending && (
             <>
               <span className="pending caption">Not applied yet</span>
-              <button type="button" className="btn subtle" onClick={props.onDiscard}>
+              <button type="button" className="btn subtle" onClick={props.onDiscard} title="Throw away unapplied changes. Ctrl+Z undoes your last change instead.">
                 Discard
               </button>
             </>

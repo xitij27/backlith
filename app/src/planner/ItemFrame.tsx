@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The outline drawn over a tool or zone: drag its body to move it, its
-// handles to resize it. Handles are 44 CSS px to hit by touch.
+// handles to resize it. Handles are 44 CSS px to hit by touch. By keyboard,
+// a focused frame moves one icon cell per arrow key, and Shift+arrow resizes it.
 import type { RectPx } from "../generated/RectPx";
 import { HANDLES, type Handle } from "./geometry";
 import { usePointerDrag } from "./usePointerDrag";
@@ -47,6 +48,8 @@ export function ItemFrame(props: {
   onMoveEnd: (dx: number, dy: number) => void;
   onResize: (h: Handle, dx: number, dy: number) => void;
   onResizeEnd: (h: Handle, dx: number, dy: number) => void;
+  /** One icon cell, in screen pixels: how far an arrow key moves or resizes. */
+  step: { w: number; h: number };
 }) {
   const { id, label, rect, origin, scale, selected, invalid } = props;
   const drag = usePointerDrag({ scale, onMove: props.onMove, onEnd: props.onMoveEnd });
@@ -54,7 +57,17 @@ export function ItemFrame(props: {
     <div
       data-testid={`frame-${id}`}
       role="group"
-      aria-label={label}
+      aria-label={`${label}. Arrow keys move it; Shift and arrow keys resize it.`}
+      tabIndex={0}
+      onFocus={props.onSelect}
+      onKeyDown={(e) => {
+        const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        const [dx, dy] = [d[0] * props.step.w, d[1] * props.step.h];
+        if (e.shiftKey) props.onResizeEnd("se", dx, dy);
+        else props.onMoveEnd(dx, dy);
+      }}
       onPointerDownCapture={props.onSelect}
       {...drag}
       className="frame"

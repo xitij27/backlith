@@ -17,6 +17,7 @@ import { EventDialog, isoDate, LAST_MINUTE, MY_EVENTS_FILE, toMinute, toTime, ty
 import { collides } from "./geometry";
 import { SidePanel, TABS, type Tab } from "./SidePanel";
 import { calendarName, type LinkDraft } from "./SourcesPanel";
+import { SAMPLE_CALENDAR, sampleWeek } from "./sample";
 import { nextColor } from "./palette";
 import { dayOfMonth, formatTime, weekdayShort } from "../render/format";
 import { Dialog, GLYPH, Icon, Menu, Note, Selector, Steps } from "./ui";
@@ -91,6 +92,9 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const notice = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
   const saved = useRef<Layout | null>(null);
+  /** Layout edits for Ctrl+Z and Ctrl+Y, newest last. */
+  const past = useRef<Layout[]>([]);
+  const future = useRef<Layout[]>([]);
   const pane = useRef<HTMLDivElement>(null);
   const pendingRef = useRef(false);
 
@@ -145,6 +149,14 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       unlisten?.();
     };
   }, [api, reload]);
+
+  // Ctrl+Z and Ctrl+Y step through layout edits, except while typing or in a dialog.
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {});
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => keys.current(e);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Closing with unapplied changes asks first, as they would be lost.
   useEffect(() => {
@@ -277,10 +289,36 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     })();
   const discard = () => {
     const before = layout;
-    if (saved.current) setLayout(saved.current);
+    if (saved.current) edit(saved.current);
     setOffer({ text: "Discarded your unapplied changes.", label: "Undo", run: async () => (setLayout(before), "Your changes are back.") });
   };
-  const askThenApply = () => (state.autoArrange || state.alignToGrid ? setAsking(true) : void apply());
+  // "Leave my icons" is remembered: later applies set the wallpaper without asking again.
+  const askThenApply = () => (state.iconsLeftAlone ? void saveOnly() : state.autoArrange || state.alignToGrid ? setAsking(true) : void apply());
+  /** Every layout edit goes through here, so Ctrl+Z can take it back. */
+  const edit = (next: Layout) => {
+    past.current = [...past.current.slice(-49), layout];
+    future.current = [];
+    setLayout(next);
+  };
+
+  keys.current = (e: KeyboardEvent) => {
+    const typing = e.target instanceof Element && e.target.closest("input, textarea, select, [role=dialog]");
+    if (!(e.ctrlKey || e.metaKey) || typing) return;
+    const key = e.key.toLowerCase();
+    const redo = key === "y" || (key === "z" && e.shiftKey);
+    if (key !== "z" && key !== "y") return;
+    const from = redo ? future : past;
+    const to = redo ? past : future;
+    const next = from.current.at(-1);
+    if (!next) return;
+    e.preventDefault();
+    from.current = from.current.slice(0, -1);
+    to.current = [...to.current, layout];
+    setLayout(next);
+  };
+
+  // Before the first calendar, the preview shows a sample week so the styles can be judged.
+  const showSample = state.settings.calendars.length === 0 && !addingEvents;
 
   const mine = state.settings.calendars.find((c) => c.kind.kind === "schedule" && c.kind.file === MY_EVENTS_FILE);
   const today = isoDate(new Date());
@@ -429,10 +467,10 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
             </div>
           )}
           <Canvas
-            state={previewWeek ? { ...state, week: previewWeek } : state}
+            state={showSample ? { ...state, week: sampleWeek(previewWeek ?? state.week, calendarItem?.kind === "calendar" ? calendarItem.week.fullDayMinutes : 480), settings: { ...state.settings, calendars: [SAMPLE_CALENDAR] } } : previewWeek ? { ...state, week: previewWeek } : state}
             layout={layout}
             baseImageUrl={layout.base.kind === "image" ? api.assetUrl?.(layout.base.path) : undefined}
-            onChange={setLayout}
+            onChange={edit}
             viewScale={viewScale}
             selectedId={selectedId}
             onSelect={select}
@@ -450,6 +488,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
               </p>
               {mine && !mine.enabled && <Note tone="error">“My events” is switched off on the Calendars tab, so your events don't show.</Note>}
             </>
+          ) : showSample ? (
+            <p className="caption">This is a sample week. Your own events show here once you add a calendar.</p>
           ) : setup && tab !== "layout" ? (
             <p className="caption">This is your screen. It changes as you choose, and your desktop changes when you apply.</p>
           ) : (
@@ -459,7 +499,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         <aside className="pane" hidden={addingEvents}>
           <header>{setup ? <Steps steps={TABS} current={step} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={setTab} marked={unapplied} markLabel="not applied yet" />}</header>
           <div className="content" ref={pane} id="pane-content" role={setup ? undefined : "tabpanel"} aria-labelledby={setup ? undefined : `tab-${tab}`}>
-            <SidePanel tab={tab} api={api} state={state} layout={layout} selectedId={selectedId} onSelect={setSelectedId} setLayout={setLayout} reload={reload} linkDraft={linkDraft} setLinkDraft={setLinkDraft} />
+            <SidePanel tab={tab} api={api} state={state} layout={layout} selectedId={selectedId} onSelect={setSelectedId} setLayout={edit} reload={reload} linkDraft={linkDraft} setLinkDraft={setLinkDraft} onPlaceIcons={() => setAsking(true)} />
           </div>
           {setup && (
             <footer>

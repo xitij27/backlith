@@ -22,7 +22,7 @@ export const TABS = [
 ] as const;
 export type Tab = (typeof TABS)[number]["id"];
 
-type Props = { tab: Tab; api: Api; state: PlannerState; layout: Layout; selectedId: string | null; onSelect: (id: string) => void; setLayout: (l: Layout) => void; reload: () => Promise<void>; linkDraft?: LinkDraft; setLinkDraft?: (d: LinkDraft) => void };
+type Props = { tab: Tab; api: Api; state: PlannerState; layout: Layout; selectedId: string | null; onSelect: (id: string) => void; setLayout: (l: Layout) => void; reload: () => Promise<void>; linkDraft?: LinkDraft; setLinkDraft?: (d: LinkDraft) => void; onPlaceIcons?: () => void };
 
 function zoneOf(item: LayoutItem): ZoneSettings | null {
   return item.item.kind === "iconZone" ? item.item : null;
@@ -60,7 +60,7 @@ function StylePane({ layout, setLayout }: Props) {
   );
 }
 
-function LayoutPane({ state, layout, selectedId, onSelect, setLayout }: Props) {
+function LayoutPane({ state, layout, selectedId, onSelect, setLayout, onPlaceIcons }: Props) {
   const [noRoom, setNoRoom] = useState(false);
   const [madeRoom, setMadeRoom] = useState(false);
   const zones = layout.items.filter((i) => i.item.kind === "iconZone");
@@ -110,6 +110,20 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout }: Props) {
   return (
     <>
       <PaneHeading title="Arrange your screen">Drag the calendar and the icon zones on the preview, and drag their edges to resize them. Drag an icon from one zone to another to move it. When you apply, your desktop icons move into the zones so they never cover the calendar.</PaneHeading>
+      {state.iconsLeftAlone && (
+        <Note
+          tone="info"
+          action={
+            onPlaceIcons && (
+              <button type="button" className="btn" onClick={onPlaceIcons}>
+                Place my icons
+              </button>
+            )
+          }
+        >
+          As you chose, Backlith leaves your icons where Windows puts them, so they may cover your calendar.
+        </Note>
+      )}
       <Section title="Icon zones">
         {zones.length > 0 && (
           <div
