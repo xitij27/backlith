@@ -3,7 +3,8 @@
 // On first run the pane's tabs become setup steps that end on Apply.
 // After setup, the preview has two modes: Layout & settings (move and resize the
 // blocks, with the settings pane) and Add events (drag on the calendar to add your own events).
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { api as realApi, type Api } from "../api";
 import type { ApplyResult } from "../generated/ApplyResult";
 import type { Layout } from "../generated/Layout";
@@ -49,6 +50,12 @@ export function layoutIsValid(layout: Layout, state: PlannerState): boolean {
   return zones.length === 0 || zones.filter((z) => z.item.kind === "iconZone" && z.item.takesNewIcons).length === 1;
 }
 
+/** Makes a change that moves the preview morph and cross-fade instead of jump. jsdom has no view transitions, so tests see the plain change. */
+function smoothly(change: () => void) {
+  if (document.startViewTransition) document.startViewTransition(() => flushSync(change));
+  else change();
+}
+
 /** The scale that fits a `viewW` x `viewH` part of the screen into the stage. */
 function useViewScale(viewW: number | undefined, viewH: number | undefined, paneShown: boolean, noticeH: number): number {
   const compute = useCallback(() => {
@@ -60,7 +67,8 @@ function useViewScale(viewW: number | undefined, viewH: number | undefined, pane
     return Math.max(0.1, Math.min(w / viewW, h / viewH));
   }, [viewW, viewH, paneShown, noticeH]);
   const [scale, setScale] = useState(compute);
-  useEffect(() => {
+  // A layout effect, so the new scale lands in the same flush as the new view (see `smoothly`).
+  useLayoutEffect(() => {
     setScale(compute());
     const onResize = () => setScale(compute());
     window.addEventListener("resize", onResize);
@@ -426,8 +434,10 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   /** Add events opens on next week at the weekend, when most of a Monday-to-Sunday week is past. */
   const openEvents = () => {
     const weekend = [0, 6].includes(new Date().getDay());
-    setWeeksAhead(weekend && calendarItem?.kind === "calendar" && calendarItem.week.mode === "thisWeek" ? 1 : 0);
-    setMode("events");
+    smoothly(() => {
+      setWeeksAhead(weekend && calendarItem?.kind === "calendar" && calendarItem.week.mode === "thisWeek" ? 1 : 0);
+      setMode("events");
+    });
   };
   const resume = () => void run(async () => (await api.resume(), "Backlith is running again. Your wallpaper will update in a moment."));
 
@@ -500,7 +510,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           {!setup && (
             <div className="modes">
               <div className="segmented" role="group" aria-label="What the preview does">
-                <button type="button" className="btn" aria-pressed={mode === "arrange"} onClick={() => setMode("arrange")} title="Arrange the calendar and icon zones, and change your calendars, style and background">
+                <button type="button" className="btn" aria-pressed={mode === "arrange"} onClick={() => smoothly(() => setMode("arrange"))} title="Arrange the calendar and icon zones, and change your calendars, style and background">
                   Layout & settings
                 </button>
                 <button type="button" className="btn" aria-pressed={mode === "events"} onClick={openEvents} title="Add your own events by dragging on the calendar">
@@ -508,7 +518,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
                 </button>
               </div>
               {!addingEvents && (
-                <button type="button" className="btn subtle" aria-pressed={!paneHidden} onClick={() => setPaneHidden(!paneHidden)} title="Show or hide the settings beside the preview">
+                <button type="button" className="btn subtle" aria-pressed={!paneHidden} onClick={() => smoothly(() => setPaneHidden(!paneHidden))} title="Show or hide the settings beside the preview">
                   {paneHidden ? "Show settings" : "Hide settings"}
                 </button>
               )}

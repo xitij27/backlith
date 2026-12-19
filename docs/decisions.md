@@ -939,6 +939,8 @@ Checked: Rust tests (157: the calendar made once and shown in the week, sorting 
 
 **Found on the way, and fixed:** the whole window scrolled by a few pixels whenever the pane was scrolled down on the Calendars or Background tab. The hidden file inputs behind "Choose a file" and "Choose picture…" (`.visually-hidden`, absolutely positioned) had no positioned ancestor, so they sat against the page and stretched it. The pane's content is now their positioning box. Measured in Edge with the Calendars pane scrolled 260 px: the page was 882 px tall in a 728 px window before, 728 after. Older than this feature (since 1.1.0's redesign); headless screenshots hide scrollbars, so they missed it.
 
+**Smoother switch between the modes (19 December 2026).** The author found the switch between Layout & settings and Add events jarring: the pane vanished and the preview jumped to its new size. It now uses the browser's view transitions (`document.startViewTransition`, in WebView2; absent in jsdom, where the switch stays instant): the preview (`.screen`, `view-transition-name: screen`) morphs to its new box in 250 ms with the decelerate curve, and the rest of the window cross-fades. The change runs inside `flushSync`, and `useViewScale` sets its scale in a layout effect, so the "after" picture already has the new scale. Reduced motion (Windows' animation effects off) turns it off. **Not yet looked at on Windows**: only the type check, the 120 interface tests and the build were run. Show/Hide settings uses the same `smoothly(...)`.
+
 ## Usability critique of the planner (18 December 2026)
 
 The author set a goal: "make sure the product is easy to use and intuitive. Use any product design skills or frontend skills to determine how good our product is."

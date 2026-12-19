@@ -698,10 +698,27 @@ label.row:hover {
     transform: scale(1.05);
   }
 }
+/* Switching between Layout & settings and Add events (see `smoothly` in Planner.tsx). */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 250ms;
+}
+::view-transition-group(*) {
+  animation-timing-function: var(--ease);
+}
+/* The preview before and after differ in shape; fill the morphing box rather than keep each picture's own shape. */
+::view-transition-old(screen),
+::view-transition-new(screen) {
+  height: 100%;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
   }
@@ -876,6 +893,7 @@ label.row:hover {
   outline: 1px solid var(--stroke-surface);
   box-shadow: var(--shadow-flyout);
   user-select: none;
+  view-transition-name: screen; /* Layout & settings <-> Add events: the preview morphs to its new size */
 }
 .frame {
   position: absolute;
