@@ -1055,6 +1055,25 @@ Also done:
 
 Checked: interface 115 tests, the build, and Edge screenshots of the narrow window and the zone's icon list.
 
+### Fifth critique (19 December 2026)
+
+**28/40, "Good"** (`.impeccable/critique/2026-12-19T02-34-21Z__app-src-planner.md`). The trend is 23 → 26 → 28 → 30 → 28. Each run used a fresh reviewer, and the scores differ by about two points between runs, so 28 and 30 are the same band, not a fall. The detector found one real thing, the end-of-setup note's line length (about 147 characters). The rest was the preview, the documented mode switch, or Linux fonts.
+
+Fixed from it:
+- **F1, P1:** in Add events, Ctrl+Z undid a hidden layout change instead of the event just saved. There it now takes back the last event save or delete, and layout Undo and Redo are disabled.
+- **F2, P1:** setup step 1's brightest button was "Skip for now". The link field now comes first, with the name optional below it. The help opens by itself on the first run. "Skip for now" is a plain button.
+- **F3:** before any calendar, the caption says the wallpaper's week stays empty until one is added.
+- **F4:** an error about an edit (such as an overlap) clears when the next edit lands.
+- **F5:** keyboard focus arriving on a block selects it but no longer switches the pane (WCAG 3.2.1).
+- **F7:** the settings pane shows by default. Hiding it is remembered across visits. Starting hidden in narrow windows, from the last round, is dropped: returning visitors came for the settings.
+- **F9:** "Apply and close" also closes after the icon question.
+- **F18 and the detector's line length:** the end-of-setup note is two short sentences, with keyboard focus on "Close planner", and notes are kept to 75 characters a line.
+- Also: the accent Apply is plain when nothing is pending, and an unreadable timetable leads with "Backlith can't read this timetable yet", with the checker's list under "Details for the chatbot".
+
+Left, mostly P3: F6 (notes rescale the preview), F8, F10–F17, F19–F22.
+
+**Where this leaves the goal.** Five critiques with fresh reviewers each found new things, and that list will not empty: each run surfaces new P3s. "Excellent" (36/40 and up) would need product changes rather than polish, such as signing in with Google and Microsoft instead of pasting a private link, which decision 2 of the v1 design left for after v1. The P0 and P1 findings of every run are fixed, and the two bugs found only in the real app are fixed and checked there.
+
 ### The last rounds tried on Windows (19 December 2026)
 
 The author: "Yes, run it". As before (backup, installed copy stopped, a debug build of `25ca933` driven over the DevTools protocol, everything put back).

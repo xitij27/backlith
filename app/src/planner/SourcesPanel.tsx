@@ -169,12 +169,6 @@ function AddLinkForm({ api, state, reload, linkDraft, setLinkDraft }: Props) {
       style={{ padding: 16, gap: 12 }}
     >
       <div>
-        <label htmlFor="link-name" className="label">
-          Name
-        </label>
-        <input id="link-name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="For example, Work" />
-      </div>
-      <div>
         <label htmlFor="link-url" className="label">
           Calendar link
         </label>
@@ -183,7 +177,8 @@ function AddLinkForm({ api, state, reload, linkDraft, setLinkDraft }: Props) {
       <p id="link-url-help" className="caption">
         Every online calendar has a private link that lets other apps read it. Backlith keeps it in Windows' password store, never in its own files.
       </p>
-      <details className="caption">
+      {/* Open on the first run, when finding the link is the whole task. */}
+      <details className="caption" open={state.firstRun}>
         <summary>Where do I find this link?</summary>
         <dl className="stack" style={{ gap: 8, margin: "8px 0 0" }}>
           <div>
@@ -200,6 +195,12 @@ function AddLinkForm({ api, state, reload, linkDraft, setLinkDraft }: Props) {
           </div>
         </dl>
       </details>
+      <div>
+        <label htmlFor="link-name" className="label">
+          Name (optional)
+        </label>
+        <input id="link-name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="For example, Work" />
+      </div>
       <div>
         <button type="submit" className="btn accent" disabled={busy || url.trim() === ""}>
           <Icon glyph={GLYPH.link} />

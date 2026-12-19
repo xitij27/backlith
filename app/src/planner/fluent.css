@@ -1130,3 +1130,8 @@ details dd {
 .steps li > button:hover {
   color: var(--text);
 }
+
+/* Notes read in one glance: keep their lines to a comfortable length. */
+.notice .infobar > .grow {
+  max-width: 75ch;
+}

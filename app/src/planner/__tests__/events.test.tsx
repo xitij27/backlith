@@ -206,3 +206,19 @@ test("saving an event says so, with Undo", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   await waitFor(() => expect(api.savePlannedEvents).toHaveBeenLastCalledWith([CLIMBING]));
 });
+
+test("in Add events, Ctrl+Z takes back the event just saved, not a hidden layout change", async () => {
+  const api = setup([CLIMBING]);
+  await screen.findByRole("button", { name: "Add events" });
+  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Load skyline" }));
+  await addEventsMode();
+  fireEvent.click(screen.getByRole("button", { name: "New event" }));
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Gym" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Saved “Gym”.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Undo layout change" })).toBeDisabled();
+  fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+  await waitFor(() => expect(api.savePlannedEvents).toHaveBeenLastCalledWith([CLIMBING]));
+  expect(screen.getByText("Not applied yet")).toBeInTheDocument();
+});

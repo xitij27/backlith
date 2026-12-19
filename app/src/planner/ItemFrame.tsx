@@ -43,7 +43,8 @@ export function ItemFrame(props: {
   scale: number;
   selected: boolean;
   invalid: boolean;
-  onSelect: () => void;
+  /** How the block was chosen: a pointer press, or keyboard focus arriving on it. */
+  onSelect: (how: "pointer" | "focus") => void;
   onMove: (dx: number, dy: number) => void;
   onMoveEnd: (dx: number, dy: number) => void;
   onResize: (h: Handle, dx: number, dy: number) => void;
@@ -59,7 +60,7 @@ export function ItemFrame(props: {
       role="group"
       aria-label={`${label}. Arrow keys move it; Shift and arrow keys resize it.`}
       tabIndex={0}
-      onFocus={props.onSelect}
+      onFocus={() => props.onSelect("focus")}
       onKeyDown={(e) => {
         const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
         if (!d) return;
@@ -68,7 +69,7 @@ export function ItemFrame(props: {
         if (e.shiftKey) props.onResizeEnd("se", dx, dy);
         else props.onMoveEnd(dx, dy);
       }}
-      onPointerDownCapture={props.onSelect}
+      onPointerDownCapture={() => props.onSelect("pointer")}
       {...drag}
       className="frame"
       data-selected={selected || undefined}

@@ -41,7 +41,7 @@ function span(p: Pick): [number, number] {
   return p.b >= p.a ? [p.a, Math.max(p.a + SNAP, p.r)] : [p.b, p.a + SNAP];
 }
 
-export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (layout: Layout) => void; viewScale: number; selectedId?: string | null; onSelect?: (id: string) => void; locale?: string; baseImageUrl?: string; mode?: "arrange" | "events"; onSlot?: (slot: Slot) => void; focus?: RectPx; onOverlap?: () => void }) {
+export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (layout: Layout) => void; viewScale: number; selectedId?: string | null; onSelect?: (id: string, how?: "pointer" | "focus") => void; locale?: string; baseImageUrl?: string; mode?: "arrange" | "events"; onSlot?: (slot: Slot) => void; focus?: RectPx; onOverlap?: () => void }) {
   const { state, layout, onChange, viewScale: k, locale } = props;
   const { workArea: wa, grid, screen } = state;
   const [live, setLive] = useState<{ id: string; rect: RectPx } | null>(null);
@@ -163,7 +163,7 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
             scale={k}
             selected={props.selectedId === item.id}
             invalid={live?.id === item.id && collides(live.rect, others(item.id))}
-            onSelect={() => props.onSelect?.(item.id)}
+            onSelect={(how) => props.onSelect?.(item.id, how)}
             onMove={(dx, dy) => setLive({ id: item.id, rect: snapMove(moveRect(rect, dx, dy, wa), wa, grid) })}
             onMoveEnd={(dx, dy) => commit(item.id, snapMove(moveRect(rect, dx, dy, wa), wa, grid), rect)}
             onResize={(h: Handle, dx, dy) => setLive({ id: item.id, rect: snapRect(resizeRect(rect, h, dx, dy, minSize, wa), wa, grid) })}

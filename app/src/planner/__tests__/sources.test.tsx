@@ -33,7 +33,7 @@ beforeEach(() => writeText.mockClear());
 
 test("adding a link shows events found", async () => {
   const { api, reload } = setup({ addLink: vi.fn(async () => ({ id: "src-1", ok: true, message: null, eventCount: 42 })) });
-  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Work" } });
+  fireEvent.change(screen.getByLabelText("Name (optional)"), { target: { value: "Work" } });
   fireEvent.change(screen.getByLabelText("Calendar link"), { target: { value: "https://example.com/work.ics" } });
   fireEvent.click(screen.getByRole("button", { name: "Add" }));
   expect(await screen.findByText("Added Work: 42 events in the next 8 weeks.")).toBeInTheDocument();
@@ -43,7 +43,7 @@ test("adding a link shows events found", async () => {
 
 test("a bad link shows why", async () => {
   setup({ addLink: vi.fn(async () => Promise.reject("the link no longer returns a calendar")) });
-  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Work" } });
+  fireEvent.change(screen.getByLabelText("Name (optional)"), { target: { value: "Work" } });
   fireEvent.change(screen.getByLabelText("Calendar link"), { target: { value: "https://example.com/x" } });
   fireEvent.click(screen.getByRole("button", { name: "Add" }));
   expect(await screen.findByText("the link no longer returns a calendar")).toBeInTheDocument();

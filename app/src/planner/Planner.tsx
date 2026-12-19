@@ -83,12 +83,22 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const [mode, setMode] = useState<"arrange" | "events">("arrange");
   /** Add events can look at later weeks; the wallpaper always shows its own week. */
   const [weeksAhead, setWeeksAhead] = useState(0);
-  /** The settings pane can step aside for a bigger preview; it starts hidden in a narrow window (150% scaling). */
-  const [paneHidden, setPaneHidden] = useState(() => typeof window !== "undefined" && window.innerWidth > 0 && window.innerWidth < 1000);
+  /** The settings pane can step aside for a bigger preview. It shows unless the user hid it, a choice kept across visits. */
+  const [paneHidden, setPaneHiddenState] = useState(() => typeof localStorage !== "undefined" && localStorage.getItem("backlith.paneHidden") === "1");
+  const setPaneHidden = (hidden: boolean) => {
+    setPaneHiddenState(hidden);
+    try {
+      localStorage.setItem("backlith.paneHidden", hidden ? "1" : "0");
+    } catch {
+      // Storage refused: the choice lasts for this visit only.
+    }
+  };
+  /** Close the window once the Apply that the close prompt started has finished, even through the icon question. */
+  const [closeAfterApply, setCloseAfterApply] = useState(false);
   const [planned, setPlanned] = useState<PlannedEvent[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   /** A note with one action, in the notice row: Undo after deleting an event or discarding, "Add an event here" after clicking another calendar's event. */
-  const [offer, setOffer] = useState<{ text: string; label: string; run: () => Promise<string> } | null>(null);
+  const [offer, setOffer] = useState<{ text: string; label: string; run: () => Promise<string>; focus?: boolean } | null>(null);
   const [linkDraft, setLinkDraft] = useState<LinkDraft>({ name: "", url: "" });
   const [noticeH, setNoticeH] = useState(0);
   const notice = useRef<HTMLDivElement>(null);
@@ -261,8 +271,9 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   /** The end of setup: what happened, where Backlith lives, what else it can do, and a way to finish. */
   const finish = (result: string) =>
     setOffer({
-      text: `Your new wallpaper is set and keeps itself up to date. To change it later, open Backlith from the Start menu, or from its icon by the clock (click ^ if it's hidden). To add your own events, switch the preview to Add events. ${result}`,
+      text: `Your wallpaper is set and keeps itself up to date. Open Backlith from the Start menu to change it or to add your own events. ${result}`,
       label: "Close planner",
+      focus: true,
       run: async () => (await api.closeWindow?.(), ""),
     });
   const apply = async () => {
@@ -319,9 +330,16 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const needsAsking = state.iconsLeftAlone ? unapplied.has("layout") : state.autoArrange || state.alignToGrid;
   const askThenApply = () => (needsAsking ? setAsking(true) : void (state.iconsLeftAlone ? saveOnly() : apply()));
   /** The close prompt's "Apply and close": the normal Apply, then close, unless Apply needs a question first. */
+  const closeIfAsked = (ok: boolean) => {
+    if (ok && closeAfterApply) void api.closeWindow?.();
+    setCloseAfterApply(false);
+  };
   const applyAndClose = async () => {
     setClosing(false);
-    if (needsAsking) return setAsking(true);
+    if (needsAsking) {
+      setCloseAfterApply(true);
+      return setAsking(true);
+    }
     if (await (state.iconsLeftAlone ? saveOnly() : apply())) await api.closeWindow?.();
   };
   /** Every layout edit goes through here, so Ctrl+Z can take it back. */
@@ -329,6 +347,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     past.current = [...past.current.slice(-49), layout];
     future.current = [];
     setLayout(next);
+    // An error about the last edit (such as an overlap) is out of date once the next one lands.
+    setError(null);
   };
 
   keys.current = (e: KeyboardEvent) => {
@@ -337,6 +357,14 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     if (!(e.ctrlKey || e.metaKey) || typing) return;
     const key = e.key.toLowerCase();
     if (key !== "z" && key !== "y") return;
+    // In Add events the last thing done is an event, not a hidden layout change: Ctrl+Z takes that back.
+    if (addingEvents) {
+      if (key === "z" && !e.shiftKey && offer?.label === "Undo") {
+        e.preventDefault();
+        void run(offer.run);
+      }
+      return;
+    }
     if (step1(key === "y" || (key === "z" && e.shiftKey))) e.preventDefault();
   };
   /** One step back through layout edits, or forward with `redo`; false when there is none. */
@@ -351,6 +379,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     return true;
   }
 
+  // Skipping step 1 is allowed, but it isn't the thing to do: not the accent button.
+  const skipping = setup && step === 0 && state.settings.calendars.length === 0 && !linkDraft.url.trim();
   // Before the first calendar, the preview shows a sample week so the styles can be judged.
   const showSample = state.settings.calendars.length === 0 && !addingEvents;
 
@@ -385,8 +415,10 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const weekEnd = (previewWeek ?? state.week).days.at(-1)?.date ?? weekStart;
   const coming = planned.map((event, index) => ({ event, index })).filter(({ event }) => event.date >= (weekStart < today ? weekStart : today)).slice(0, MENU_EVENTS);
 
-  const select = (id: string) => {
+  const select = (id: string, how: "pointer" | "focus" = "pointer") => {
     setSelectedId(id);
+    // Moving keyboard focus must not change the pane under the user (WCAG 3.2.1).
+    if (how === "focus") return;
     // Selecting a block opens its settings, except during setup, where the steps lead.
     // Not from the Layout tab: there a drag is arranging, and the instructions should stay.
     if (!setup && tab !== "layout") setTab(layout.items.find((i) => i.id === id)?.item.kind === "calendar" ? "style" : "layout");
@@ -410,8 +442,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         startAtSignIn={state.settings.startAtSignIn}
         onApply={askThenApply}
         onDiscard={discard}
-        canUndo={past.current.length > 0}
-        canRedo={future.current.length > 0}
+        canUndo={!addingEvents && past.current.length > 0}
+        canRedo={!addingEvents && future.current.length > 0}
         onUndo={() => void step1(false)}
         onRedo={() => void step1(true)}
         onSkipSetup={() => setSkipped(true)}
@@ -443,7 +475,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
             tone="info"
             onDismiss={() => setOffer(null)}
             action={
-              <button type="button" className="btn" onClick={() => void run(offer.run)}>
+              <button type="button" className="btn" autoFocus={offer.focus} onClick={() => void run(offer.run)}>
                 {offer.label}
               </button>
             }
@@ -534,7 +566,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
               {mine && !mine.enabled && <Note tone="error">“My events” is switched off on the Calendars tab, so your events don't show.</Note>}
             </>
           ) : showSample ? (
-            <p className="caption">This is a sample week. Your own events show here once you add a calendar.</p>
+            <p className="caption">This is a sample week. Your own events show here once you add a calendar; until then your wallpaper's week is empty.</p>
           ) : setup && tab !== "layout" ? (
             <p className="caption">This is your screen. It changes as you choose, and your desktop changes when you apply.</p>
           ) : (
@@ -552,8 +584,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
                 Back
               </button>
               {step < TABS.length - 1 ? (
-                <button type="button" className="btn accent" disabled={busy} onClick={next}>
-                  {busy ? "Adding…" : step === 0 && state.settings.calendars.length === 0 && !linkDraft.url.trim() ? "Skip for now" : "Next"}
+                <button type="button" className={`btn${skipping ? "" : " accent"}`} disabled={busy} onClick={next}>
+                  {busy ? "Adding…" : skipping ? "Skip for now" : "Next"}
                 </button>
               ) : (
                 <button type="button" className="btn accent" disabled={!canApply || busy} onClick={askThenApply}>
@@ -604,7 +636,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           <p>Your changes aren't on your wallpaper yet.</p>
         </Dialog>
       )}
-      {asking && <AutoArrangeDialog autoArrange={state.autoArrange} alignToGrid={state.alignToGrid} onContinue={() => void apply()} onSaveOnly={() => void saveOnly()} onCancel={() => setAsking(false)} />}
+      {asking && <AutoArrangeDialog autoArrange={state.autoArrange} alignToGrid={state.alignToGrid} onContinue={() => void apply().then(closeIfAsked)} onSaveOnly={() => void saveOnly().then(closeIfAsked)} onCancel={() => (setAsking(false), setCloseAfterApply(false))} />}
     </div>
   );
 }

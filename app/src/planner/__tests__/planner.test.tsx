@@ -150,7 +150,7 @@ test("the first run leads through the steps and ends on Apply", async () => {
     expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
   }
   fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-  expect(await screen.findByText(/^Your new wallpaper is set and keeps itself up to date\..*Moved 3 icons\.$/)).toBeInTheDocument();
+  expect(await screen.findByText(/^Your wallpaper is set and keeps itself up to date\..*Moved 3 icons\.$/)).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Your desktop" })).toBeInTheDocument();
   expect(screen.getByRole("tablist", { name: "Planner sections" })).toBeInTheDocument();
 });
@@ -365,4 +365,22 @@ test("Apply is the accent button only when there is something to apply", async (
   fireEvent.click(screen.getByRole("tab", { name: "Style" }));
   fireEvent.click(screen.getByRole("radio", { name: "Load skyline" }));
   expect(screen.getByRole("button", { name: "Apply" })).toHaveClass("accent");
+});
+
+test("keyboard focus on a block selects it without switching the pane", async () => {
+  render(<Planner api={fakeApi()} locale="en-GB" />);
+  const zone = await screen.findByTestId("frame-zone-1");
+  act(() => zone.focus());
+  expect(screen.getByRole("tab", { name: "Calendars" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("step 1's skip isn't the main button, and the link comes first", async () => {
+  const state = { ...plannerState(), firstRun: true };
+  state.settings.calendars = [];
+  render(<Planner api={fakeApi({ plannerState: vi.fn(async () => state) })} locale="en-GB" />);
+  expect(await screen.findByRole("button", { name: "Skip for now" })).not.toHaveClass("accent");
+  const link = screen.getByLabelText("Calendar link");
+  const name = screen.getByLabelText("Name (optional)");
+  expect(link.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByText("Where do I find this link?").closest("details")).toHaveAttribute("open");
 });
