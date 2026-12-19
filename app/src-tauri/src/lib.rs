@@ -22,6 +22,11 @@ use crate::core::AppCore;
 use crate::desktop::fake::FakeDesktop;
 use crate::desktop::Desktop;
 
+/// WebView2's flags for every Backlith window: wry's defaults, which setting
+/// flags replaces, and the GPU off, which spike 1 found halves the time to
+/// draw and cuts memory by about 60% (docs/decisions.md).
+pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-gpu";
+
 /// Opens the planner, or brings it forward. Closing it destroys the window,
 /// so its web engine is not kept running.
 pub fn open_planner(app: &AppHandle) -> tauri::Result<()> {
@@ -35,6 +40,7 @@ pub fn open_planner(app: &AppHandle) -> tauri::Result<()> {
         .center()
         .inner_size(1280.0, 820.0)
         .min_inner_size(900.0, 600.0)
+        .additional_browser_args(BROWSER_ARGS)
         .build()?;
     Ok(())
 }

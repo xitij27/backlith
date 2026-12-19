@@ -22,6 +22,7 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
       {week.days.map((day) => {
         const items: Item[] = [
           ...day.events.map((e): Item => ({ kind: "event", start: e.startMinute, end: e.endMinute, title: e.title, calendarId: e.calendarId, done: e.done, counts: e.countsAsBusy })),
+          // Redraws are skipped by this rule too: drawn_minute in crates/backlith-core/src/redraw.rs.
           ...day.freeGaps.map((g): Item => ({ kind: "free", start: g.startMinute, end: g.endMinute, done: day.isPast || (day.isToday && g.endMinute <= week.nowMinute) })),
         ].sort((a, b) => a.start - b.start || (a.kind === "free" ? -1 : 1));
         const { shown, more } = fitCount(height - DAY_STACK_HEAD_PX, ITEM_PX, items.length);

@@ -1168,6 +1168,25 @@ Settled since 22 November 2026: the language (Rust and TypeScript, one Tauri app
 
 The author, looking at the wallpaper: the week summary (hours booked, busiest and lightest day, the calendar legend) "feels pointless", and the week number and date range above the days repeat what the dates over each day already say. So the whole header above the calendar is gone, the calendar gets its height, and the core no longer works out the week's total, busiest or lightest day. The mockups in `docs/mockups/` and the v1 design still show the header; they are left as the record of what was first planned.
 
+## Using less memory (19 December 2026)
+
+The author: "how to make this more efficient? even deskflow occupies lesser ram than this program." Measured first on the author's PC, with 1.3.0 installed and the planner closed: Backlith 4.5 MB private working set (Task Manager's figure) and 10 MB private, against Deskflow's 12 MB and 39 MB, with no web engine running. So at rest Backlith was already the lighter one. The large figures are the planner's WebView2 engine (about 200 MB while open, counted under Backlith by Task Manager) and the engine started for each redraw (about 100 MB for about a second, every 5 minutes). The author chose two fixes, "do A and B and measure on Windows":
+
+- **A: the planner runs with the GPU off too.** `BROWSER_ARGS` in `lib.rs` holds the flags (wry's defaults plus `--disable-gpu`) for both the planner and the render window. The render window keeps its own WebView2 folder.
+- **B: a timed redraw that would draw the same picture is skipped,** so no engine starts for it. `same_picture` in `backlith-core/src/redraw.rs` compares the render inputs with the minute reduced to what the picture shows: the minute itself while the Time grid's now line is on the grid, which of today's free gaps have passed for Day stacks, and nothing for Skyline. Events turning "done", a new day and every other change are in the input already. The core keeps the input of the picture on the wallpaper next to its bytes, so whatever clears that record (resume, Apply, restoring the wallpaper, a wallpaper replaced outside Backlith) forces the next redraw, and anything that marks a redraw due (a change) always redraws. With the author's settings (Time grid, 7 am to 10 pm) the night's redraws stop: about 100 a night fewer. **Keep in step:** the TypeScript uses of `nowMinute` in `TimeGrid.tsx` and `DayStacks.tsx` point to `drawn_minute`; a new use of the clock in the picture has to be added there too, or the wallpaper goes stale until the next change or midnight.
+
+Measured on the author's PC (19 December 2026, 10:13–10:27), summing private memory over Backlith and its WebView2 processes every 100–250 ms. Installed 1.3.0 against a debug build with both fixes (the planner's and the redraw's memory is WebView2's, the same in debug and release):
+
+| | 1.3.0 | with A and B |
+|---|---|---|
+| Idle, planner closed | 10–11 MB, 1 process | 7.0–7.4 MB, 1 process |
+| Planner open, settled | 203 MB, 7 processes (297 MB while loading) | 113–122 MB, 7 processes |
+| One redraw (during the grid's hours) | about 107 MB (Task 9) | about 94 MB peak, engine about 1 s |
+
+With the GPU off the planner looked right (captured with `PrintWindow`: preview, now line, side pane). The skipping itself (B) was checked by tests only (`the_clock_changes_the_picture_only_where_it_shows`, `a_timed_redraw_is_skipped_when_the_picture_would_be_the_same`): the measurement ran at 10 am, inside the grid's hours, where every 5-minute redraw is needed and one came at 10:25 as it should. The author's data was backed up first and compared afterwards (settings and undo record unchanged), and the installed 1.3.0 was started again.
+
+Measuring from WSL: `Start-Process` from `powershell.exe` keeps WSL waiting on the started program; start it with `Invoke-CimMethod Win32_Process -MethodName Create` instead. `SetForegroundWindow` from a script is refused while the user is at the PC, so take a window's picture with `PrintWindow` (flag 2), not a screen grab.
+
 ## Sources
 
 - Lively: https://github.com/rocksdanister/lively and https://rocksdanister.com/lively/changelog

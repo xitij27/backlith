@@ -32,14 +32,14 @@ pub async fn draw(app: &AppHandle, input: &RenderInput, base_image: Option<&Path
     let data = serde_json::json!({ "input": input, "baseImageUrl": base_image.map(asset_url) });
     let script = format!("window.backlith = {data};");
     let out = data_dir.join("render.png");
-    // Its own WebView2 folder: the GPU-off flag must not clash with the planner's engine.
+    // Its own WebView2 folder, so it never shares an engine with an open planner.
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("render.html".into()))
         .visible(false)
         .decorations(false)
         .skip_taskbar(true)
         .focused(false)
         .data_directory(data_dir.join("render-webview"))
-        .additional_browser_args("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-gpu")
+        .additional_browser_args(crate::BROWSER_ARGS)
         .initialization_script(&script)
         .build()?;
     let (tx, rx) = tokio::sync::oneshot::channel();

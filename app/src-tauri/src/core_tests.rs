@@ -46,6 +46,11 @@ fn applied(e: &Env) {
     e.core.apply_layout().unwrap();
 }
 
+/// What a picture drawn now would be drawn from.
+fn drawn(e: &Env) -> RenderInput {
+    e.core.render_input(at("2026-11-25T13:40")).unwrap()
+}
+
 async fn calendar_server() -> MockServer {
     let server = MockServer::start_async().await;
     server
@@ -268,6 +273,20 @@ fn tick_redraws_when_dirty_then_waits() {
 }
 
 #[test]
+fn a_timed_redraw_is_skipped_when_the_picture_would_be_the_same() {
+    let e = env();
+    // Before 7 am the time grid has no now line, so nothing drawn changes with the clock.
+    let now = at("2026-11-25T03:00");
+    applied(&e);
+    let input = e.core.tick(now).unwrap();
+    e.core.show_picture(input, b"one".to_vec()).unwrap();
+    assert!(e.core.tick(now + Duration::minutes(5)).is_none(), "same picture: no redraw");
+    e.core.mark_dirty();
+    assert!(e.core.tick(now + Duration::minutes(6)).is_some(), "a change always redraws");
+    assert!(e.core.tick(at("2026-11-25T08:00")).is_some(), "the now line moved onto the grid");
+}
+
+#[test]
 fn preview_week_uses_the_given_settings_without_saving() {
     let e = env();
     e.core.upload("uni.json".into(), EXAMPLE.as_bytes().to_vec(), false).unwrap();
@@ -335,11 +354,11 @@ fn an_unreadable_calendar_file_says_so_plainly() {
 fn pictures_alternate_files_and_identical_ones_are_not_set_again() {
     let e = env();
     applied(&e);
-    assert_eq!(e.core.show_picture(b"one".to_vec()).unwrap(), WallpaperOutcome::Set);
+    assert_eq!(e.core.show_picture(drawn(&e), b"one".to_vec()).unwrap(), WallpaperOutcome::Set);
     let first = e.desktop.current_wallpaper().unwrap().unwrap();
     assert!(first.ends_with("wallpaper-a.png"), "{first}");
-    assert_eq!(e.core.show_picture(b"one".to_vec()).unwrap(), WallpaperOutcome::Unchanged);
-    assert_eq!(e.core.show_picture(b"two".to_vec()).unwrap(), WallpaperOutcome::Set);
+    assert_eq!(e.core.show_picture(drawn(&e), b"one".to_vec()).unwrap(), WallpaperOutcome::Unchanged);
+    assert_eq!(e.core.show_picture(drawn(&e), b"two".to_vec()).unwrap(), WallpaperOutcome::Set);
     let second = e.desktop.current_wallpaper().unwrap().unwrap();
     assert!(second.ends_with("wallpaper-b.png"), "{second}");
     assert_eq!(std::fs::read(&second).unwrap(), b"two");
@@ -349,24 +368,24 @@ fn pictures_alternate_files_and_identical_ones_are_not_set_again() {
 fn a_wallpaper_replaced_by_someone_else_pauses_backlith() {
     let e = env();
     applied(&e);
-    e.core.show_picture(b"one".to_vec()).unwrap();
+    e.core.show_picture(drawn(&e), b"one".to_vec()).unwrap();
     e.desktop.set_wallpaper(std::path::Path::new("/tmp/spotlight.jpg")).unwrap();
-    assert_eq!(e.core.show_picture(b"two".to_vec()).unwrap(), WallpaperOutcome::Replaced);
+    assert_eq!(e.core.show_picture(drawn(&e), b"two".to_vec()).unwrap(), WallpaperOutcome::Replaced);
     assert!(e.core.planner_state(at("2026-11-25T13:40")).unwrap().settings.paused);
     assert_eq!(e.desktop.current_wallpaper().unwrap().as_deref(), Some("/tmp/spotlight.jpg"));
     // Resuming takes the wallpaper back, even with the same picture.
     assert!(!e.core.toggle_pause());
-    assert_eq!(e.core.show_picture(b"one".to_vec()).unwrap(), WallpaperOutcome::Set);
+    assert_eq!(e.core.show_picture(drawn(&e), b"one".to_vec()).unwrap(), WallpaperOutcome::Set);
 }
 
 #[test]
 fn restoring_then_resuming_draws_again() {
     let e = env();
     applied(&e);
-    e.core.show_picture(b"one".to_vec()).unwrap();
+    e.core.show_picture(drawn(&e), b"one".to_vec()).unwrap();
     e.core.restore_wallpaper().unwrap();
     assert!(!e.core.toggle_pause());
-    assert_eq!(e.core.show_picture(b"one".to_vec()).unwrap(), WallpaperOutcome::Set);
+    assert_eq!(e.core.show_picture(drawn(&e), b"one".to_vec()).unwrap(), WallpaperOutcome::Set);
 }
 
 #[test]

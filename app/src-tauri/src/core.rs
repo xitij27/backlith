@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use backlith_core::{
     build_week, build_week_from, check_schedule, decide_redraw, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
     save_json, secret_key, validate_layout, week_dates, Base, CalendarSource, CalendarToolSettings, DateRange, DesktopIcon, IcsError,
-    IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Settings, SettingsError, SourceKind, Times, UndoRecord,
+    IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, same_picture, Settings, SettingsError, SourceKind, Times, UndoRecord,
     WeekView, When, ZoneOverflow, SETTINGS_VERSION,
 };
 use backlith_sources::{normalize_link, FetchOutcome, Fetcher, SecretStore, MAX_CALENDAR_BYTES};
@@ -106,8 +106,15 @@ struct CoreState {
     /// When each failing link first failed, and why.
     failures: HashMap<String, (NaiveDateTime, String)>,
     redraw: RedrawState,
-    /// The picture Backlith last set as the wallpaper, and its bytes.
-    last_wallpaper: Option<(PathBuf, Vec<u8>)>,
+    /// The picture Backlith last set as the wallpaper.
+    last_wallpaper: Option<Shown>,
+}
+
+/// A picture Backlith set as the wallpaper: its file, its bytes and what it was drawn from.
+struct Shown {
+    path: PathBuf,
+    png: Vec<u8>,
+    input: RenderInput,
 }
 
 /// What [`AppCore::show_picture`] did.
@@ -491,29 +498,30 @@ impl AppCore {
 
     /// Sets a freshly drawn picture as the wallpaper, writing
     /// wallpaper-a.png and wallpaper-b.png in turn (Windows may not reload an
-    /// unchanged path).
-    pub fn show_picture(&self, png: Vec<u8>) -> Result<WallpaperOutcome, String> {
+    /// unchanged path). `input` is what it was drawn from.
+    pub fn show_picture(&self, input: RenderInput, png: Vec<u8>) -> Result<WallpaperOutcome, String> {
         let fail = |e: anyhow::Error| e.to_string();
         let mut state = self.lock();
-        if let Some((path, bytes)) = &state.last_wallpaper {
-            if self.desktop.current_wallpaper().map_err(fail)?.as_deref() != Some(path.to_string_lossy().as_ref()) {
+        if let Some(shown) = &mut state.last_wallpaper {
+            if self.desktop.current_wallpaper().map_err(fail)?.as_deref() != Some(shown.path.to_string_lossy().as_ref()) {
                 state.settings.paused = true;
                 state.last_wallpaper = None;
                 self.save(&state)?;
                 return Ok(WallpaperOutcome::Replaced);
             }
-            if *bytes == png {
+            if shown.png == png {
+                shown.input = input;
                 return Ok(WallpaperOutcome::Unchanged);
             }
         }
         let name = match &state.last_wallpaper {
-            Some((path, _)) if path.ends_with("wallpaper-a.png") => "wallpaper-b.png",
+            Some(shown) if shown.path.ends_with("wallpaper-a.png") => "wallpaper-b.png",
             _ => "wallpaper-a.png",
         };
         let path = self.data_dir.join(name);
         std::fs::write(&path, &png).map_err(|e| e.to_string())?;
         self.desktop.set_wallpaper(&path).map_err(fail)?;
-        state.last_wallpaper = Some((path, png));
+        state.last_wallpaper = Some(Shown { path, png, input });
         Ok(WallpaperOutcome::Set)
     }
 
@@ -885,13 +893,15 @@ impl AppCore {
     }
 
     /// Called every minute: the render input when the wallpaper is due a redraw.
+    /// A timed redraw that would draw the picture already shown is skipped, so
+    /// no web engine is started for it.
     pub fn tick(&self, now: NaiveDateTime) -> Option<RenderInput> {
         // Nothing is drawn before the first Apply, so the undo record holds
         // the user's own wallpaper, never one Backlith drew.
         if !self.undo_path().exists() {
             return None;
         }
-        {
+        let dirty = {
             let mut state = self.lock();
             state.redraw.locked = self.desktop.session_locked();
             state.redraw.battery_saver = self.desktop.battery_saver();
@@ -900,9 +910,14 @@ impl AppCore {
                 return None;
             }
             state.redraw.last_redraw = Some(now);
-            state.redraw.dirty = false;
+            std::mem::take(&mut state.redraw.dirty)
+        };
+        let input = self.render_input(now).ok()?;
+        let shown = self.lock().last_wallpaper.as_ref().is_some_and(|s| same_picture(&s.input, &input));
+        if shown && !dirty {
+            return None;
         }
-        self.render_input(now).ok()
+        Some(input)
     }
 
     pub fn mark_dirty(&self) {

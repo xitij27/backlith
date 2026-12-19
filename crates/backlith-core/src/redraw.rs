@@ -1,9 +1,52 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! When to redraw the wallpaper: every 5 minutes, or every 15 on battery
 //! saver; at once after any change and at midnight; never while the
-//! session is locked or Backlith is paused.
+//! session is locked or Backlith is paused. A timed redraw is skipped when
+//! the picture would come out the same ([`same_picture`]).
 
 use chrono::{Duration, NaiveDateTime, NaiveTime};
+
+use crate::{CalendarStyle, ItemKind, RenderInput};
+
+/// Whether `a` and `b` draw the same picture. They may differ in the
+/// minute, where nothing drawn depends on it.
+pub fn same_picture(a: &RenderInput, b: &RenderInput) -> bool {
+    let drawn = |i: &RenderInput| {
+        let mut i = i.clone();
+        i.week.now_minute = drawn_minute(&i);
+        i
+    };
+    drawn(a) == drawn(b)
+}
+
+/// The part of the clock that shows in the picture, as a minute that draws the
+/// same: the minute itself while the Time grid's now line is on it, the end of
+/// the last free gap that has passed today for Day stacks, else a fixed value.
+/// Keep in step with the uses of `nowMinute` in TimeGrid.tsx and DayStacks.tsx.
+fn drawn_minute(input: &RenderInput) -> u16 {
+    let week = &input.week;
+    let now = week.now_minute;
+    let Some(today) = week.days.iter().find(|d| d.is_today) else { return 0 };
+    // A layout holds at most one calendar.
+    let Some(tool) = input.layout.items.iter().find_map(|i| match &i.item {
+        ItemKind::Calendar(c) => Some(c),
+        ItemKind::IconZone(_) => None,
+    }) else {
+        return 0;
+    };
+    match tool.style {
+        CalendarStyle::TimeGrid => {
+            // As visibleHours in fit.ts: the chosen hours, widened to whole hours around any event.
+            let events = || week.days.iter().flat_map(|d| &d.events);
+            let from = events().map(|e| e.start_minute / 60).fold(u16::from(tool.day_start_hour), u16::min);
+            let to = events().map(|e| e.end_minute.div_ceil(60)).fold(u16::from(tool.day_end_hour), u16::max).min(24);
+            // No line: a value no minute has, so it never matches a line at 00:00.
+            if (from * 60..=to * 60).contains(&now) { now } else { u16::MAX }
+        }
+        CalendarStyle::DayStacks => today.free_gaps.iter().map(|g| g.end_minute).filter(|&end| end <= now).max().unwrap_or(0),
+        CalendarStyle::Skyline => 0,
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct RedrawState {
@@ -58,6 +101,41 @@ mod tests {
         assert_eq!(decide_redraw(now, &drawn("2026-11-25T10:00")), RedrawDecision::At(at("2026-11-25T10:05")));
         assert_eq!(decide_redraw(now, &RedrawState { battery_saver: true, ..drawn("2026-11-25T10:00") }), RedrawDecision::At(at("2026-11-25T10:15")));
         assert_eq!(decide_redraw(at("2026-11-25T10:05"), &drawn("2026-11-25T10:00")), RedrawDecision::Now);
+    }
+
+    /// The picture at `now` for a day with events 09:00–09:30 and 14:00–15:00
+    /// (a free gap 09:30–14:00), drawn in `style` with the hours 7 to 22.
+    fn picture(style: crate::CalendarStyle, now: &str) -> RenderInput {
+        use crate::*;
+        let ev = |s: &str, e: &str| Occurrence { calendar_id: "c".into(), title: "x".into(), location: None, start: at(s), end: at(e), all_day: false, counts_as_busy: true };
+        let occurrences = [ev("2026-11-25T09:00", "2026-11-25T09:30"), ev("2026-11-25T14:00", "2026-11-25T15:00")];
+        let tool = CalendarToolSettings { style, ..Default::default() };
+        let rect = RectF { x: 0.0, y: 0.0, w: 1.0, h: 1.0 };
+        RenderInput {
+            layout: Layout { version: 1, base: Base::Color { hex: "#000000".into() }, items: vec![LayoutItem { id: "cal".into(), rect, item: ItemKind::Calendar(tool) }] },
+            week: build_week(&occurrences, at(now), &WeekOptions::default()),
+            calendars: Vec::new(),
+            screen: RectPx { x: 0, y: 0, w: 1920, h: 1080 },
+            work_area: RectPx { x: 0, y: 0, w: 1920, h: 1032 },
+            scale: 1.0,
+        }
+    }
+
+    #[test]
+    fn the_clock_changes_the_picture_only_where_it_shows() {
+        use crate::CalendarStyle::*;
+        let same = |style, a, b| same_picture(&picture(style, a), &picture(style, b));
+        // Time grid: the now line moves within the hours shown, and isn't drawn outside them.
+        assert!(same(TimeGrid, "2026-11-25T03:00", "2026-11-25T06:55"));
+        assert!(!same(TimeGrid, "2026-11-25T10:00", "2026-11-25T10:05"));
+        assert!(same(TimeGrid, "2026-11-25T22:05", "2026-11-25T23:55"));
+        // Day stacks: only a free gap passing changes it.
+        assert!(same(DayStacks, "2026-11-25T10:00", "2026-11-25T13:55"));
+        assert!(!same(DayStacks, "2026-11-25T13:55", "2026-11-25T14:05"));
+        // Every style: an event ending dims it, and a new day moves "today".
+        assert!(same(Skyline, "2026-11-25T09:35", "2026-11-25T13:55"));
+        assert!(!same(Skyline, "2026-11-25T14:55", "2026-11-25T15:05"));
+        assert!(!same(Skyline, "2026-11-25T23:55", "2026-11-26T00:05"));
     }
 
     #[test]

@@ -56,7 +56,7 @@ async fn redraw(app: &AppHandle, core: &AppCore, input: &backlith_core::RenderIn
     use crate::core::WallpaperOutcome;
     let base = core.base_image();
     let picture = crate::render::draw(app, input, base.as_deref(), core.data_dir()).await;
-    match picture.map_err(|e| e.to_string()).and_then(|png| core.show_picture(png)) {
+    match picture.map_err(|e| e.to_string()).and_then(|png| core.show_picture(input.clone(), png)) {
         Ok(WallpaperOutcome::Replaced) => crate::show_paused(app, "Backlith paused: the wallpaper was changed outside Backlith"),
         Ok(_) => {}
         Err(e) => eprintln!("Backlith could not redraw: {e}"),
