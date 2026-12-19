@@ -2,7 +2,7 @@
 // The command bar over the planner: the page's title, discarding unapplied
 // changes, the Restore actions, Backlith's own settings, and Apply. The first apply asks before Backlith
 // turns off "Auto arrange icons" and "Align icons to grid".
-import { Dialog, GLYPH, Menu } from "./ui";
+import { Dialog, GLYPH, Icon, Menu } from "./ui";
 
 type Props = {
   setup: boolean;
@@ -12,6 +12,10 @@ type Props = {
   startAtSignIn: boolean;
   onApply: () => void;
   onDiscard: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
   onSkipSetup: () => void;
   onPutIconsBack: () => void;
   onRestoreWallpaper: () => void;
@@ -28,10 +32,16 @@ export function ApplyBar(props: Props) {
         </button>
       ) : (
         <>
+          <button type="button" className="btn subtle square" aria-label="Undo layout change" title="Undo your last change to the layout, style or background (Ctrl+Z)" disabled={!props.canUndo} onClick={props.onUndo}>
+            <Icon glyph={GLYPH.undo} />
+          </button>
+          <button type="button" className="btn subtle square" aria-label="Redo layout change" title="Redo (Ctrl+Y)" disabled={!props.canRedo} onClick={props.onRedo}>
+            <Icon glyph={GLYPH.redo} />
+          </button>
           {props.pending && (
             <>
               <span className="pending caption">Not applied yet</span>
-              <button type="button" className="btn subtle" onClick={props.onDiscard} title="Throw away unapplied changes. Ctrl+Z undoes your last change instead.">
+              <button type="button" className="btn subtle" onClick={props.onDiscard} title="Throw away all unapplied changes">
                 Discard
               </button>
             </>
@@ -39,7 +49,7 @@ export function ApplyBar(props: Props) {
           {/* Not "Undo": these put back what Backlith changed on the desktop, not the last edit. */}
           <Menu
             label="Restore"
-            glyph={GLYPH.undo}
+            glyph={GLYPH.history}
             items={[
               { label: "Put my icons back", onSelect: props.onPutIconsBack },
               { label: "Restore my old wallpaper", onSelect: props.onRestoreWallpaper },

@@ -2,7 +2,7 @@
 // The calendars Backlith reads: their colours and switches, adding a
 // calendar link, and uploading schedule files. These changes take effect
 // straight away; only layout changes wait for Apply.
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Api } from "../api";
 import type { CalendarSource } from "../generated/CalendarSource";
 import type { PlannerState } from "../generated/PlannerState";
@@ -148,8 +148,9 @@ function AddLinkForm({ api, state, reload, linkDraft, setLinkDraft }: Props) {
     setBusy(true);
     setResult(null);
     try {
-      const status = await api.addLink(calendarName(name, url), nextColor(state.settings.calendars.map((c) => c.color)), url.trim());
-      setResult({ ok: true, text: upcoming(status.eventCount) });
+      const added = calendarName(name, url);
+      const status = await api.addLink(added, nextColor(state.settings.calendars.map((c) => c.color)), url.trim());
+      setResult({ ok: true, text: `Added ${added}: ${upcoming(status.eventCount)}.` });
       setDraft({ name: "", url: "" });
       await reload();
     } catch (e) {
@@ -205,9 +206,20 @@ function AddLinkForm({ api, state, reload, linkDraft, setLinkDraft }: Props) {
           {busy ? "Adding…" : "Add"}
         </button>
       </div>
-      {result && <Note tone={result.ok ? "good" : "error"}>{result.text}</Note>}
+      {result && (
+        <InView key={result.text}>
+          <Note tone={result.ok ? "good" : "error"}>{result.text}</Note>
+        </InView>
+      )}
     </form>
   );
+}
+
+/** Scrolls itself into view when it appears: results land below the pane's fold, where nobody would see them. */
+function InView({ children }: { children?: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }), []);
+  return <div ref={box}>{children}</div>;
 }
 
 export async function readBytes(file: File): Promise<Uint8Array> {
@@ -317,7 +329,11 @@ function Uploads({ api, reload, part }: Props & { part: "file" | "chatbot" }) {
           </button>
         </div>
       )}
-      {note && <Note tone={note.ok ? "good" : "error"}>{note.text}</Note>}
+      {note && (
+        <InView key={note.text}>
+          <Note tone={note.ok ? "good" : "error"}>{note.text}</Note>
+        </InView>
+      )}
       {errors.length > 0 && (
         <div className="infobar error" role="alert">
           <Icon glyph={GLYPH.error} />
@@ -336,6 +352,8 @@ function Uploads({ api, reload, part }: Props & { part: "file" | "chatbot" }) {
           </div>
         </div>
       )}
+      {/* After the list, so scrolling to it brings the whole list into view. */}
+      {errors.length > 0 && <InView key={errors.join()} />}
       {replacing && (
         <Dialog
           title={`Replace “${replacing.name}”?`}

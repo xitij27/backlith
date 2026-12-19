@@ -13,6 +13,8 @@ export const GLYPH = {
   delete: 0xe74d,
   rename: 0xe70f,
   undo: 0xe7a7,
+  redo: 0xe7a6,
+  history: 0xe81c,
   calendar: 0xe787,
   link: 0xe71b,
   upload: 0xe898,
@@ -144,11 +146,14 @@ export function Menu({ label, glyph, showLabel = true, items }: { label: string;
 export function Dialog({ title, children, buttons, onCancel }: { title: string; children: ReactNode; buttons: ReactNode; onCancel: () => void }) {
   const id = useRef(`dialog-${Math.random().toString(36).slice(2)}`).current;
   const box = useRef<HTMLDivElement>(null);
+  // Taken while rendering, before autoFocus moves focus into the dialog.
+  const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
     if (!box.current?.contains(document.activeElement)) box.current?.querySelector<HTMLElement>("input, button:not([disabled])")?.focus();
-    return () => opener?.focus?.();
-  }, []);
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [opener]);
   const trap = (e: KeyboardEvent) => {
     if (e.key === "Escape") return onCancel();
     if (e.key !== "Tab") return;

@@ -36,7 +36,7 @@ test("adding a link shows events found", async () => {
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Work" } });
   fireEvent.change(screen.getByLabelText("Calendar link"), { target: { value: "https://example.com/work.ics" } });
   fireEvent.click(screen.getByRole("button", { name: "Add" }));
-  expect(await screen.findByText("42 events in the next 8 weeks")).toBeInTheDocument();
+  expect(await screen.findByText("Added Work: 42 events in the next 8 weeks.")).toBeInTheDocument();
   expect(api.addLink).toHaveBeenCalledWith("Work", expect.stringMatching(/^#[0-9A-F]{6}$/), "https://example.com/work.ics");
   expect(reload).toHaveBeenCalled();
 });

@@ -27,7 +27,7 @@ export type Draft = { index: number | null; event: PlannedEvent };
 const errorText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));
 
 /** `onDeleted` gets the list as it was before the delete, so the planner can offer Undo. */
-export function EventDialog({ api, events, draft, onClose, reload, onDeleted }: { api: Api; events: PlannedEvent[]; draft: Draft; onClose: () => void; reload: () => Promise<void>; onDeleted?: (before: PlannedEvent[], title: string) => void }) {
+export function EventDialog({ api, events, draft, onClose, reload, onDeleted, onSaved, paused }: { api: Api; events: PlannedEvent[]; draft: Draft; onClose: () => void; reload: () => Promise<void>; onDeleted?: (before: PlannedEvent[], title: string) => void; onSaved?: (before: PlannedEvent[], title: string) => void; paused?: boolean }) {
   const [event, setEvent] = useState(draft.event);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +42,7 @@ export function EventDialog({ api, events, draft, onClose, reload, onDeleted }: 
       await api.savePlannedEvents(list);
       onClose();
       if (deleted) onDeleted?.(events, draft.event.title);
+      else onSaved?.(events, list.find((e) => !events.includes(e))?.title ?? draft.event.title);
       await reload();
     } catch (e) {
       setError(errorText(e));
@@ -111,7 +112,9 @@ export function EventDialog({ api, events, draft, onClose, reload, onDeleted }: 
         </div>
         {endsBeforeStart && <p className="caption bad">The event must end after it starts, on the same day.</p>}
         {event.date !== "" && event.date < isoDate(new Date()) && <p className="caption">This day has already passed.</p>}
-        <p className="caption">It shows on your wallpaper straight away, in the “My events” calendar. It isn't added to Google, Outlook or any other calendar.</p>
+        <p className="caption">
+          {paused ? "It goes into the “My events” calendar, and shows on your wallpaper once you resume Backlith." : "It shows on your wallpaper straight away, in the “My events” calendar."} It isn't added to Google, Outlook or any other calendar.
+        </p>
         {error && <Note tone="error">{error}</Note>}
       </form>
     </Dialog>

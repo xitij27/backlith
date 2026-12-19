@@ -623,3 +623,20 @@ fn leaving_icons_alone_is_remembered_until_a_real_apply() {
     e.core.apply_layout().unwrap();
     assert!(!e.core.planner_state(now).unwrap().icons_left_alone);
 }
+
+#[test]
+fn put_icons_back_lasts_until_icons_are_placed_again() {
+    let e = env();
+    let original = positions(&e.desktop);
+    applied(&e);
+    e.core.put_icons_back().unwrap();
+    // Found by the fourth critique: these used to move the icons into the zones again.
+    e.desktop.set_auto_arrange(false).unwrap();
+    e.desktop.set_align_to_grid(false).unwrap();
+    e.core.keep_icons_in_zones().unwrap();
+    e.core.after_explorer_restart().unwrap();
+    assert_eq!(positions(&e.desktop), original);
+    assert!(e.core.planner_state(at("2026-11-25T13:40")).unwrap().icons_left_alone);
+    e.core.apply_layout().unwrap();
+    assert_ne!(positions(&e.desktop), original, "a real Apply places them again");
+}

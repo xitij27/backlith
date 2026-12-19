@@ -345,6 +345,14 @@ The window's navigation, and the home of the signature move.
 - **Selector bar:** tabs 40 px tall, `text-2` at rest, a subtle fill on hover, `text` and Body Strong when selected. A 16 x 3 px accent pill under the selected tab slides to the new tab in 250 ms on the Fluent ease. Arrow keys move between tabs.
 - **Stepper (first run):** the same four sections as numbered 24 px dots with Caption labels. Done steps are accent dots with a check; the current step has a 2 px accent ring, `accent-text` number, Body Strong label and the same accent pill under it.
 
+- **Tab marks:** a tab holding unapplied changes ends in a 6 px accent dot, the same dot as "Not applied yet" in the command bar. The tab's accessible name gains "not applied yet".
+
+### Mode switch
+A WinUI-style segmented control above the preview: "Layout & settings" and "Add events". A 2 px `fill-alt` track with a `stroke-card` hairline and 6 px radius; the pressed segment takes the `fill-control` ground with a `stroke-control` hairline and Body Strong. It is a control, not a card: it decides what the preview does. In Add events the settings pane steps aside and the stage takes the whole window; the row then also holds a week stepper (earlier and later chevrons around a Caption label), "New event" and the "Your events" menu.
+
+### Command bar history
+Undo and Redo are 32 px square subtle icon buttons before "Not applied yet", disabled when there is nothing to take back, titled with Ctrl+Z and Ctrl+Y. They act on layout, style and background edits. The Restore menu uses the history glyph so the two are not confused.
+
 ### Choice cards
 Radio choices drawn as cards in a three-column grid (8 px gaps): a small drawing of each calendar style above its name. Selected: a 2 px accent border (padding shrinks by 1 px so nothing moves). Keyboard focus draws the standard focus ring around the card.
 
@@ -353,13 +361,15 @@ Radio choices drawn as cards in a three-column grid (8 px gaps): a small drawing
 - **Dialog:** 448 px wide over the smoke, 8 px radius, the dialog shadow. A 24 px body with a Subtitle question, then a footer band in `dialog-footer` with the answers sharing the width. It fades in from 105% scale in 250 ms.
 
 ### InfoBar
-A 4 px-radius bar with a 16 px status glyph and the message. Error: `critical-bg` ground, critical glyph. Result: `success-bg` ground, success glyph. Muted notes are plain `text-2` hints, not bars.
+A 4 px-radius bar with a 16 px status glyph, the message and, optionally, one action button at the end (Resume, Undo, "Place my icons"). Error: `critical-bg` ground, critical glyph. Result: `success-bg` ground, success glyph. Info (a state or an offer, such as "Backlith is paused"): the plain `card` ground and the info glyph. Muted notes are plain `text-2` hints, not bars.
 
 ### Screen preview (signature component)
 The user's screen, drawn true, at a scale that fits the stage: 8 px radius, a `stroke-surface` outline and the flyout shadow, like Personalization's desktop preview. It shows the wallpaper renderer's live output, the real taskbar and the desktop icons.
 - **Blocks** (the calendar and each icon zone) have a dashed white frame at rest, solid on hover.
 - **Selected block:** a 2 px `preview-accent` frame with a dark 1 px halo and round white handles (12 px, growing to 125% on hover), plus its name as a tag in the bottom-left corner. Tags show only on hover or selection, because the wallpaper already titles each block.
 - **Invalid block** (overlapping): a 2 px light-red frame and a faint red wash.
+- **Keyboard focus:** a block takes focus (Tab), shown as a 2 px `preview-accent` outline offset 2 px. Arrow keys move it one icon cell; Shift and the arrow keys resize it from its bottom-right corner, through the same snapping and overlap check as a drag.
+- **Sample week:** before the first calendar the preview draws a made-up week, labelled "This is a sample week" under the preview. It is only for the planner's preview; the wallpaper never shows it.
 - **Overflow note:** a small flyout under a zone that cannot hold its icons, with the count in critical and a "Make bigger" action.
 
 ## Do's and Don'ts

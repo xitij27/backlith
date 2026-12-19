@@ -37,7 +37,7 @@ test("the planner can put icons back and restore the old wallpaper", async () =>
   await screen.findByRole("tab", { name: "Style" });
   openMenu("Restore");
   fireEvent.click(screen.getByRole("menuitem", { name: "Put my icons back" }));
-  expect(await screen.findByText("Your icons are back where they were.")).toBeInTheDocument();
+  expect(await screen.findByText(/^Your icons are back where they were\. Backlith leaves them there until you choose Place my icons/)).toBeInTheDocument();
   expect(api.putIconsBack).toHaveBeenCalled();
   openMenu("Restore");
   fireEvent.click(screen.getByRole("menuitem", { name: "Restore my old wallpaper" }));
@@ -98,7 +98,7 @@ test("closing with unapplied changes asks first", async () => {
     kept = onClose();
   });
   expect(kept).toBe(true);
-  expect(screen.getByRole("dialog", { name: "Close without applying?" })).toBeInTheDocument();
+  expect(screen.getByRole("dialog", { name: "Apply your changes before closing?" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Close without applying" }));
   expect(api.closeWindow).toHaveBeenCalled();
 });
@@ -284,4 +284,60 @@ test("before the first calendar, the preview shows a labelled sample week", asyn
   render(<Planner api={fakeApi({ plannerState: vi.fn(async () => state) })} locale="en-GB" />);
   expect(await screen.findByText(/^This is a sample week/)).toBeInTheDocument();
   expect(screen.getAllByText("Team stand-up").length).toBeGreaterThan(0);
+});
+
+test("Ctrl+Z works right after clicking a radio, and the bar has Undo and Redo buttons", async () => {
+  render(<Planner api={fakeApi()} locale="en-GB" />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Style" }));
+  const skyline = screen.getByRole("radio", { name: "Load skyline" });
+  fireEvent.click(skyline);
+  skyline.focus();
+  fireEvent.keyDown(skyline, { key: "z", ctrlKey: true });
+  expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Redo layout change" }));
+  expect(screen.getByRole("radio", { name: "Load skyline" })).toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Undo layout change" }));
+  expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
+  expect(screen.getByRole("button", { name: "Undo layout change" })).toBeDisabled();
+});
+
+test("the close prompt can apply and close", async () => {
+  let onClose: () => boolean = () => false;
+  const closeWindow = vi.fn(async () => {});
+  const applyLayout = vi.fn(async () => ({ moved: 0, overflow: [] }));
+  const api = fakeApi({
+    plannerState: vi.fn(async () => ({ ...plannerState(), autoArrange: false, alignToGrid: false })),
+    onCloseRequested: vi.fn(async (h: () => boolean) => ((onClose = h), () => {})),
+    closeWindow,
+    saveLayout: vi.fn(async () => {}),
+    applyLayout,
+  });
+  render(<Planner api={api} locale="en-GB" />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Style" }));
+  await waitFor(() => expect(api.onCloseRequested).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole("radio", { name: "Load skyline" }));
+  act(() => void onClose());
+  fireEvent.click(screen.getByRole("button", { name: "Apply and close" }));
+  await waitFor(() => expect(closeWindow).toHaveBeenCalled());
+  expect(applyLayout).toHaveBeenCalled();
+});
+
+test("with icons left alone, changing the zones asks before applying", async () => {
+  const state = { ...plannerState(), iconsLeftAlone: true };
+  render(<Planner api={fakeApi({ plannerState: vi.fn(async () => state) })} locale="en-GB" />);
+  const zone = await screen.findByTestId("frame-zone-1");
+  zone.focus();
+  fireEvent.keyDown(zone, { key: "ArrowUp", shiftKey: true });
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+  expect(screen.getByRole("dialog", { name: "Let Backlith place your icons?" })).toBeInTheDocument();
+});
+
+test("a dialog gives focus back to what opened it", async () => {
+  render(<Planner api={fakeApi()} locale="en-GB" />);
+  const apply = await screen.findByRole("button", { name: "Apply" });
+  apply.focus();
+  fireEvent.click(apply);
+  const dialog = screen.getByRole("dialog");
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  expect(document.activeElement).toBe(apply);
 });

@@ -236,7 +236,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   pendingRef.current = pending;
   const style = calendarItem?.kind === "calendar" ? calendarItem.style : "timeGrid";
 
-  const run = async (work: () => Promise<string>) => {
+  /** Runs an action with its result or error in the notice row; resolves to whether it worked. */
+  const run = async (work: () => Promise<string>): Promise<boolean> => {
     setAsking(false);
     setBusy(true);
     setError(null);
@@ -245,27 +246,44 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     try {
       setMessage(await work());
       await reload();
+      return true;
     } catch (e) {
       setError(errorText(e));
+      return false;
     } finally {
       setBusy(false);
     }
   };
-  const apply = () =>
-    run(async () => {
-      const first = state.firstRun;
-      await api.saveLayout(layout);
-      const result = applyMessage(await api.applyLayout());
-      // The end of setup says what happened and how to come back; the icon count comes second.
-      return first ? `Your new wallpaper is set and keeps itself up to date. To change it later, open Backlith from the Start menu, or from its icon by the clock (click ^ if it's hidden). ${result}` : result;
+  /** The end of setup: what happened, where Backlith lives, what else it can do, and a way to finish. */
+  const finish = (result: string) =>
+    setOffer({
+      text: `Your new wallpaper is set and keeps itself up to date. To change it later, open Backlith from the Start menu, or from its icon by the clock (click ^ if it's hidden). To add your own events, switch the preview to Add events. ${result}`,
+      label: "Close planner",
+      run: async () => (await api.closeWindow?.(), ""),
     });
+  const apply = async () => {
+    const first = state.firstRun;
+    let result = "";
+    const ok = await run(async () => {
+      await api.saveLayout(layout);
+      result = applyMessage(await api.applyLayout());
+      return first ? "" : result;
+    });
+    if (ok && first) finish(result);
+    return ok;
+  };
   // Sets the wallpaper, but leaves the icons and Windows' icon settings as they are.
-  const saveOnly = () =>
-    run(async () => {
+  const saveOnly = async () => {
+    const first = state.firstRun;
+    const result = "Your icons were not moved, so they may cover your calendar.";
+    const ok = await run(async () => {
       await api.saveLayout(layout);
       await api.applyWithoutMovingIcons();
-      return "Your new wallpaper is set. Your icons were not moved, so they may cover your tools.";
+      return first ? "" : `Your wallpaper is up to date. ${result}`;
     });
+    if (ok && first) finish(result);
+    return ok;
+  };
   /** Setup's Next: a link typed but not added is added first, instead of being lost. */
   const next = () =>
     void (async () => {
@@ -293,7 +311,15 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     setOffer({ text: "Discarded your unapplied changes.", label: "Undo", run: async () => (setLayout(before), "Your changes are back.") });
   };
   // "Leave my icons" is remembered: later applies set the wallpaper without asking again.
-  const askThenApply = () => (state.iconsLeftAlone ? void saveOnly() : state.autoArrange || state.alignToGrid ? setAsking(true) : void apply());
+  // But changed zones mean the user is arranging icons again: ask then.
+  const needsAsking = state.iconsLeftAlone ? unapplied.has("layout") : state.autoArrange || state.alignToGrid;
+  const askThenApply = () => (needsAsking ? setAsking(true) : void (state.iconsLeftAlone ? saveOnly() : apply()));
+  /** The close prompt's "Apply and close": the normal Apply, then close, unless Apply needs a question first. */
+  const applyAndClose = async () => {
+    setClosing(false);
+    if (needsAsking) return setAsking(true);
+    if (await (state.iconsLeftAlone ? saveOnly() : apply())) await api.closeWindow?.();
+  };
   /** Every layout edit goes through here, so Ctrl+Z can take it back. */
   const edit = (next: Layout) => {
     past.current = [...past.current.slice(-49), layout];
@@ -302,20 +328,24 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   };
 
   keys.current = (e: KeyboardEvent) => {
-    const typing = e.target instanceof Element && e.target.closest("input, textarea, select, [role=dialog]");
+    // Text fields have their own undo; radios, switches and lists don't, so Ctrl+Z still undoes the last edit there.
+    const typing = e.target instanceof Element && e.target.closest("input:not([type=radio]):not([type=checkbox]):not([type=color]), textarea, [role=dialog]");
     if (!(e.ctrlKey || e.metaKey) || typing) return;
     const key = e.key.toLowerCase();
-    const redo = key === "y" || (key === "z" && e.shiftKey);
     if (key !== "z" && key !== "y") return;
+    if (step1(key === "y" || (key === "z" && e.shiftKey))) e.preventDefault();
+  };
+  /** One step back through layout edits, or forward with `redo`; false when there is none. */
+  function step1(redo: boolean): boolean {
     const from = redo ? future : past;
     const to = redo ? past : future;
     const next = from.current.at(-1);
-    if (!next) return;
-    e.preventDefault();
+    if (!next) return false;
     from.current = from.current.slice(0, -1);
-    to.current = [...to.current, layout];
+    to.current = [...to.current, layout!];
     setLayout(next);
-  };
+    return true;
+  }
 
   // Before the first calendar, the preview shows a sample week so the styles can be judged.
   const showSample = state.settings.calendars.length === 0 && !addingEvents;
@@ -374,8 +404,12 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         startAtSignIn={state.settings.startAtSignIn}
         onApply={askThenApply}
         onDiscard={discard}
+        canUndo={past.current.length > 0}
+        canRedo={future.current.length > 0}
+        onUndo={() => void step1(false)}
+        onRedo={() => void step1(true)}
         onSkipSetup={() => setSkipped(true)}
-        onPutIconsBack={() => void run(async () => (await api.putIconsBack(), "Your icons are back where they were."))}
+        onPutIconsBack={() => void run(async () => (await api.putIconsBack(), "Your icons are back where they were. Backlith leaves them there until you choose Place my icons on the Layout tab."))}
         onRestoreWallpaper={() =>
           void run(async () =>
             (await api.restoreWallpaper()) === false
@@ -527,28 +561,36 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           draft={draft}
           onClose={() => setDraft(null)}
           reload={reload}
+          paused={state.settings.paused}
           onDeleted={(before, title) => {
             setMessage(null);
-            setOffer({ text: `Deleted “${title}”.`, label: "Undo", run: async () => (await api.savePlannedEvents(before), "Put back.") });
+            setOffer({ text: `Deleted “${title}”.`, label: "Undo", run: async () => (await api.savePlannedEvents(before), `“${title}” is back.`) });
+          }}
+          onSaved={(before, title) => {
+            setMessage(null);
+            setOffer({ text: `Saved “${title}”.`, label: "Undo", run: async () => (await api.savePlannedEvents(before), `Took back the change to “${title}”.`) });
           }}
         />
       )}
       {closing && (
         <Dialog
-          title="Close without applying?"
+          title="Apply your changes before closing?"
           onCancel={() => setClosing(false)}
           buttons={
             <>
-              <button type="button" className="btn accent" autoFocus onClick={() => setClosing(false)}>
-                Keep editing
+              <button type="button" className="btn accent" autoFocus onClick={() => void applyAndClose()}>
+                Apply and close
               </button>
               <button type="button" className="btn" onClick={() => void api.closeWindow()}>
                 Close without applying
               </button>
+              <button type="button" className="btn" onClick={() => setClosing(false)}>
+                Keep editing
+              </button>
             </>
           }
         >
-          <p>Your changes aren't on your wallpaper yet. To use them, keep editing and press Apply.</p>
+          <p>Your changes aren't on your wallpaper yet.</p>
         </Dialog>
       )}
       {asking && <AutoArrangeDialog autoArrange={state.autoArrange} alignToGrid={state.alignToGrid} onContinue={() => void apply()} onSaveOnly={() => void saveOnly()} onCancel={() => setAsking(false)} />}

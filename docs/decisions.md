@@ -1027,6 +1027,22 @@ Fixed from it:
 
 Checked: Rust 162 tests, interface 100 tests, the build, the detector over the changed files (nothing found), and Edge screenshots of Add events and the Apply question.
 
+### Fourth critique and its fixes (19 December 2026)
+
+**Fourth critique: 30/40, "Good", every heuristic at 3** (`.impeccable/critique/2026-12-19T01-44-26Z__app-src-planner.md`; the trend is 23 → 26 → 28 → 30). The detector found nothing real in the planner's own window, in light or dark mode, including keyboard focus states, the rename field and both dialogs. Its one judgement call was the mode switch, which DESIGN.md didn't document; it is now (with the tab dots, Undo and Redo, keyboard focus and the sample week).
+
+The same round also built what the third critique left open: "Leave my icons" is remembered (F4), Ctrl+Z and Ctrl+Y undo layout edits (F12), calendars can be renamed (F11), a focused block moves and resizes by arrow keys (F13), and a labelled sample week shows before the first calendar (F10). The author's standing goal ("make sure the product is easy to use and intuitive") was checked again by the Stop hook after each round, and each time it asked for more than "Good".
+
+Fixed from the fourth critique:
+- **F1, P1, "Put my icons back" didn't last.** Backlith moved the icons into the zones again at the next start or when a file appeared on the desktop, and after an Explorer restart it turned Auto arrange back off first. Put-back now marks the icons as not Backlith's (`moved_icons: false`), the same state as "Leave my icons", until a real Apply. The message says so.
+- **F2, P1, the result of adding a calendar was out of sight** below the pane's fold. Results and upload errors scroll into view, and the note names the calendar ("Added Outlook calendar: 37 events in the next 8 weeks.").
+- **F3, P1, Ctrl+Z was dead after clicking a radio or switch,** because any input counted as typing. Only text fields, and dialogs, keep their own undo now.
+- **F4:** visible Undo and Redo buttons in the command bar. **F5:** closing with unapplied changes offers "Apply and close". **F7:** the end of setup is a note with "Close planner" and a pointer to Add events. **F9:** saving an event says so, with Undo. **F10:** with "Leave my icons" remembered, changing zones makes Apply ask again. **F11:** a dialog gives focus back to what opened it (the opener is taken before autofocus moves focus). **F18, F26:** wording ("calendar", "is back"; the event box says events show once Backlith resumes while paused).
+
+Left: F8 (the accent Apply stays in Add events), F12 (a drawer for the pane at 150%; the pane already hides in Add events), F13, F14–F17, F19–F25, mostly P3. F6 is covered by the finish note.
+
+Checked: Rust 165 tests (new: put-back lasts), interface 112 tests, the build, and the detector over the changed files.
+
 ### Tried on Windows (19 December 2026)
 
 The author: "Yes, run it" (back up the data, stop the installed 1.2.1, test the fixes in a debug build of `1981924`, put everything back). Claude drove the planner with real input over the DevTools protocol, as on 18 December.

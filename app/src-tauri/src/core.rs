@@ -630,8 +630,12 @@ impl AppCore {
             .ok_or_else(|| "Backlith hasn't changed anything yet, so there is nothing to put back.".to_string())
     }
 
+    /// Puts every icon back where it was before Backlith, and leaves them
+    /// there: Backlith stops keeping icons in zones (at start-up, on new
+    /// files, after an Explorer restart) until the user chooses to place
+    /// them again with Apply.
     pub fn put_icons_back(&self) -> Result<(), String> {
-        let record = self.undo_record()?;
+        let mut record = self.undo_record()?;
         let fail = |e: anyhow::Error| e.to_string();
         self.desktop.move_icons(&record.icons).map_err(fail)?;
         // Then the settings Apply turned off, so Windows keeps the icons where they now are.
@@ -641,7 +645,8 @@ impl AppCore {
         if record.auto_arrange == Some(true) {
             self.desktop.set_auto_arrange(true).map_err(fail)?;
         }
-        Ok(())
+        record.moved_icons = Some(false);
+        save_json(&self.undo_path(), &record).map_err(|e| e.to_string())
     }
 
     /// Puts back the wallpaper from before Backlith. Returns false when there

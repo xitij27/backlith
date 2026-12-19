@@ -57,7 +57,7 @@ test("keeping auto arrange still saves the layout", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
   fireEvent.click(screen.getByRole("button", { name: "Leave my icons" }));
   // It still sets the wallpaper (critique F1: it used to set nothing).
-  expect(await screen.findByText("Your new wallpaper is set. Your icons were not moved, so they may cover your tools.")).toBeInTheDocument();
+  expect(await screen.findByText("Your wallpaper is up to date. Your icons were not moved, so they may cover your calendar.")).toBeInTheDocument();
   expect(calls).toEqual(["save", "wallpaper only"]);
 });
 

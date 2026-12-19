@@ -195,3 +195,14 @@ test("Add events can look at the coming weeks", async () => {
   await waitFor(() => expect(ahead()).toBe(start === "This week" ? 1 : 2));
   expect(screen.getByText(/these events appear on it when their week comes/)).toBeInTheDocument();
 });
+
+test("saving an event says so, with Undo", async () => {
+  const api = setup([CLIMBING]);
+  await addEventsMode();
+  drag(column("2026-11-24"), 120, 120);
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Gym" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Saved “Gym”.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(api.savePlannedEvents).toHaveBeenLastCalledWith([CLIMBING]));
+});
