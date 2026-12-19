@@ -26,7 +26,8 @@ export const api = {
   /** The URL the webview loads a local file from (the asset protocol). */
   assetUrl: (path: string) => convertFileSrc(path),
   putIconsBack: () => invoke<void>("put_icons_back"),
-  restoreWallpaper: () => invoke<void>("restore_wallpaper"),
+  /** Resolves to false when there was no picture to put back and Windows' plain background was shown instead. */
+  restoreWallpaper: () => invoke<boolean>("restore_wallpaper"),
   /** Redraws again after a pause, and ticks the tray's Pause item off. */
   resume: () => invoke<void>("resume"),
   /** Calls `handler` when Backlith pauses or resumes, from the tray or by itself. */

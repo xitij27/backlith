@@ -1098,3 +1098,13 @@ details dd {
 .pane[hidden] {
   display: none;
 }
+/* A tab with unapplied changes: the same dot as "Not applied yet" in the command bar. */
+.selector [role="tab"] .mark {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+  border-radius: 3px;
+  background: var(--accent);
+}

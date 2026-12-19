@@ -208,6 +208,19 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const canApply = layoutIsValid(layout, state);
 
   const pending = saved.current !== null && JSON.stringify(layout) !== JSON.stringify(saved.current);
+  // Which tabs hold unapplied changes, marked on the tabs so nobody has to remember what waits for Apply.
+  const before = saved.current;
+  const calendarOf = (l: Layout) => JSON.stringify(l.items.find((i) => i.item.kind === "calendar")?.item);
+  const blocksOf = (l: Layout) => JSON.stringify(l.items.map((i) => (i.item.kind === "calendar" ? { id: i.id, rect: i.rect } : i)));
+  const unapplied = new Set<Tab>(
+    before
+      ? [
+          ...(calendarOf(layout) !== calendarOf(before) ? (["style"] as const) : []),
+          ...(blocksOf(layout) !== blocksOf(before) ? (["layout"] as const) : []),
+          ...(JSON.stringify(layout.base) !== JSON.stringify(before.base) ? (["background"] as const) : []),
+        ]
+      : [],
+  );
   pendingRef.current = pending;
   const style = calendarItem?.kind === "calendar" ? calendarItem.style : "timeGrid";
 
@@ -325,7 +338,13 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         onDiscard={discard}
         onSkipSetup={() => setSkipped(true)}
         onPutIconsBack={() => void run(async () => (await api.putIconsBack(), "Your icons are back where they were."))}
-        onRestoreWallpaper={() => void run(async () => (await api.restoreWallpaper(), "Your old wallpaper is back."))}
+        onRestoreWallpaper={() =>
+          void run(async () =>
+            (await api.restoreWallpaper()) === false
+              ? "Backlith had no picture to put back, which happens when your old background was a solid colour or Windows Spotlight, so Windows' plain background is showing. To use Spotlight again, choose it in Windows Settings › Personalization › Background."
+              : "Your old wallpaper is back.",
+          )
+        }
         onStartAtSignIn={(on) => void run(async () => (await api.setStartAtSignIn(on), on ? "Backlith will start when you sign in to Windows." : "Backlith won't start when you sign in. Start it from the Start menu."))}
       />
       <div className="notice stack" style={{ gap: 8 }} ref={notice}>
@@ -438,7 +457,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           )}
         </div>
         <aside className="pane" hidden={addingEvents}>
-          <header>{setup ? <Steps steps={TABS} current={step} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={setTab} />}</header>
+          <header>{setup ? <Steps steps={TABS} current={step} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={setTab} marked={unapplied} markLabel="not applied yet" />}</header>
           <div className="content" ref={pane} id="pane-content" role={setup ? undefined : "tabpanel"} aria-labelledby={setup ? undefined : `tab-${tab}`}>
             <SidePanel tab={tab} api={api} state={state} layout={layout} selectedId={selectedId} onSelect={setSelectedId} setLayout={setLayout} reload={reload} linkDraft={linkDraft} setLinkDraft={setLinkDraft} />
           </div>

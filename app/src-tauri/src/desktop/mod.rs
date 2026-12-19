@@ -26,6 +26,8 @@ pub trait Desktop: Send + Sync {
     fn move_icons(&self, moves: &[(String, PointPx)]) -> anyhow::Result<()>;
     fn current_wallpaper(&self) -> anyhow::Result<Option<String>>;
     fn set_wallpaper(&self, png: &Path) -> anyhow::Result<()>;
+    /// Removes the wallpaper picture, so Windows shows its plain background colour.
+    fn clear_wallpaper(&self) -> anyhow::Result<()>;
     /// Starts Backlith when the user signs in, or stops doing so.
     fn set_start_at_sign_in(&self, on: bool) -> anyhow::Result<()>;
     fn battery_saver(&self) -> bool;

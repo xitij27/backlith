@@ -150,7 +150,7 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
                 "icons" => report(core.put_icons_back()),
                 "wallpaper" => match core.restore_wallpaper() {
                     // Restoring pauses Backlith: show it in the menu.
-                    Ok(()) => {
+                    Ok(_) => {
                         let _ = pause.set_checked(true);
                         tell_planner_paused(app);
                     }
@@ -195,7 +195,7 @@ pub fn run() {
     }
     // The uninstaller runs `backlith.exe --undo` when the user asks it to put things back.
     if std::env::args().any(|a| a == "--undo") {
-        for (what, result) in [("icons", core.put_icons_back()), ("wallpaper", core.restore_wallpaper())] {
+        for (what, result) in [("icons", core.put_icons_back()), ("wallpaper", core.restore_wallpaper().map(|_| ()))] {
             if let Err(e) = result {
                 eprintln!("Backlith could not put the {what} back: {e}");
             }

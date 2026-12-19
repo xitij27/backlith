@@ -21,6 +21,8 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
   - "Add icon zone" makes room on a full screen by narrowing the calendar. Clicking an icon selects its zone. Clicking another calendar's event in Add events says whose it is. Discard can be undone.
   - Add events can look at the coming weeks (‹ This week · Next week ›), and opens on next week at the weekend.
   - The first Apply asks "Let Backlith place your icons?" in plain words, instead of naming Windows settings.
+  - Tabs with unapplied changes are marked with a dot.
+  - "Restore my old wallpaper" no longer fails when your old background was a solid colour or Windows Spotlight: it shows Windows' plain background and says how to get Spotlight back.
   - Smaller fixes: each tab opens at its top; the Time grid's hours sit on their own line and only show for the Time grid; the Layout tab switches back to Arrange; a clearer message when there's no room for a new zone; the end of setup says what happened and where to find Backlith; dialogs keep keyboard focus inside them.
 
 ## 1.2.1 — paste a timetable, see the version, update by hand (not released yet)

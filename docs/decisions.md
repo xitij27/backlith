@@ -1012,8 +1012,11 @@ Fixed from it:
 - **F15:** upload errors no longer carry over between the file and chatbot ways.
 - **F16:** a drag ends at the step nearest the pointer, not one step past it.
 
+**F1, P1, two ways of committing:** the model is kept (calendars and events save at once; layout, style and background wait for Apply). Saving Style and Background at once would split one saved layout in two. What the reviewer asked for as the least fix is done: each tab with unapplied changes gets the same accent dot as "Not applied yet", named "not applied yet" for screen readers, so nothing has to be remembered. Together with the Style heading, Discard with Undo and the close prompt, that leaves the choice of model, not its visibility, as the author's to revisit.
+
+**Restore on this PC, fixed:** when Windows reported no wallpaper file at the first Apply, as on this PC, "Restore my old wallpaper" no longer fails. It removes the picture (`SPI_SETDESKWALLPAPER` with an empty path, the documented way), so Windows shows its plain background colour, and pauses Backlith as before. It says why: a solid colour or Windows Spotlight leaves no picture to put back, and Spotlight is chosen again in Settings › Personalization › Background. Tested with the pretend desktop (`restore_without_a_recorded_picture_shows_the_plain_background`).
+
 **Left, with the reason:**
-- **F1, P1, two ways of committing.** Calendars and events save at once, while layout, style and background wait for Apply. Kept: saving Style and Background at once would split one saved layout in two, and the Style heading, Discard with Undo and the close prompt cover the risk. This is the author's call to revisit.
 - **F4:** the icon question comes back on every Apply after "Leave my icons".
 - **F8:** notes still move the preview a little, by design since round 2: they shrink it rather than push it out.
 - **F10:** there is no sample week before the first calendar.
@@ -1021,7 +1024,6 @@ Fixed from it:
 - **F12:** there is no Ctrl+Z history and there are no shortcuts.
 - **F13:** keyboard editing of the canvas is not done; it is a recorded decision.
 - **P3s:** F14, F17–F22.
-- **Restore on this PC:** the old wallpaper wasn't recorded (see below).
 
 Checked: Rust 162 tests, interface 100 tests, the build, the detector over the changed files (nothing found), and Edge screenshots of Add events and the Apply question.
 

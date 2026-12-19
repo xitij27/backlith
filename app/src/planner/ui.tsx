@@ -178,7 +178,8 @@ export function Dialog({ title, children, buttons, onCancel }: { title: string; 
 }
 
 /** Fluent's selector bar: tabs with the accent pill sliding under the chosen one. */
-export function Selector<T extends string>({ label, tabs, value, onChange }: { label: string; tabs: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
+/** `marked` tabs get a dot, named by `markLabel` for screen readers (e.g. tabs with unapplied changes). */
+export function Selector<T extends string>({ label, tabs, value, onChange, marked, markLabel }: { label: string; tabs: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void; marked?: Set<T>; markLabel?: string }) {
   const bar = useRef<HTMLDivElement>(null);
   const [pillX, setPillX] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -197,6 +198,12 @@ export function Selector<T extends string>({ label, tabs, value, onChange }: { l
       {tabs.map((t) => (
         <button key={t.id} id={`tab-${t.id}`} type="button" role="tab" aria-selected={t.id === value} aria-controls="pane-content" tabIndex={t.id === value ? 0 : -1} onClick={() => onChange(t.id)}>
           {t.label}
+          {marked?.has(t.id) && (
+            <>
+              {" "}
+              <span className="mark" role="img" aria-label={markLabel} />
+            </>
+          )}
         </button>
       ))}
       {pillX !== null && <span className="pill" style={{ left: 0, transform: `translateX(${pillX}px)` }} />}

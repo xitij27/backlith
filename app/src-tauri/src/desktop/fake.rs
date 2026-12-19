@@ -87,6 +87,10 @@ impl Desktop for FakeDesktop {
     fn current_wallpaper(&self) -> anyhow::Result<Option<String>> {
         Ok(self.state().wallpaper.clone())
     }
+    fn clear_wallpaper(&self) -> anyhow::Result<()> {
+        self.state().wallpaper = None;
+        Ok(())
+    }
     fn set_wallpaper(&self, png: &Path) -> anyhow::Result<()> {
         eprintln!("[pretend desktop] wallpaper set to {}", png.display());
         self.state().wallpaper = Some(png.display().to_string());

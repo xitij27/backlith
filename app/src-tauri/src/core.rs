@@ -641,25 +641,37 @@ impl AppCore {
         Ok(())
     }
 
-    pub fn restore_wallpaper(&self) -> Result<(), String> {
+    /// Puts back the wallpaper from before Backlith. Returns false when there
+    /// was no picture to put back (Windows reported none: a solid colour or
+    /// Windows Spotlight), and Windows' plain background colour is shown instead.
+    pub fn restore_wallpaper(&self) -> Result<bool, String> {
         let record = self.undo_record()?;
-        let original = record.wallpaper.ok_or_else(|| "Backlith has no record of your old wallpaper.".to_string())?;
-        // If the original file is gone, use the copy kept in base/ on first run.
-        let path = if Path::new(&original).exists() {
-            PathBuf::from(&original)
-        } else {
-            Path::new(&original)
-                .file_name()
-                .map(|name| self.data_dir.join("base").join(name))
-                .filter(|copy| copy.exists())
-                .ok_or_else(|| "Your old wallpaper's file is gone, and Backlith has no copy of it.".to_string())?
+        let picture = match record.wallpaper {
+            Some(original) => {
+                // If the original file is gone, use the copy kept in base/ on first run.
+                let path = if Path::new(&original).exists() {
+                    PathBuf::from(&original)
+                } else {
+                    Path::new(&original)
+                        .file_name()
+                        .map(|name| self.data_dir.join("base").join(name))
+                        .filter(|copy| copy.exists())
+                        .ok_or_else(|| "Your old wallpaper's file is gone, and Backlith has no copy of it.".to_string())?
+                };
+                self.desktop.set_wallpaper(&path).map_err(|e| e.to_string())?;
+                true
+            }
+            None => {
+                self.desktop.clear_wallpaper().map_err(|e| e.to_string())?;
+                false
+            }
         };
-        self.desktop.set_wallpaper(&path).map_err(|e| e.to_string())?;
         // Stay paused, across restarts too, so no redraw covers it again.
         let mut state = self.lock();
         state.settings.paused = true;
         state.last_wallpaper = None;
-        self.save(&state)
+        self.save(&state)?;
+        Ok(picture)
     }
 
     fn new_id(state: &CoreState) -> String {

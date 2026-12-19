@@ -76,10 +76,11 @@ pub fn put_icons_back(core: Core<'_>) -> Result<(), String> {
 
 /// Restoring pauses Backlith; the tray's Pause item shows it, as when the tray restores.
 #[tauri::command]
-pub fn restore_wallpaper(app: tauri::AppHandle, core: Core<'_>) -> Result<(), String> {
-    core.restore_wallpaper()?;
+/// True when the old picture came back; false when Windows' plain background did, as there was no picture.
+pub fn restore_wallpaper(app: tauri::AppHandle, core: Core<'_>) -> Result<bool, String> {
+    let picture = core.restore_wallpaper()?;
     crate::show_paused(&app, "Paused: your old wallpaper is back");
-    Ok(())
+    Ok(picture)
 }
 
 #[tauri::command]

@@ -597,3 +597,18 @@ fn preview_week_can_look_ahead_for_adding_events() {
     assert_eq!(later.days[1].events[0].title, "Next week");
     assert_eq!(e.core.preview_week(at("2026-11-28T18:00"), tool, 0).days[0].date, "2026-11-23");
 }
+
+#[test]
+fn restore_without_a_recorded_picture_shows_the_plain_background() {
+    // Windows reported no wallpaper file at the first Apply: a solid colour or Windows Spotlight (the author's PC).
+    let dir = tempfile::tempdir().unwrap();
+    let desktop = Arc::new(FakeDesktop::new(None));
+    let core = AppCore::new(desktop.clone(), Arc::new(MemoryStore::default()), dir.path().join("data")).unwrap();
+    let state = core.planner_state(at("2026-11-25T13:40")).unwrap();
+    core.save_layout(state.settings.layout).unwrap();
+    core.apply_layout().unwrap();
+    desktop.set_wallpaper(std::path::Path::new("/tmp/backlith-wallpaper-a.png")).unwrap();
+    assert_eq!(core.restore_wallpaper(), Ok(false), "no picture to put back, but no error either");
+    assert_eq!(desktop.current_wallpaper().unwrap(), None);
+    assert!(core.is_paused());
+}

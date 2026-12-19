@@ -136,6 +136,15 @@ pub fn current_wallpaper() -> anyhow::Result<Option<String>> {
     }
 }
 
+/// No picture: Windows shows its background colour. An empty path is
+/// `SPI_SETDESKWALLPAPER`'s documented way to remove the wallpaper.
+pub fn clear_wallpaper() -> anyhow::Result<()> {
+    use windows::Win32::UI::WindowsAndMessaging::{SystemParametersInfoW, SPIF_SENDCHANGE, SPIF_UPDATEINIFILE, SPI_SETDESKWALLPAPER};
+    let empty: [u16; 1] = [0];
+    unsafe { SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, Some(empty.as_ptr() as *mut _), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)? };
+    Ok(())
+}
+
 pub fn set_wallpaper(file: &Path) -> anyhow::Result<()> {
     let wallpaper = desktop_wallpaper()?;
     let id = primary_monitor(&wallpaper)?;
@@ -464,6 +473,9 @@ impl super::Desktop for WindowsDesktop {
     }
     fn current_wallpaper(&self) -> anyhow::Result<Option<String>> {
         self.on_com(current_wallpaper)
+    }
+    fn clear_wallpaper(&self) -> anyhow::Result<()> {
+        self.on_com(clear_wallpaper)
     }
     fn set_wallpaper(&self, png: &Path) -> anyhow::Result<()> {
         let png = png.to_path_buf();

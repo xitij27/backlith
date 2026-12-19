@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type { Api } from "../../api";
 import { Planner } from "../Planner";
@@ -26,7 +26,8 @@ test("unsaved layout changes survive a calendar source change", async () => {
   fireEvent.click(screen.getByRole("tab", { name: "Calendars" }));
   fireEvent.click(screen.getByLabelText("Show Work · Outlook"));
   await waitFor(() => expect(api.plannerState).toHaveBeenCalledTimes(2));
-  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  // The tab says it holds an unapplied change.
+  fireEvent.click(screen.getByRole("tab", { name: "Style not applied yet" }));
   expect(screen.getByRole("radio", { name: "Load skyline" })).toBeChecked();
 });
 
@@ -213,4 +214,24 @@ test("when Backlith pauses by itself, an open planner shows it", async () => {
   await waitFor(() => expect(api.onPausedChanged).toHaveBeenCalled());
   act(() => tell());
   expect(await screen.findByText(/Backlith is paused/)).toBeInTheDocument();
+});
+
+test("tabs with unapplied changes are marked", async () => {
+  render(<Planner api={fakeApi()} locale="en-GB" />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Style" }));
+  expect(screen.queryByRole("img", { name: "not applied yet" })).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "Load skyline" }));
+  const style = screen.getByRole("tab", { name: /^Style/ });
+  expect(within(style).getByRole("img", { name: "not applied yet" })).toBeInTheDocument();
+  expect(within(screen.getByRole("tab", { name: /^Layout/ })).queryByRole("img")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+  expect(screen.queryByRole("img", { name: "not applied yet" })).toBeNull();
+});
+
+test("restoring with no picture to put back says what happened", async () => {
+  render(<Planner api={fakeApi({ restoreWallpaper: vi.fn(async () => false) })} locale="en-GB" />);
+  await screen.findByRole("tab", { name: "Style" });
+  openMenu("Restore");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Restore my old wallpaper" }));
+  expect(await screen.findByText(/^Backlith had no picture to put back.*To use Spotlight again/)).toBeInTheDocument();
 });
