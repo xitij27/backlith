@@ -1074,6 +1074,8 @@ Left, mostly P3: F6 (notes rescale the preview), F8, F10–F17, F19–F22.
 
 **Where this leaves the goal.** Five critiques with fresh reviewers each found new things, and that list will not empty: each run surfaces new P3s. "Excellent" (36/40 and up) would need product changes rather than polish, such as signing in with Google and Microsoft instead of pasting a private link, which decision 2 of the v1 design left for after v1. The P0 and P1 findings of every run are fixed, and the two bugs found only in the real app are fixed and checked there.
 
+**The author's decision (19 December 2026):** asked whether to stop at "Good", plan Google and Microsoft sign-in, or run another polish round, the author chose "Good is enough for now". The usability work stops here. The fifth critique's remaining findings (F6, F8, F10–F17, F19–F22, mostly P3) are in its snapshot for later. Sign-in stays on the roadmap as the step that would lift setup further.
+
 ### The last rounds tried on Windows (19 December 2026)
 
 The author: "Yes, run it". As before (backup, installed copy stopped, a debug build of `25ca933` driven over the DevTools protocol, everything put back).
