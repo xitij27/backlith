@@ -98,5 +98,13 @@ test("desktop icons are drawn with Windows' glyph for their kind", () => {
   expect(glyph("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", "This PC")).toBe(0xe7f4);
   expect(glyph("C:\\Users\\me\\Desktop\\Projects")).toBe(0xe8b7);
   expect(glyph("C:\\Users\\Public\\Desktop\\Steam.lnk")).toBe(0xecaa);
-  expect(glyph("C:\\Users\\me\\Desktop\\Report.PDF")).toBe(0xe8a5);
+  expect(glyph("C:\\Users\\me\\Desktop\\Report.PDF")).toBe(0xea90);
+  expect(glyph("C:\\Users\\me\\Desktop\\Notes.txt")).toBe(0xe8a5);
+  expect(glyph("C:\\Users\\me\\Desktop\\Holiday.jpg")).toBe(0xeb9f);
+  // Shortcuts get a kind from well-known app names.
+  expect(glyph("C:\\Users\\Public\\Desktop\\Steam.lnk", "Steam")).toBe(0xe7fc);
+  expect(glyph("C:\\Users\\me\\Desktop\\Discord.lnk", "Discord")).toBe(0xe8bd);
+  expect(glyph("C:\\Users\\me\\Desktop\\Microsoft Edge.lnk", "Microsoft Edge")).toBe(0xe774);
+  expect(glyph("C:\\Users\\me\\Desktop\\Obsidian.lnk", "Obsidian")).toBe(0xecaa);
+  expect(glyph("C:\\Users\\me\\Desktop\\Wiki.url", "Wiki")).toBe(0xe774);
 });

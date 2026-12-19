@@ -786,7 +786,7 @@ Checked:
 **Impeccable's finish review.** A fresh agent did the review, with no access to this conversation.
 
 First answer: "fix", with eight items, all done:
-- **Icons:** the preview's desktop icons are Windows' own glyphs by kind (Recycle Bin, This PC, folder, shortcut, document), not the first letter of the name.
+- **Icons:** the preview's desktop icons are Windows' own glyphs by kind (Recycle Bin, This PC, folder, shortcut, document), not the first letter of the name. Shortcuts, which all drew the same app tile, now get a kind guessed from well-known app names (games, chat, browsers, mail, music, video, photo, code, terminal, office, settings, store), `.url` links a globe, and files a glyph by extension (picture, video, audio, archive, PDF, code). Showing each shortcut's real Windows icon would be exact but needs the icons read on Windows; not done.
 - **Steps:** the current setup step gets the same accent pill as the selected tab.
 - **No jargon:** no hex code in the copy.
 - **Errors say what to do:** an unreachable calendar now reads "Backlith keeps showing the last copy it got. Check the link and your internet connection."

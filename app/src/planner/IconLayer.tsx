@@ -7,6 +7,32 @@ import type { IconGrid } from "../generated/IconGrid";
 import type { PointPx } from "../generated/PointPx";
 import { usePointerDrag } from "./usePointerDrag";
 
+// Shortcuts don't say what they open, so guess the kind of app from well-known names.
+// shortcut: a guess by name; reading the shortcut's real icon from Windows would be exact.
+const APP_KINDS: [RegExp, number][] = [
+  [/steam|\bepic|ubisoft|uplay|\bgog\b|battle\.?net|xbox|\briot\b|valorant|league|minecraft|playnite|ea app|origin|rockstar|game/, 0xe7fc], // Game
+  [/discord|teams|slack|whatsapp|telegram|signal|zoom|skype|messenger/, 0xe8bd], // Message
+  [/\bedge|chrome|firefox|opera|brave|vivaldi|browser/, 0xe774], // Globe
+  [/outlook|thunderbird|mail/, 0xe715], // Mail
+  [/spotify|music|itunes|audacity|foobar/, 0xe8d6], // Audio
+  [/vlc|video|netflix|\bobs\b|premiere|davinci|media player|movies/, 0xe714], // Video
+  [/photoshop|gimp|paint|photos|lightroom|krita|figma|inkscape/, 0xeb9f], // Photo
+  [/visual studio|vs ?code|\bcode\b|jetbrains|intellij|pycharm|github|\bgit\b|sublime|notepad\+\+/, 0xe943], // Code
+  [/terminal|powershell|command prompt|\bcmd\b|wsl|ubuntu/, 0xe756], // Command prompt
+  [/\bword\b|excel|powerpoint|onenote|office|notepad|acrobat|reader/, 0xe8a5], // Document
+  [/settings|control panel/, 0xe713], // Settings
+  [/\bstore\b/, 0xe719], // Shop
+];
+
+const FILE_KINDS: [string[], number][] = [
+  [["png", "jpg", "jpeg", "gif", "bmp", "webp", "heic", "svg", "tif", "tiff", "ico"], 0xeb9f], // Photo
+  [["mp4", "mkv", "avi", "mov", "wmv", "webm"], 0xe714], // Video
+  [["mp3", "wav", "flac", "m4a", "ogg", "aac", "wma"], 0xe8d6], // Audio
+  [["zip", "7z", "rar", "tar", "gz", "cab"], 0xf012], // Zip folder
+  [["pdf"], 0xea90], // PDF
+  [["js", "ts", "py", "rs", "json", "html", "css", "c", "cpp", "cs", "java", "sh", "ps1", "bat", "cmd"], 0xe943], // Code
+];
+
 /** The Segoe Fluent Icons glyph for a desktop item: shell items (`::{GUID}`), folders, shortcuts and files. */
 export function iconGlyph(icon: DesktopIcon): number {
   const id = icon.id.toLowerCase();
@@ -16,7 +42,11 @@ export function iconGlyph(icon: DesktopIcon): number {
   if (id.startsWith("::")) return 0xe8b7; // other shell folders
   const ext = id.match(/\.([a-z0-9-]+)$/)?.[1];
   if (!ext) return 0xe8b7; // folder
-  return ["lnk", "url", "exe", "appref-ms"].includes(ext) ? 0xecaa : 0xe8a5; // app, document
+  if (["lnk", "url", "exe", "appref-ms"].includes(ext)) {
+    const name = icon.name.toLowerCase();
+    return APP_KINDS.find(([re]) => re.test(name))?.[1] ?? (ext === "url" ? 0xe774 : 0xecaa); // web link, app
+  }
+  return FILE_KINDS.find(([exts]) => exts.includes(ext))?.[1] ?? 0xe8a5; // document
 }
 
 function Icon({ icon, at, grid, origin, scale, onDrop, onTap }: { icon: DesktopIcon; at: PointPx; grid: IconGrid; origin: { x: number; y: number }; scale: number; onDrop: (id: string, center: PointPx) => void; onTap?: (center: PointPx) => void }) {
