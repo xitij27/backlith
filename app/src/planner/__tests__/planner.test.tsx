@@ -198,3 +198,19 @@ test("clicking an icon selects the zone it is in", async () => {
   expect(screen.getByRole("tab", { name: "Layout" })).toHaveAttribute("aria-selected", "true");
   expect(screen.getByLabelText("Zone name")).toHaveValue("Downloads");
 });
+
+test("when Backlith pauses by itself, an open planner shows it", async () => {
+  let paused = false;
+  let tell: () => void = () => {};
+  const api = fakeApi({
+    plannerState: vi.fn(async () => ({ ...plannerState(), settings: { ...plannerState().settings, paused } })),
+    onPausedChanged: vi.fn(async (h: () => void) => ((tell = h), () => {})),
+  });
+  render(<Planner api={api} locale="en-GB" />);
+  await screen.findByRole("tab", { name: "Style" });
+  expect(screen.queryByText(/Backlith is paused/)).toBeNull();
+  paused = true;
+  await waitFor(() => expect(api.onPausedChanged).toHaveBeenCalled());
+  act(() => tell());
+  expect(await screen.findByText(/Backlith is paused/)).toBeInTheDocument();
+});

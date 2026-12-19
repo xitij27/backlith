@@ -15,7 +15,7 @@ use std::sync::Arc;
 use backlith_sources::{KeyringStore, SecretStore};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::core::AppCore;
 #[cfg(not(windows))]
@@ -73,8 +73,15 @@ fn show_placed(app: &AppHandle, core: &AppCore, placed: Result<backlith_core::Ic
     }
 }
 
+/// Tells an open planner that Backlith paused or resumed, so its paused bar
+/// shows or goes without the window being reopened.
+fn tell_planner_paused(app: &AppHandle) {
+    let _ = app.emit_to("planner", "paused-changed", ());
+}
+
 /// Shows in the tray that Backlith is running again, after the planner resumed it.
 pub fn show_resumed(app: &AppHandle) {
+    tell_planner_paused(app);
     if let Some(item) = app.try_state::<PauseItem>() {
         let _ = item.0.set_checked(false);
     }
@@ -85,6 +92,7 @@ pub fn show_resumed(app: &AppHandle) {
 
 /// Shows in the tray that Backlith has paused itself, and why.
 pub fn show_paused(app: &AppHandle, why: &str) {
+    tell_planner_paused(app);
     if let Some(item) = app.try_state::<PauseItem>() {
         let _ = item.0.set_checked(true);
     }
@@ -134,6 +142,7 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
                 "pause" => {
                     let paused = core.toggle_pause();
                     let _ = pause.set_checked(paused);
+                    tell_planner_paused(app);
                     if let Some(tray) = app.tray_by_id("backlith") {
                         let _ = tray.set_tooltip(Some("Backlith"));
                     }
@@ -143,6 +152,7 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
                     // Restoring pauses Backlith: show it in the menu.
                     Ok(()) => {
                         let _ = pause.set_checked(true);
+                        tell_planner_paused(app);
                     }
                     Err(e) => eprintln!("Backlith: {e}"),
                 },

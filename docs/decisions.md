@@ -998,6 +998,17 @@ Not done from the second run: F14 (focus a new zone's name), F16 (two accent but
 
 Checked: Rust 158 tests (new: resume redraws at once and stays resumed), interface 91 tests (new: paused bar and Resume, Discard, tab scroll, Layout tab back to Arrange, close guard, delete Undo, the zoom, the dialog's focus trap, the "click a day" caption, the My events warning, the link help, hours only for the Time grid), the build, the detector over the changed files (nothing) and the page, and Edge screenshots of the fixed states. **Not tried on Windows yet:** the close guard and Resume in the real app (the capability is checked when the app is built, and the build passed). Second round: Rust 160 tests (new: save without moving icons draws the wallpaper, leaves icons and Windows' settings alone through an Explorer restart, and a later Apply takes over; Apply resumes a pause), interface 98 tests, the build, the detector, and Edge screenshots.
 
+### Tried on Windows (19 December 2026)
+
+The author: "Yes, run it" (back up the data, stop the installed 1.2.1, test the fixes in a debug build of `1981924`, put everything back). Claude drove the planner with real input over the DevTools protocol, as on 18 December.
+- **Close prompt:** with an unapplied style change, a close request (`WM_CLOSE`, as the close button sends) showed "Close without applying?" and the window stayed. "Keep editing" kept it; Discard cleared the change and offered Undo. With nothing pending the planner closed, and Backlith stayed in the tray. So `core:window:allow-destroy` and the close listener work.
+- **Apply** reported "Everything was already in place." and redrew the wallpaper.
+- **Add events, full window:** the settings pane hidden, the calendar 970 px wide at 1280×820 (about 830 before), 30 px per hour (about 24). The drag outline showed "10:00 am – 11:00 am", and the event saved.
+- **Pausing:** with a built-in Windows picture set as the wallpaper, the next redraw paused Backlith ("changed outside Backlith"). **Found:** the open planner didn't show it until the window was reopened. **Fixed:** the tray's `show_paused`, `show_resumed` and its Pause item send a `paused-changed` event, and the planner reloads on it. Checked live on a rebuilt test copy: Backlith paused in the background and the bar with Resume appeared in the open planner, with "Deleted … Undo" under it and the preview shrunk to fit both.
+- **Resume:** the bar said "Backlith is running again", `paused` went false, and the calendar was redrawn a second later.
+- **Found, not fixed: "Restore my old wallpaper" can't work on this PC.** The undo record from the first Apply (18 December, 05:16) has `wallpaper: null` and there is no copy in `base/`. Windows reported no wallpaper file, which is what a Windows Spotlight or solid-colour background gives. Restoring those would mean reading and setting Windows' background type, not a file. Until then the menu item fails with "Backlith has no record of your old wallpaper."
+- Afterwards: the test copy stopped, the data folder put back (164 files), and the installed Backlith started again and redrew the calendar from it. "Save without moving icons" wasn't tried live: it needs a fresh first run and would change the icon settings; its tests cover it.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.

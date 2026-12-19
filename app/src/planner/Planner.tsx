@@ -127,6 +127,21 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     if (pane.current) pane.current.scrollTop = 0;
   }, [tab]);
 
+  // Backlith can pause by itself (the wallpaper was changed outside it) or from the tray: show it at once.
+  useEffect(() => {
+    if (typeof api.onPausedChanged !== "function") return;
+    let live = true;
+    let unlisten: (() => void) | undefined;
+    api.onPausedChanged(() => void reload()).then(
+      (u) => (live ? (unlisten = u) : u()),
+      () => {},
+    );
+    return () => {
+      live = false;
+      unlisten?.();
+    };
+  }, [api, reload]);
+
   // Closing with unapplied changes asks first, as they would be lost.
   useEffect(() => {
     if (typeof api.onCloseRequested !== "function") return;

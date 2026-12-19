@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Typed wrappers around the app's commands (app/src-tauri/src/commands.rs).
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { ApplyResult } from "./generated/ApplyResult";
 import type { CalendarToolSettings } from "./generated/CalendarToolSettings";
@@ -28,6 +29,8 @@ export const api = {
   restoreWallpaper: () => invoke<void>("restore_wallpaper"),
   /** Redraws again after a pause, and ticks the tray's Pause item off. */
   resume: () => invoke<void>("resume"),
+  /** Calls `handler` when Backlith pauses or resumes, from the tray or by itself. */
+  onPausedChanged: (handler: () => void) => listen("paused-changed", handler),
   /** Calls `handler` when the user closes the planner; it returns true to keep the window open. */
   onCloseRequested: (handler: () => boolean) => getCurrentWindow().onCloseRequested((e) => (handler() ? e.preventDefault() : undefined)),
   /** Closes the planner without asking again. */
