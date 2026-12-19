@@ -190,3 +190,30 @@ test("a zone label shrinks to fit a narrow zone", () => {
   expect(narrow).toBeLessThan(12);
   expect(narrow).toBeGreaterThanOrEqual(8);
 });
+
+test("a deadline is a line with its due time in the time grid, and takes no lane", () => {
+  const input = withCalendar("timeGrid");
+  const thursday = input.week.days[3];
+  // Dentist is 14:00 – 15:00; a deadline during it must not halve its width.
+  thursday.events.push({ ...thursday.events[1], title: "Essay", startMinute: 870, endMinute: 870 });
+  render(<Wallpaper input={input} locale="en-GB" />);
+  const mark = screen.getByTestId("deadline");
+  expect(within(mark).getByText("Essay")).toBeInTheDocument();
+  expect(within(mark).getByText("Due 14:30")).toBeInTheDocument();
+  expect(screen.getByText("Dentist").closest("[data-lane]")).toHaveAttribute("data-lane", "0/1");
+});
+
+test("a deadline reads Due in day stacks and skyline, and Deadline with titles hidden", () => {
+  for (const style of ["dayStacks", "skyline"] as const) {
+    const input = withCalendar(style);
+    input.week.days[3].events.push({ ...input.week.days[3].events[1], title: "Essay", startMinute: 1020, endMinute: 1020 });
+    const { unmount } = render(<Wallpaper input={input} locale="en-GB" />);
+    expect(screen.getByText("Due 17:00")).toBeInTheDocument();
+    unmount();
+  }
+  const hidden = withCalendar("timeGrid", { showTitles: false });
+  hidden.week.days[3].events.push({ ...hidden.week.days[3].events[1], title: "Essay", startMinute: 1020, endMinute: 1020 });
+  render(<Wallpaper input={hidden} locale="en-GB" />);
+  expect(screen.queryByText("Essay")).toBeNull();
+  expect(screen.getByText("Deadline")).toBeInTheDocument();
+});

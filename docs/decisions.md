@@ -1110,6 +1110,18 @@ The author: "Yes, run it". As before: the data backed up, the installed Backlith
 - **Restore on this PC:** "Restore my old wallpaper" removed the picture (Windows' `WallPaper` value went empty, so the plain background showed), paused Backlith, and explained why and how to get Spotlight back. Resume brought the calendar back within seconds.
 - Afterwards: the test copy stopped, the data folder put back (164 files), and the installed Backlith started again and redrew the calendar. The first-Apply question wasn't shown live, since this PC's icons are already placed with grid alignment off; it is covered by tests and a screenshot.
 
+## Deadlines (19 December 2026)
+
+The author: "I want to be able to add deadlines too". Built the same day, not yet looked at on Windows.
+
+- **A deadline is a moment, not a span:** an event whose end is its start. That is already how calendar feeds such as Moodle and Canvas send deadlines (`DTSTART` = `DTEND`), and the core already carried such events into the week, so one representation covers both: those feeds now get the deadline drawing for free. A deadline books no time, so it changes neither the day's hours, its level nor its free gaps, and it fades once past like any event. Ruling — cost if wrong: if the author wants deadlines to count towards how busy a day is, or a heads-up days before, that is new work.
+- **Schedule format:** a new optional field, `"due": "17:00"`, instead of `start` and `end` (the checker, `schemas/schedule-v1.json` and the LLM prompt all have it). `end` equal to `start` stays an error, now with the hint "for a deadline, write `due` instead". Explicit rather than start = end, so a hand- or LLM-written file says what it means. Still format version 1: old files are unchanged and stay valid.
+- **Add events:** the event box has an Event / Deadline switch at the top; a deadline has one "Due" time. Between the planner and the core a deadline travels as a `PlannedEvent` with `end` = `start`, and `my-events.json` writes it as `due`. Switching a deadline back to an event gives it an hour. No separate "New deadline" button: the switch is in the one box every way in opens. Ruling — cost if wrong: one more button.
+- **On the wallpaper:** in Time grid, a line in the calendar's colour across the day at the due time, with a small flag "Due 17:00 · title" under it (over it at the grid's bottom edge). Deadlines get no lane, so one inside a meeting doesn't halve the meeting's width. Day stacks shows a row reading "Due 17:00" with a coloured left edge; Skyline a diamond instead of a dot and "Due 17:00". With titles hidden a deadline reads "Deadline", not "Busy".
+- **Not done:** all-day deadlines ("due Friday", no time; a time such as 23:59 stands in), repeating deadlines in the planner (the format allows `due` with `days`), and VTODO tasks from feeds (not read at all).
+
+Checked: Rust tests (168, among them deadline parsing, the schema agreeing with the checker, a deadline at the window's first midnight, and `my-events.json` round-tripping `due`), the 124 interface tests (4 new), the type check and the build.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.

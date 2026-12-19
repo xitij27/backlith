@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Pieces the three styles share.
 import type { DayView } from "../../generated/DayView";
-import { dayOfMonth, LEVEL_LABEL, weekdayShort } from "../format";
+import { dayOfMonth, formatTime, LEVEL_LABEL, weekdayShort } from "../format";
 import { theme } from "../theme";
 
 export function TodayPill() {
@@ -36,6 +36,15 @@ export { LEVEL_LABEL };
 /** Text that stays on one line and ends in an ellipsis when too long. */
 /** Marks a drawn event, so the planner's preview can tell which one was clicked. Nothing visible. */
 export const eventData = (calendarId: string, title: string, start: number, end: number) => ({ "data-calendar": calendarId, "data-title": title, "data-start": start, "data-end": end });
+
+/** A deadline is a moment: an event that ends when it starts (`due` in the schedule format). */
+export const isDeadline = (e: { startMinute: number; endMinute: number }) => e.startMinute === e.endMinute;
+
+/** "09:00 – 10:30", or "Due 17:00" for a deadline. */
+export const whenText = (start: number, end: number, locale?: string) => (start === end ? `Due ${formatTime(start, locale)}` : `${formatTime(start, locale)} – ${formatTime(end % 1440, locale)}`);
+
+/** What stands for the title when titles are hidden. */
+export const hiddenTitle = (start: number, end: number) => (start === end ? "Deadline" : "Busy");
 
 export const oneLine = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const;
 

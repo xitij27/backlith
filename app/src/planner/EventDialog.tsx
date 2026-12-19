@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Adding, changing or deleting one of your own events: the box that opens
-// from the preview in "Add events" mode. Events go into the "My events"
+// Adding, changing or deleting one of your own events or deadlines: the box
+// that opens from the preview in "Add events" mode. A deadline is an event
+// that ends when it starts (`end` = `start`, its due time). Events go into the "My events"
 // calendar, kept in the schedule format (calendars/my-events.json), and are
 // saved at once, like calendar sources.
 import { useState } from "react";
@@ -29,11 +30,18 @@ const errorText = (e: unknown) => (typeof e === "string" ? e : e instanceof Erro
 /** `onDeleted` gets the list as it was before the delete, so the planner can offer Undo. */
 export function EventDialog({ api, events, draft, onClose, reload, onDeleted, onSaved, paused }: { api: Api; events: PlannedEvent[]; draft: Draft; onClose: () => void; reload: () => Promise<void>; onDeleted?: (before: PlannedEvent[], title: string) => void; onSaved?: (before: PlannedEvent[], title: string) => void; paused?: boolean }) {
   const [event, setEvent] = useState(draft.event);
+  const [deadline, setDeadline] = useState(draft.event.start !== "" && draft.event.start === draft.event.end);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<PlannedEvent>) => setEvent({ ...event, ...patch });
-  const endsBeforeStart = event.start !== "" && event.end !== "" && event.end <= event.start;
+  const toEvent = () => {
+    setDeadline(false);
+    // Turned from a deadline, it has no end yet: give it an hour.
+    if (event.start !== "" && event.end <= event.start) set({ end: toTime(Math.min(LAST_MINUTE, toMinute(event.start) + 60)) });
+  };
+  const endsBeforeStart = !deadline && event.start !== "" && event.end !== "" && event.end <= event.start;
   const valid = event.title.trim() !== "" && event.date !== "" && event.start !== "" && !endsBeforeStart;
+  const noun = deadline ? "deadline" : "event";
 
   const save = async (list: PlannedEvent[], deleted = false) => {
     setBusy(true);
@@ -51,13 +59,13 @@ export function EventDialog({ api, events, draft, onClose, reload, onDeleted, on
   };
   const submit = () => {
     if (!valid) return;
-    const saved = { ...event, title: event.title.trim() };
+    const saved = { ...event, title: event.title.trim(), end: deadline ? event.start : event.end };
     void save(draft.index === null ? [...events, saved] : events.map((e, i) => (i === draft.index ? saved : e)));
   };
 
   return (
     <Dialog
-      title={draft.index === null ? "New event" : "Edit event"}
+      title={draft.index === null ? `New ${noun}` : `Edit ${noun}`}
       onCancel={onClose}
       buttons={
         <>
@@ -84,11 +92,19 @@ export function EventDialog({ api, events, draft, onClose, reload, onDeleted, on
           submit();
         }}
       >
+        <div className="segmented" role="group" aria-label="What to add">
+          <button type="button" className="btn" aria-pressed={!deadline} onClick={toEvent} title="Something that takes time, such as a meeting or the gym">
+            Event
+          </button>
+          <button type="button" className="btn" aria-pressed={deadline} onClick={() => setDeadline(true)} title="Something due by a time, such as an assignment or a form">
+            Deadline
+          </button>
+        </div>
         <div>
           <label htmlFor="event-title" className="label">
             Title
           </label>
-          <input id="event-title" className="field" autoFocus value={event.title} onChange={(e) => set({ title: e.target.value })} placeholder="Gym, call, deep work…" />
+          <input id="event-title" className="field" autoFocus value={event.title} onChange={(e) => set({ title: e.target.value })} placeholder={deadline ? "Essay, form, payment…" : "Gym, call, deep work…"} />
         </div>
         <div>
           <label htmlFor="event-date" className="label">
@@ -96,20 +112,29 @@ export function EventDialog({ api, events, draft, onClose, reload, onDeleted, on
           </label>
           <input id="event-date" type="date" className="field" value={event.date} onChange={(e) => set({ date: e.target.value })} />
         </div>
-        <div className="cluster" style={{ gap: 12 }}>
-          <div className="grow">
-            <label htmlFor="event-start" className="label">
-              Starts
+        {deadline ? (
+          <div>
+            <label htmlFor="event-due" className="label">
+              Due
             </label>
-            <input id="event-start" type="time" step={300} className="field" value={event.start} onChange={(e) => set({ start: e.target.value })} />
+            <input id="event-due" type="time" step={300} className="field" value={event.start} onChange={(e) => set({ start: e.target.value })} />
           </div>
-          <div className="grow">
-            <label htmlFor="event-end" className="label">
-              Ends
-            </label>
-            <input id="event-end" type="time" step={300} className="field" value={event.end} onChange={(e) => set({ end: e.target.value })} />
+        ) : (
+          <div className="cluster" style={{ gap: 12 }}>
+            <div className="grow">
+              <label htmlFor="event-start" className="label">
+                Starts
+              </label>
+              <input id="event-start" type="time" step={300} className="field" value={event.start} onChange={(e) => set({ start: e.target.value })} />
+            </div>
+            <div className="grow">
+              <label htmlFor="event-end" className="label">
+                Ends
+              </label>
+              <input id="event-end" type="time" step={300} className="field" value={event.end} onChange={(e) => set({ end: e.target.value })} />
+            </div>
           </div>
-        </div>
+        )}
         {endsBeforeStart && <p className="caption bad">The event must end after it starts, on the same day.</p>}
         {event.date !== "" && event.date < isoDate(new Date()) && <p className="caption">This day has already passed.</p>}
         <p className="caption">

@@ -410,9 +410,10 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       const from = state.settings.calendars.find((c) => c.id === hit.calendarId)?.name ?? "another calendar";
       setMessage(null);
       setOffer({
-        text: `“${hit.title}” is from ${from}, ${formatTime(hit.start, locale)} – ${formatTime(hit.end % 1440, locale)}. Backlith only shows it; change it where it came from.`,
+        text: `“${hit.title}” is from ${from}, ${hit.start === hit.end ? `due ${formatTime(hit.start, locale)}` : `${formatTime(hit.start, locale)} – ${formatTime(hit.end % 1440, locale)}`}. Backlith only shows it; change it where it came from.`,
         label: "Add an event here",
-        run: async () => (newEvent(slot.date, hit.start, Math.min(LAST_MINUTE, hit.end)), ""),
+        // At another calendar's deadline, the new event gets the usual hour rather than becoming a deadline too.
+        run: async () => (newEvent(slot.date, hit.start, hit.end > hit.start ? Math.min(LAST_MINUTE, hit.end) : null), ""),
       });
       return;
     }
@@ -544,7 +545,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
                       label="Your events"
                       glyph={GLYPH.calendar}
                       items={coming.map(({ event, index }) => ({
-                        label: `${event.title} · ${weekdayShort(event.date, locale)} ${dayOfMonth(event.date)}, ${formatTime(toMinute(event.start), locale)}`,
+                        label: `${event.title} · ${weekdayShort(event.date, locale)} ${dayOfMonth(event.date)}, ${event.start === event.end ? "due " : ""}${formatTime(toMinute(event.start), locale)}`,
                         onSelect: () => setDraft({ index, event }),
                       }))}
                     />

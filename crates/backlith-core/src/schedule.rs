@@ -22,7 +22,7 @@ const EXAMPLE: &str = include_str!("../../../schemas/schedule-v1.example.json");
 
 const FILE_FIELDS: &[&str] = &["backlith", "name", "timezone", "events"];
 const EVENT_FIELDS: &[&str] =
-    &["title", "location", "notes", "date", "days", "from", "until", "every", "skip", "start", "end", "allDay"];
+    &["title", "location", "notes", "date", "days", "from", "until", "every", "skip", "start", "end", "due", "allDay"];
 const DAY_NAMES: &[(&str, Weekday)] = &[
     ("mon", Weekday::Mon),
     ("tue", Weekday::Tue),
@@ -50,6 +50,8 @@ pub enum When {
 pub enum Times {
     AllDay,
     Span { start: NaiveTime, end: NaiveTime },
+    /// A deadline: a moment, not a span. It books no time.
+    Due(NaiveTime),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -210,20 +212,27 @@ fn check_event(number: usize, value: &Value, errors: &mut Vec<ScheduleError>) ->
     };
     let has_times = obj.contains_key("start") || obj.contains_key("end");
     let times = if all_day {
-        if has_times {
-            c.fail("an `allDay` event has no `start` or `end`.");
+        if has_times || obj.contains_key("due") {
+            c.fail("an `allDay` event has no `start`, `end` or `due`.");
             None
         } else {
             Some(Times::AllDay)
         }
+    } else if obj.contains_key("due") {
+        if has_times {
+            c.fail("a deadline has `due` alone, without `start` or `end`.");
+            None
+        } else {
+            c.time(obj, "due").map(Times::Due)
+        }
     } else if !(obj.contains_key("start") && obj.contains_key("end")) {
-        c.fail("needs `start` and `end`, or `allDay`: true.");
+        c.fail("needs `start` and `end`, `due` for a deadline, or `allDay`: true.");
         None
     } else {
         match (c.time(obj, "start"), c.time(obj, "end")) {
             (Some(start), Some(end)) if end > start => Some(Times::Span { start, end }),
             (Some(start), Some(end)) if end == start => {
-                c.fail(format!("`end` {} is the same as `start` {}", end.format("%H:%M"), start.format("%H:%M")));
+                c.fail(format!("`end` {} is the same as `start` {}; for a deadline, write `due` instead.", end.format("%H:%M"), start.format("%H:%M")));
                 None
             }
             (Some(start), Some(end)) => {
@@ -388,8 +397,13 @@ pub fn expand_schedule(file: &ScheduleFile, calendar_id: &str, viewer_tz: Tz, ra
                     resolve(zone, date.and_time(end)).with_timezone(&viewer_tz).naive_local(),
                     false,
                 ),
+                Times::Due(due) => {
+                    let at = resolve(zone, date.and_time(due)).with_timezone(&viewer_tz).naive_local();
+                    (at, at, false)
+                }
             };
-            if end > window_start && start < window_end {
+            // `start == window_start` keeps a deadline at the window's first midnight.
+            if (end > window_start || start == window_start) && start < window_end {
                 out.push(Occurrence {
                     calendar_id: calendar_id.to_string(),
                     title: ev.title.clone(),
@@ -421,6 +435,7 @@ pub fn llm_prompt() -> String {
          - A one-off event has \"date\" instead.\n\
          - \"start\" and \"end\" are 24-hour times like 09:30, and \"end\" is after \"start\". An event that runs past midnight is written as two events.\n\
          - For an all-day event, write \"allDay\": true and leave out \"start\" and \"end\".\n\
+         - A deadline, such as an assignment or a form to hand in, has \"due\" (a 24-hour time like 23:59) instead of \"start\" and \"end\".\n\
          - \"skip\" lists dates, or ranges like 2026-12-21/2027-01-03, when a repeating event does not happen, such as holidays.\n\
          - Dates are written YYYY-MM-DD. Use only the fields the schema allows; \"location\" and \"notes\" are optional.\n\
          \n\

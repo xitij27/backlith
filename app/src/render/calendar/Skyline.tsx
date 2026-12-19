@@ -5,7 +5,7 @@ import { fitCount, skylineFillPx } from "../fit";
 import { formatHours, formatTime } from "../format";
 import { theme } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
-import { AllDayChips, DayName, eventData, LEVEL_LABEL, oneLine } from "./parts";
+import { AllDayChips, DayName, eventData, hiddenTitle, isDeadline, LEVEL_LABEL, oneLine } from "./parts";
 
 const HEAD_PX = 64;
 const ROW_PX = 24;
@@ -43,10 +43,11 @@ export function Skyline({ week, settings, colors, height, locale }: StyleProps) 
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 {day.events.slice(0, shown).map((e, i) => (
                   <div key={i} {...eventData(e.calendarId, e.title, e.startMinute, e.endMinute)} style={{ height: ROW_PX - 4, display: "flex", alignItems: "center", gap: 8, opacity: e.done ? 0.45 : 1, minWidth: 0 }}>
-                    <span style={{ flex: "none", width: 8, height: 8, borderRadius: 4, background: colors.get(e.calendarId) ?? theme.fallbackCalendar }} />
-                    <span style={{ flex: "none", fontSize: 12, color: theme.muted }}>{formatTime(e.startMinute, locale)}</span>
+                    {/* A deadline's dot is a diamond. */}
+                    <span style={{ flex: "none", width: 8, height: 8, borderRadius: isDeadline(e) ? 1 : 4, transform: isDeadline(e) ? "rotate(45deg) scale(0.9)" : undefined, background: colors.get(e.calendarId) ?? theme.fallbackCalendar }} />
+                    <span style={{ flex: "none", fontSize: 12, color: theme.muted }}>{isDeadline(e) ? `Due ${formatTime(e.startMinute, locale)}` : formatTime(e.startMinute, locale)}</span>
                     <span data-testid="event-title" style={{ ...oneLine, fontSize: 13, color: theme.text }}>
-                      {settings.showTitles ? e.title : "Busy"}
+                      {settings.showTitles ? e.title : hiddenTitle(e.startMinute, e.endMinute)}
                     </span>
                   </div>
                 ))}

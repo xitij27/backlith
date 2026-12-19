@@ -517,6 +517,18 @@ fn planned_events_are_sorted_and_checked() {
 }
 
 #[test]
+fn a_planned_deadline_is_saved_as_due_and_books_no_time() {
+    let e = env();
+    e.core.save_planned_events(vec![planned("Essay", "2026-11-26", "17:00", "17:00")]).unwrap();
+    let file: serde_json::Value = serde_json::from_slice(&std::fs::read(e.core.calendars_dir().join(MY_EVENTS_FILE)).unwrap()).unwrap();
+    assert_eq!(file["events"][0], serde_json::json!({ "title": "Essay", "date": "2026-11-26", "due": "17:00" }));
+    assert_eq!(e.core.planned_events(), vec![planned("Essay", "2026-11-26", "17:00", "17:00")]);
+    let state = e.core.planner_state(at("2026-11-25T13:40")).unwrap();
+    let thu = state.week.days.iter().find(|d| d.date == "2026-11-26").unwrap();
+    assert_eq!((thu.events[0].start_minute, thu.events[0].end_minute, thu.booked_minutes), (17 * 60, 17 * 60, 0));
+}
+
+#[test]
 fn removing_the_last_planned_event_keeps_the_calendar() {
     let e = env();
     e.core.save_planned_events(vec![planned("Gym", "2026-11-26", "18:00", "19:00")]).unwrap();

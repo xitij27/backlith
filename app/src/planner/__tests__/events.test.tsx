@@ -134,7 +134,36 @@ test("Add events zooms the preview to the calendar, and Tab stays inside the box
   const cancel = screen.getByRole("button", { name: "Cancel" });
   cancel.focus();
   fireEvent.keyDown(cancel, { key: "Tab" });
-  expect(document.activeElement).toBe(screen.getByLabelText("Title"));
+  // Back to the box's first control: the Event / Deadline switch.
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Event" }));
+});
+
+test("the Deadline switch turns the new event into a deadline with one Due time", async () => {
+  const api = setup([CLIMBING]);
+  await addEventsMode();
+  drag(column("2026-11-27"), 600, 600); // 17:00
+  const dialog = screen.getByRole("dialog", { name: "New event" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Deadline" }));
+  expect(screen.getByRole("dialog", { name: "New deadline" })).toBeInTheDocument();
+  expect(within(dialog).queryByLabelText("Ends")).toBeNull();
+  expect(within(dialog).getByLabelText("Due")).toHaveValue("17:00");
+  fireEvent.change(within(dialog).getByLabelText("Due"), { target: { value: "23:55" } });
+  fireEvent.change(within(dialog).getByLabelText("Title"), { target: { value: "Essay" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(api.savePlannedEvents).toHaveBeenCalledWith([CLIMBING, { title: "Essay", date: "2026-11-27", start: "23:55", end: "23:55" }]));
+});
+
+test("clicking one of your deadlines opens it as a deadline, and it can become an event again", async () => {
+  const essay: PlannedEvent = { title: "Essay", date: "2026-11-27", start: "17:00", end: "17:00" };
+  const api = setup([essay]);
+  await addEventsMode();
+  drag(within(column("2026-11-27") as HTMLElement).getByText("Essay"), 600, 600);
+  const dialog = screen.getByRole("dialog", { name: "Edit deadline" });
+  expect(within(dialog).getByLabelText("Due")).toHaveValue("17:00");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Event" }));
+  expect(within(dialog).getByLabelText("Ends")).toHaveValue("18:00");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(api.savePlannedEvents).toHaveBeenCalledWith([{ ...essay, end: "18:00" }]));
 });
 
 test("in a style without hours, the caption says to click a day", async () => {

@@ -37,6 +37,8 @@ pub const MY_EVENTS_FILE: &str = "my-events.json";
 
 /// One event added on the planner's preview. The fields are the schedule
 /// format's own, as text, so the file's checker is the one that judges them.
+/// A deadline has `end` equal to `start`, its due time, as zero-length events
+/// have everywhere else; the file writes it as `due`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct PlannedEvent {
@@ -290,6 +292,10 @@ impl AppCore {
                     start: start.format("%H:%M").to_string(),
                     end: end.format("%H:%M").to_string(),
                 }),
+                (When::Once { date }, Times::Due(due)) => {
+                    let due = due.format("%H:%M").to_string();
+                    Some(PlannedEvent { title: e.title, date: date.format("%Y-%m-%d").to_string(), start: due.clone(), end: due })
+                }
                 // Only the planner writes this file, and it writes only these.
                 _ => None,
             })
@@ -310,6 +316,13 @@ impl AppCore {
             }
         } else {
             events.sort_by(|a, b| (&a.date, &a.start, &a.end).cmp(&(&b.date, &b.start, &b.end)));
+            let events: Vec<_> = events
+                .iter()
+                .map(|e| match e.start == e.end {
+                    true => serde_json::json!({ "title": e.title, "date": e.date, "due": e.start }),
+                    false => serde_json::json!(e),
+                })
+                .collect();
             let file = serde_json::json!({ "backlith": 1, "name": "My events", "events": events });
             check_schedule(file.to_string().as_bytes()).map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"))?;
             save_json(&path, &file).map_err(|e| e.to_string())?;

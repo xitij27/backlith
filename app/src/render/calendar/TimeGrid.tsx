@@ -6,13 +6,27 @@ import { eventText, lanes, visibleHours } from "../fit";
 import { formatHours, formatTime } from "../format";
 import { ink, theme, tint } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
-import { AllDayChips, DayName, eventData, FullnessBar, LEVEL_LABEL, levelColor, oneLine } from "./parts";
+import { AllDayChips, DayName, eventData, FullnessBar, hiddenTitle, isDeadline, LEVEL_LABEL, levelColor, oneLine, whenText } from "./parts";
 
 const DAY_HEAD_PX = 92;
 
 /** Up to `lines` lines, ending in "…" only if the text needs more; a word too long for the width breaks. */
 const clamp = (lines: number) => ({ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines, overflow: "hidden", overflowWrap: "break-word", hyphens: "auto" }) as const;
 const GUTTER_PX = 56;
+/** A deadline's flag, under its line, or over it when the line is at the bottom. */
+const FLAG_PX = 20;
+
+/** A deadline: a line across the day at the due time, and a flag with the time and title. */
+function DeadlineMark({ e, top, color, showTitles, locale, above }: { e: DayEvent; top: number; color: string; showTitles: boolean; locale?: string; above: boolean }) {
+  return (
+    <div data-testid="deadline" {...eventData(e.calendarId, e.title, e.startMinute, e.endMinute)} style={{ position: "absolute", left: 0, right: 0, top: top - 1, height: 2, background: color, opacity: e.done ? 0.45 : 1 }}>
+      <div style={{ position: "absolute", left: 4, maxWidth: "calc(100% - 8px)", [above ? "bottom" : "top"]: 2, height: FLAG_PX - 2, boxSizing: "border-box", padding: "0 6px", display: "flex", alignItems: "center", gap: 6, borderRadius: 4, background: `color-mix(in srgb, ${color.slice(0, 7)} 35%, ${theme.ground})`, color: ink(color), fontSize: 11.5, ...oneLine }}>
+        <span style={{ fontWeight: 600 }}>{whenText(e.startMinute, e.endMinute, locale)}</span>
+        <span data-testid="event-title" style={oneLine}>{showTitles ? e.title : hiddenTitle(e.startMinute, e.endMinute)}</span>
+      </div>
+    </div>
+  );
+}
 
 function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: DayEvent; top: number; height: number; color: string; showTitles: boolean; locale?: string; lane: { lane: number; of: number } }) {
   const fit = eventText(height);
@@ -43,7 +57,7 @@ function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: Da
           {showTitles ? e.title : "Busy"}
         </div>
       )}
-      {fit.lines === 2 && <div style={{ ...clamp(fit.timeLines), opacity: 0.8, fontSize: 11.5 }}>{`${formatTime(e.startMinute, locale)} – ${formatTime(e.endMinute % 1440, locale)}`}</div>}
+      {fit.lines === 2 && <div style={{ ...clamp(fit.timeLines), opacity: 0.8, fontSize: 11.5 }}>{whenText(e.startMinute, e.endMinute, locale)}</div>}
     </div>
   );
 }
@@ -77,10 +91,12 @@ export function TimeGrid({ week, settings, colors, height, locale }: StyleProps)
         ))}
         <div style={{ position: "absolute", left: GUTTER_PX, right: 0, top: 0, bottom: 0, display: "grid", gridTemplateColumns: columns }}>
           {week.days.map((day) => {
-            const placed = lanes(day.events);
+            // Deadlines take no time, so they get no lane: they're drawn across the day, over the events.
+            const spans = day.events.filter((e) => !isDeadline(e));
+            const placed = lanes(spans);
             return (
             <div key={day.date} data-testid="day-column" data-date={day.date} data-from={from * 60} data-to={to * 60} style={{ position: "relative", borderLeft: `1px solid ${theme.line}`, background: day.isToday ? "rgba(255,255,255,0.035)" : "transparent" }}>
-              {day.events.map((e, i) => (
+              {spans.map((e, i) => (
                 <EventBlock
                   key={i}
                   e={e}
@@ -91,6 +107,9 @@ export function TimeGrid({ week, settings, colors, height, locale }: StyleProps)
                   locale={locale}
                   lane={placed[i]}
                 />
+              ))}
+              {day.events.filter(isDeadline).map((e, i) => (
+                <DeadlineMark key={`due${i}`} e={e} top={y(e.startMinute)} color={colors.get(e.calendarId) ?? theme.fallbackCalendar} showTitles={settings.showTitles} locale={locale} above={y(e.startMinute) > bodyHeight - FLAG_PX} />
               ))}
               {/* Outside the hours shown (before 7 am, say) there's no place for the line: it would land in the header. */}
               {day.isToday && week.nowMinute >= from * 60 && week.nowMinute <= to * 60 && (

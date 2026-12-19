@@ -46,7 +46,7 @@ fn the_spec_example_passes_both_checkers() {
 
 #[test]
 fn schema_and_checker_reject_the_same_things() {
-    for bad in [gym(json!({ "strat": "18:00" })), gym(json!({ "date": "2026-10-19" })), gym(json!({ "allDay": true }))] {
+    for bad in [gym(json!({ "strat": "18:00" })), gym(json!({ "date": "2026-10-19" })), gym(json!({ "allDay": true })), gym(json!({ "due": "17:00" }))] {
         assert!(!schema_accepts(&bad), "schema let through {bad}");
         assert!(check_schedule(bad.to_string().as_bytes()).is_err(), "checker let through {bad}");
     }
@@ -117,12 +117,32 @@ fn until_before_from() {
 
 #[test]
 fn all_day_with_times() {
-    assert_eq!(errors(gym(json!({ "allDay": true }))), vec!["Event 1 (Gym): an `allDay` event has no `start` or `end`."]);
+    assert_eq!(errors(gym(json!({ "allDay": true }))), vec!["Event 1 (Gym): an `allDay` event has no `start`, `end` or `due`."]);
 }
 
 #[test]
 fn missing_times() {
-    assert_eq!(errors(gym(json!({ "start": null, "end": null }))), vec!["Event 1 (Gym): needs `start` and `end`, or `allDay`: true."]);
+    assert_eq!(errors(gym(json!({ "start": null, "end": null }))), vec!["Event 1 (Gym): needs `start` and `end`, `due` for a deadline, or `allDay`: true."]);
+}
+
+#[test]
+fn a_deadline_is_a_moment() {
+    let essay = one(json!({ "title": "Essay", "date": "2026-11-27", "due": "17:00" }));
+    assert!(schema_accepts(&essay));
+    let file = check_schedule(essay.to_string().as_bytes()).unwrap();
+    let r = DateRange { from: d("2026-11-23"), to: d("2026-11-30") };
+    let v = expand_schedule(&file, "uni", chrono_tz::Europe::Berlin, &r);
+    assert_eq!((v[0].start, v[0].end, v[0].all_day), (at("2026-11-27T17:00"), at("2026-11-27T17:00"), false));
+    // One at the window's first midnight still shows.
+    let midnight = one(json!({ "title": "Form", "date": "2026-11-23", "due": "00:00" }));
+    assert_eq!(expand_schedule(&check_schedule(midnight.to_string().as_bytes()).unwrap(), "uni", chrono_tz::Europe::Berlin, &r).len(), 1);
+}
+
+#[test]
+fn a_deadline_has_due_alone() {
+    assert_eq!(errors(gym(json!({ "due": "17:00" }))), vec!["Event 1 (Gym): a deadline has `due` alone, without `start` or `end`."]);
+    assert_eq!(errors(gym(json!({ "start": null, "end": null, "due": "5pm" }))), vec!["Event 1 (Gym): `due` \"5pm\" is not a time like 09:30."]);
+    assert_eq!(errors(gym(json!({ "end": "18:00" }))), vec!["Event 1 (Gym): `end` 18:00 is the same as `start` 18:00; for a deadline, write `due` instead."]);
 }
 
 #[test]

@@ -2,10 +2,10 @@
 // One card per day: hours booked large, events in order, and gaps of an
 // hour or more shown as free time. docs/mockups/DayStacks.dc.html.
 import { fitCount } from "../fit";
-import { formatHours, formatTime } from "../format";
+import { formatHours } from "../format";
 import { ink, theme, tint } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
-import { AllDayChips, DayName, eventData, FullnessBar, LEVEL_LABEL, levelColor, oneLine } from "./parts";
+import { AllDayChips, DayName, eventData, FullnessBar, hiddenTitle, LEVEL_LABEL, levelColor, oneLine, whenText } from "./parts";
 
 /** A card's head: day name, hours, level, bar and all-day chips. */
 export const DAY_STACK_HEAD_PX = 148;
@@ -53,7 +53,7 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {items.slice(0, shown).map((it, i) => {
-                const range = `${formatTime(it.start, locale)} – ${formatTime(it.end % 1440, locale)}`;
+                const range = whenText(it.start, it.end, locale);
                 if (it.kind === "free") {
                   return (
                     <div key={i} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: "8px 12px", borderRadius: 10, border: "1px dashed rgba(255,255,255,0.18)", display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, fontSize: 12, color: theme.muted, opacity: it.done ? 0.45 : 1 }}>
@@ -63,11 +63,12 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
                   );
                 }
                 const color = colors.get(it.calendarId) ?? theme.fallbackCalendar;
+                const due = it.start === it.end;
                 return (
-                  <div key={i} {...eventData(it.calendarId, it.title, it.start, it.end)} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: "8px 12px", borderRadius: 10, background: tint(color, it.counts ? 0.2 : 0.08), color: ink(color), opacity: it.done ? 0.45 : 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minWidth: 0 }}>
+                  <div key={i} {...eventData(it.calendarId, it.title, it.start, it.end)} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: due ? "8px 12px 8px 9px" : "8px 12px", borderRadius: 10, background: tint(color, it.counts && !due ? 0.2 : 0.08), borderLeft: due ? `3px solid ${color}` : undefined, color: ink(color), opacity: it.done ? 0.45 : 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minWidth: 0 }}>
                     <span style={{ ...oneLine, fontSize: 12, opacity: 0.8 }}>{range}</span>
                     <span data-testid="event-title" style={{ ...oneLine, fontSize: 14, fontWeight: 600 }}>
-                      {settings.showTitles ? it.title : "Busy"}
+                      {settings.showTitles ? it.title : hiddenTitle(it.start, it.end)}
                     </span>
                   </div>
                 );

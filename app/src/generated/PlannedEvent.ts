@@ -3,6 +3,8 @@
 /**
  * One event added on the planner's preview. The fields are the schedule
  * format's own, as text, so the file's checker is the one that judges them.
+ * A deadline has `end` equal to `start`, its due time, as zero-length events
+ * have everywhere else; the file writes it as `due`.
  */
 export type PlannedEvent = { title: string, 
 /**

@@ -33,6 +33,7 @@
         "skip": { "type": "array", "items": { "$ref": "#/$defs/skip" }, "description": "Dates or date ranges when a repeating event does not happen." },
         "start": { "$ref": "#/$defs/time" },
         "end": { "$ref": "#/$defs/time", "description": "Must be after start. An event past midnight is written as two events." },
+        "due": { "$ref": "#/$defs/time", "description": "A deadline's time, instead of start and end. A deadline is a moment and books no time." },
         "allDay": { "type": "boolean" }
       },
       "allOf": [
@@ -53,11 +54,17 @@
             {
               "required": ["allDay"],
               "properties": { "allDay": { "const": true } },
-              "not": { "anyOf": [{ "required": ["start"] }, { "required": ["end"] }] }
+              "not": { "anyOf": [{ "required": ["start"] }, { "required": ["end"] }, { "required": ["due"] }] }
             },
             {
               "required": ["start", "end"],
-              "properties": { "allDay": { "const": false } }
+              "properties": { "allDay": { "const": false } },
+              "not": { "required": ["due"] }
+            },
+            {
+              "required": ["due"],
+              "properties": { "allDay": { "const": false } },
+              "not": { "anyOf": [{ "required": ["start"] }, { "required": ["end"] }] }
             }
           ]
         }

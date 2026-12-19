@@ -32,7 +32,7 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 - **Your week on the desktop.** Every calendar in one view, with today highlighted, a line for "now", and a measure of how full each day is.
 - **Three calendar styles.** Day stacks, Skyline and Time grid.
 - **Any calendar.** Add a calendar's secret ICS link (Google, Outlook and others), or upload a timetable in Backlith's [schedule format](schemas/).
-- **Your own events.** Switch the planner's preview to **Add events** and drag across the hours on your calendar, as in Teams or Outlook. The event goes on the wallpaper straight away.
+- **Your own events.** Switch the planner's preview to **Add events** and drag across the hours on your calendar, as in Teams or Outlook. The event goes on the wallpaper straight away. Deadlines too: they show as a line at the due time.
 - **Tidy icons.** Draw zones for your desktop icons. Backlith keeps icons inside them, moves new files into a zone within seconds, and puts them back after Explorer restarts or the display scaling changes.
 - **A plain wallpaper, not a running page.** Backlith draws the layout as a picture and sets it as the normal Windows wallpaper. No web engine stays running between redraws, so it idles at about 8 MB and 0% CPU ([measurements](docs/performance.md)).
 - **Easy to undo.** One click puts your icons and your old wallpaper back, and so does uninstalling.
