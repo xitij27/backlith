@@ -147,3 +147,20 @@ test("a calendar can be renamed in its row", async () => {
   fireEvent.keyDown(field, { key: "Enter" });
   await waitFor(() => expect(api.updateSource).toHaveBeenCalledWith(expect.any(String), "Office", expect.any(String), true));
 });
+
+test("errors scrolled into view don't break the page when they go (scrollIntoView returns a Promise in WebView2)", async () => {
+  const original = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function () {
+    return Promise.resolve() as unknown as void;
+  };
+  try {
+    setup({ upload: vi.fn(async () => Promise.reject({ kind: "invalid", errors: ["Event 1: `title` is missing."] })) });
+    chooseFile("bad.json");
+    expect(await screen.findByText("Event 1: `title` is missing.")).toBeInTheDocument();
+    // Switching the way unmounts the errors and their scroll helper.
+    expect(() => fireEvent.click(screen.getByRole("radio", { name: /^An online calendar/ }))).not.toThrow();
+    expect(screen.getByLabelText("Calendar link")).toBeInTheDocument();
+  } finally {
+    Element.prototype.scrollIntoView = original;
+  }
+});

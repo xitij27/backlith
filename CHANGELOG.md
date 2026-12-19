@@ -19,6 +19,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
   - Add events gives the calendar the whole window; "Layout & settings" brings the settings back.
   - The Calendars step asks how you want to add a calendar and shows just that. Pressing Next adds a link you pasted but didn't add, and a calendar left unnamed is named after its service.
   - "Add icon zone" makes room on a full screen by narrowing the calendar. Clicking an icon selects its zone. Clicking another calendar's event in Add events says whose it is. Discard can be undone.
+  - **Fixed: the planner could go blank** after showing a timetable's errors and then switching tab.
   - **Fixed: "Put my icons back" was undone later** when a file appeared on the desktop or Backlith restarted. It now stays until you choose Place my icons.
   - Undo and Redo buttons for layout changes (Ctrl+Z and Ctrl+Y work after clicking any control). After "Leave my icons", Backlith stops asking at every Apply. Calendars can be renamed, blocks move with the arrow keys, and a sample week shows before you add a calendar.
   - Closing with unapplied changes offers "Apply and close". The end of setup has a Close planner button. Saving an event says so, and results of adding a calendar scroll into view.

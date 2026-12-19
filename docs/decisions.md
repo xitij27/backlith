@@ -1055,6 +1055,19 @@ Also done:
 
 Checked: interface 115 tests, the build, and Edge screenshots of the narrow window and the zone's icon list.
 
+### The last rounds tried on Windows (19 December 2026)
+
+The author: "Yes, run it". As before (backup, installed copy stopped, a debug build of `25ca933` driven over the DevTools protocol, everything put back).
+- **Worked:**
+  - Ctrl+Z right after clicking a style radio, and the Undo and Redo buttons (Undo greys out when there's nothing left).
+  - "Hide settings": the preview grew to 1088 px.
+  - A broken pasted timetable: the core's two errors appeared and the pane scrolled itself (222 → 438 px) to show the whole error box.
+  - "Add icon zone" made room by narrowing the calendar, and said so.
+  - "Move to…" put "This PC" into the new zone, and the Layout tab got its dot.
+  - Closing asked "Apply your changes before closing?"; "Apply and close" saved both zones, redrew the wallpaper and closed the planner.
+- **Found, and fixed: the planner went blank.** After the timetable errors, switching to the Layout tab unmounted the errors' scroll helper, and React crashed with "l is not a function". The helper's effect returned `scrollIntoView(...)`. In current Chromium and WebView2 that returns a Promise, which React took for a cleanup function. jsdom returns nothing from that call, so no test saw it. The effect now has braces. A new test fakes the Promise; it fails without the fix and passes with it. The rebuilt copy then ran the same steps without the crash.
+- Afterwards: the data put back (164 files), and the installed Backlith started again on the one-zone layout and redrew the calendar.
+
 ### Tried on Windows (19 December 2026)
 
 The author: "Yes, run it" (back up the data, stop the installed 1.2.1, test the fixes in a debug build of `1981924`, put everything back). Claude drove the planner with real input over the DevTools protocol, as on 18 December.

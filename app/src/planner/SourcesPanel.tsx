@@ -218,7 +218,10 @@ function AddLinkForm({ api, state, reload, linkDraft, setLinkDraft }: Props) {
 /** Scrolls itself into view when it appears: results land below the pane's fold, where nobody would see them. */
 function InView({ children }: { children?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }), []);
+  // Braces matter: scrollIntoView returns a Promise in current Chromium, which React would take for a cleanup function.
+  useEffect(() => {
+    box.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  }, []);
   return <div ref={box}>{children}</div>;
 }
 
