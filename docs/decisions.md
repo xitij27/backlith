@@ -1038,6 +1038,14 @@ The author: "Yes, run it" (back up the data, stop the installed 1.2.1, test the 
 - **Found, not fixed: "Restore my old wallpaper" can't work on this PC.** The undo record from the first Apply (18 December, 05:16) has `wallpaper: null` and there is no copy in `base/`. Windows reported no wallpaper file, which is what a Windows Spotlight or solid-colour background gives. Restoring those would mean reading and setting Windows' background type, not a file. Until then the menu item fails with "Backlith has no record of your old wallpaper."
 - Afterwards: the test copy stopped, the data folder put back (164 files), and the installed Backlith started again and redrew the calendar from it. "Save without moving icons" wasn't tried live: it needs a fresh first run and would change the icon settings; its tests cover it.
 
+### The last fixes tried on Windows (19 December 2026)
+
+The author: "Yes, run it". As before: the data backed up, the installed Backlith stopped, a debug build of `73d4af9` driven with real input over the DevTools protocol, and everything put back afterwards.
+- **Tab dots:** a style change marked Style only; Discard cleared it.
+- **Week stepper:** on a Saturday, Add events opened on "Next week", 21–27 December, with two events from the author's timetable (the real core's `weeksAhead`). "Earlier week" went back to 14–20 December.
+- **Restore on this PC:** "Restore my old wallpaper" removed the picture (Windows' `WallPaper` value went empty, so the plain background showed), paused Backlith, and explained why and how to get Spotlight back. Resume brought the calendar back within seconds.
+- Afterwards: the test copy stopped, the data folder put back (164 files), and the installed Backlith started again and redrew the calendar. The first-Apply question wasn't shown live, since this PC's icons are already placed with grid alignment off; it is covered by tests and a screenshot.
+
 ## Calendar data
 
 - **First:** ICS links, with no login. Google's "Secret address in iCal format", Outlook's "Publish calendar", iCloud's public calendar links.
