@@ -26,13 +26,19 @@ import { formatTime } from "../render/format";
 export type Slot = { date: string; start: number | null; end: number | null; hit: { calendarId: string; title: string; start: number; end: number } | null };
 
 const SNAP = 15;
-type Pick = { date: string; col: DOMRect; screen: DOMRect; from: number; to: number; timed: boolean; hit: Slot["hit"]; id: number; a: number; b: number };
+/** `a` is the step pressed, `b` the step under the pointer now, `r` the step line nearest the pointer. */
+type Pick = { date: string; col: DOMRect; screen: DOMRect; from: number; to: number; timed: boolean; hit: Slot["hit"]; id: number; a: number; b: number; r: number };
 
-/** The minute under `clientY` in a day column covering `from`..`to`, in 15-minute steps. */
-function minuteAt(p: Pick, clientY: number): number {
+/** The minute under `clientY` in a day column covering `from`..`to`: the 15-minute step it is in, or with `nearest`, the nearest step line. */
+function minuteAt(p: Pick, clientY: number, nearest = false): number {
   const frac = p.col.height > 0 ? (clientY - p.col.top) / p.col.height : 0;
-  const m = Math.floor((p.from + frac * (p.to - p.from)) / SNAP) * SNAP;
-  return Math.min(p.to - SNAP, Math.max(p.from, m));
+  const m = (nearest ? Math.round : Math.floor)((p.from + frac * (p.to - p.from)) / SNAP) * SNAP;
+  return Math.min(nearest ? p.to : p.to - SNAP, Math.max(p.from, m));
+}
+
+/** The start and end a drag picks: down, from the step pressed to the line nearest the pointer; up, from the step under the pointer to the end of the step pressed. */
+function span(p: Pick): [number, number] {
+  return p.b >= p.a ? [p.a, Math.max(p.a + SNAP, p.r)] : [p.b, p.a + SNAP];
 }
 
 export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (layout: Layout) => void; viewScale: number; selectedId?: string | null; onSelect?: (id: string) => void; locale?: string; baseImageUrl?: string; mode?: "arrange" | "events"; onSlot?: (slot: Slot) => void; focus?: RectPx; onOverlap?: () => void }) {
@@ -54,20 +60,21 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
       const ev = target.closest<HTMLElement>("[data-calendar]");
       const hit = ev ? { calendarId: ev.dataset.calendar!, title: ev.dataset.title!, start: Number(ev.dataset.start), end: Number(ev.dataset.end) } : null;
       const timed = col.dataset.from !== undefined;
-      const p: Pick = { date: col.dataset.date!, col: col.getBoundingClientRect(), screen: e.currentTarget.parentElement!.getBoundingClientRect(), from: Number(col.dataset.from ?? 0), to: Number(col.dataset.to ?? 1440), timed, hit, id: e.pointerId, a: 0, b: 0 };
+      const p: Pick = { date: col.dataset.date!, col: col.getBoundingClientRect(), screen: e.currentTarget.parentElement!.getBoundingClientRect(), from: Number(col.dataset.from ?? 0), to: Number(col.dataset.to ?? 1440), timed, hit, id: e.pointerId, a: 0, b: 0, r: 0 };
       p.a = p.b = timed ? minuteAt(p, e.clientY) : 0;
+      p.r = p.a;
       setPick(p);
     },
     onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
-      if (pick?.id === e.pointerId && pick.timed) setPick({ ...pick, b: minuteAt(pick, e.clientY) });
+      if (pick?.id === e.pointerId && pick.timed) setPick({ ...pick, b: minuteAt(pick, e.clientY), r: minuteAt(pick, e.clientY, true) });
     },
     onPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
       if (pick?.id !== e.pointerId) return;
       setPick(null);
       const dragged = pick.a !== pick.b;
-      const start = Math.min(pick.a, pick.b);
-      // A click gives half an hour; a drag covers every step it touched.
-      const end = Math.min(LAST_MINUTE, Math.max(start + 30, Math.max(pick.a, pick.b) + SNAP));
+      // A click gives half an hour; a drag ends where the pointer let go.
+      const [start, dragEnd] = span(pick);
+      const end = Math.min(LAST_MINUTE, dragged ? dragEnd : start + 30);
       props.onSlot?.({ date: pick.date, start: pick.timed ? start : null, end: pick.timed ? end : null, hit: dragged ? null : pick.hit });
     },
     onPointerCancel: () => setPick(null),
@@ -75,8 +82,7 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
   // The slot being dragged, over its day column.
   const ghost = pick?.timed && pick.a !== pick.b ? (() => {
     const perMinute = pick.col.height / (pick.to - pick.from);
-    const s = Math.min(pick.a, pick.b);
-    const e = Math.max(pick.a, pick.b) + SNAP;
+    const [s, e] = span(pick);
     return { left: pick.col.left - pick.screen.left, width: pick.col.width, top: pick.col.top - pick.screen.top + (s - pick.from) * perMinute, height: (e - s) * perMinute, when: `${formatTime(s, locale)} – ${formatTime(e, locale)}` };
   })() : null;
 

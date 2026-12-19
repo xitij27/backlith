@@ -119,9 +119,10 @@ pub fn render_input(core: Core<'_>) -> Result<RenderInput, String> {
     core.render_input(now()).map_err(|e| e.to_string())
 }
 
+/// `weeks_ahead` (0 when left out) shows a later week, for Add events.
 #[tauri::command]
-pub fn preview_week(core: Core<'_>, settings: CalendarToolSettings) -> WeekView {
-    core.preview_week(now(), settings)
+pub fn preview_week(core: Core<'_>, settings: CalendarToolSettings, weeks_ahead: Option<u32>) -> WeekView {
+    core.preview_week(now(), settings, weeks_ahead.unwrap_or(0))
 }
 
 #[tauri::command]

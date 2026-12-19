@@ -43,7 +43,7 @@ export const api = {
   llmPrompt: () => invoke<string>("llm_prompt"),
   renderInput: () => invoke<RenderInput>("render_input"),
   /** The week with these calendar settings, without saving them. */
-  previewWeek: (settings: CalendarToolSettings) => invoke<WeekView>("preview_week", { settings }),
+  previewWeek: (settings: CalendarToolSettings, weeksAhead = 0) => invoke<WeekView>("preview_week", { settings, weeksAhead }),
   /** The events added on the planner's preview. */
   plannedEvents: () => invoke<PlannedEvent[]>("planned_events"),
   /** Replaces them all; rejects with the schedule checker's errors, one per line. */

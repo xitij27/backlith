@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use backlith_core::{
-    build_week, check_schedule, decide_redraw, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
+    build_week, build_week_from, check_schedule, decide_redraw, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
     save_json, secret_key, validate_layout, week_dates, Base, CalendarSource, CalendarToolSettings, DateRange, DesktopIcon, IcsError,
     IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Settings, SettingsError, SourceKind, Times, UndoRecord,
     WeekView, When, ZoneOverflow, SETTINGS_VERSION,
@@ -244,10 +244,23 @@ impl AppCore {
     }
 
     /// The week as the calendar tool would show it with `tool`'s settings,
-    /// for the planner's preview before anything is saved.
-    pub fn preview_week(&self, now: NaiveDateTime, tool: CalendarToolSettings) -> WeekView {
+    /// for the planner's preview before anything is saved; `weeks_ahead`
+    /// moves it later, for adding events to the coming weeks.
+    pub fn preview_week(&self, now: NaiveDateTime, tool: CalendarToolSettings, weeks_ahead: u32) -> WeekView {
         let state = self.lock();
-        self.week_with(&state.settings, &tool, now)
+        if weeks_ahead == 0 {
+            return self.week_with(&state.settings, &tool, now);
+        }
+        let start = week_dates(now, tool.week.mode).0 + Duration::weeks(i64::from(weeks_ahead.min(52)));
+        let range = DateRange { from: start - Duration::days(1), to: start + Duration::days(8) };
+        let occurrences: Vec<Occurrence> = state
+            .settings
+            .calendars
+            .iter()
+            .filter(|s| s.enabled && (tool.calendar_ids.is_empty() || tool.calendar_ids.contains(&s.id)))
+            .flat_map(|s| self.occurrences(s, &range))
+            .collect();
+        build_week_from(start, &occurrences, now, &tool.week)
     }
 
     fn week_with(&self, settings: &Settings, tool: &CalendarToolSettings, now: NaiveDateTime) -> WeekView {

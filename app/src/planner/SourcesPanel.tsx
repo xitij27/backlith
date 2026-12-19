@@ -371,7 +371,7 @@ export function SourcesPanel(props: Props) {
             </label>
           ))}
         </div>
-        {way === "link" ? <AddLinkForm {...props} /> : <Uploads {...props} part={way} />}
+        {way === "link" ? <AddLinkForm {...props} /> : <Uploads key={way} {...props} part={way} />}
       </Section>
     </>
   );

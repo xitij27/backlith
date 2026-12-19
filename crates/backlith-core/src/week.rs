@@ -247,7 +247,13 @@ fn build_day(date: NaiveDate, occurrences: &[Occurrence], now: NaiveDateTime, fu
 }
 
 pub fn build_week(occurrences: &[Occurrence], now: NaiveDateTime, options: &WeekOptions) -> WeekView {
-    let (start, end) = week_dates(now, options.mode);
+    build_week_from(week_dates(now, options.mode).0, occurrences, now, options)
+}
+
+/// The seven days from `start`, which may be a later week: Add events in the
+/// planner can look ahead. `now` still decides today and the past.
+pub fn build_week_from(start: NaiveDate, occurrences: &[Occurrence], now: NaiveDateTime, options: &WeekOptions) -> WeekView {
+    let end = start + Duration::days(7);
     let days: Vec<DayView> = start
         .iter_days()
         .take_while(|d| *d < end)
@@ -415,6 +421,14 @@ mod tests {
         assert_eq!(w.busiest, Some(DayRef { date: "2026-11-25".into(), booked_minutes: 480 }));
         assert_eq!(w.lightest, Some(DayRef { date: "2026-11-29".into(), booked_minutes: 60 }));
         assert_eq!(on(&w, "2026-11-25").level, Level::Packed);
+    }
+
+    #[test]
+    fn a_later_week_is_built_from_its_own_start() {
+        let w = build_week_from(day("2026-11-30"), &[ev("2026-12-01T10:00", "2026-12-01T11:00", "Next week")], now(), &WeekOptions::default());
+        assert_eq!(w.days.first().map(|d| d.date.as_str()), Some("2026-11-30"));
+        assert_eq!(on(&w, "2026-12-01").events[0].title, "Next week");
+        assert!(w.days.iter().all(|d| !d.is_today && !d.is_past));
     }
 
     #[test]

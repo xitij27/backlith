@@ -27,6 +27,7 @@ function setup(planned: PlannedEvent[] = [], state = withMine(planned), extra: P
   const api = {
     plannerState: vi.fn(async () => state),
     plannedEvents: vi.fn(async () => planned),
+    previewWeek: vi.fn(async () => state.week),
     savePlannedEvents: vi.fn(async () => {}),
     ...extra,
   } as unknown as Api;
@@ -68,15 +69,15 @@ test("the preview starts in Layout & settings, and Add events puts the frames aw
 test("dragging down a day on the calendar picks the time, and Save adds the event", async () => {
   const api = setup([CLIMBING]);
   await addEventsMode();
-  drag(column("2026-11-24"), 120, 210); // 9:00, dragged to 10:30
+  drag(column("2026-11-24"), 120, 210); // 9:00, dragged to 10:30: the event ends where the pointer let go
   const dialog = screen.getByRole("dialog", { name: "New event" });
   expect(within(dialog).getByLabelText("Day")).toHaveValue("2026-11-24");
   expect(within(dialog).getByLabelText("Starts")).toHaveValue("09:00");
-  expect(within(dialog).getByLabelText("Ends")).toHaveValue("10:45");
+  expect(within(dialog).getByLabelText("Ends")).toHaveValue("10:30");
   expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
   fireEvent.change(within(dialog).getByLabelText("Title"), { target: { value: "  Deep work " } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(api.savePlannedEvents).toHaveBeenCalledWith([CLIMBING, { title: "Deep work", date: "2026-11-24", start: "09:00", end: "10:45" }]));
+  await waitFor(() => expect(api.savePlannedEvents).toHaveBeenCalledWith([CLIMBING, { title: "Deep work", date: "2026-11-24", start: "09:00", end: "10:30" }]));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(api.plannerState).toHaveBeenCalledTimes(2);
 });
@@ -182,4 +183,15 @@ test("the first run's steps have no mode switch", async () => {
   setup([], { ...withMine([]), firstRun: true });
   expect(await screen.findByRole("heading", { name: "Set up Backlith" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Add events" })).toBeNull();
+});
+
+test("Add events can look at the coming weeks", async () => {
+  const api = setup();
+  await addEventsMode();
+  const ahead = () => (api.previewWeek as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[1];
+  const start = screen.getByText(/^(This|Next) week$/).textContent;
+  fireEvent.click(screen.getByRole("button", { name: "Later week" }));
+  expect(screen.getByText(start === "This week" ? "Next week" : "In 2 weeks")).toBeInTheDocument();
+  await waitFor(() => expect(ahead()).toBe(start === "This week" ? 1 : 2));
+  expect(screen.getByText(/these events appear on it when their week comes/)).toBeInTheDocument();
 });

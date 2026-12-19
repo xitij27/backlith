@@ -28,8 +28,9 @@ test("first apply asks about auto arrange", async () => {
   const { api, calls } = fakeApi(true);
   render(<Planner api={api} locale="en-GB" />);
   fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
-  expect(screen.getByText("Backlith will turn off “Auto arrange icons” and “Align icons to grid” so your icons stay exactly in their zones.")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(screen.getByRole("heading", { name: "Let Backlith place your icons?" })).toBeInTheDocument();
+  expect(screen.getByText(/^To keep your icons inside their zones, Backlith turns off “Auto arrange icons” and “Align icons to grid” in Windows\./)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Place my icons" }));
   expect(await screen.findByText("Moved 8 icons.")).toBeInTheDocument();
   expect(calls).toEqual(["save", "apply"]);
 });
@@ -54,7 +55,7 @@ test("keeping auto arrange still saves the layout", async () => {
   const { api, calls } = fakeApi(true);
   render(<Planner api={api} locale="en-GB" />);
   fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
-  fireEvent.click(screen.getByRole("button", { name: "Save without moving icons" }));
+  fireEvent.click(screen.getByRole("button", { name: "Leave my icons" }));
   // It still sets the wallpaper (critique F1: it used to set nothing).
   expect(await screen.findByText("Your new wallpaper is set. Your icons were not moved, so they may cover your tools.")).toBeInTheDocument();
   expect(calls).toEqual(["save", "wallpaper only"]);
@@ -64,9 +65,8 @@ test("grid alignment alone is asked about too, by its own name", async () => {
   const { api, calls } = fakeApi(false, true);
   render(<Planner api={api} locale="en-GB" />);
   fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
-  expect(screen.getByRole("heading", { name: "Turn off Align icons to grid?" })).toBeInTheDocument();
-  expect(screen.getByText("Backlith will turn off “Align icons to grid” so your icons stay exactly in their zones.")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(screen.getByText(/^To keep your icons inside their zones, Backlith turns off “Align icons to grid” in Windows\./)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Place my icons" }));
   expect(await screen.findByText("Moved 8 icons.")).toBeInTheDocument();
   expect(calls).toEqual(["save", "apply"]);
 });

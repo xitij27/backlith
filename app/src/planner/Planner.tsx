@@ -29,6 +29,8 @@ const CAPTION_PX = 52; // the 12 px gap and a caption of up to two lines
 const MODES_PX = 44; // the mode switch above the preview, and its gap
 /** How many of your coming events the "Your events" menu lists. */
 const MENU_EVENTS = 15;
+/** How far ahead Add events can look. */
+const MAX_WEEKS_AHEAD = 8;
 
 function applyMessage(r: ApplyResult): string {
   const moved = r.moved === 0 ? "Everything was already in place." : r.moved === 1 ? "Moved 1 icon." : `Moved ${r.moved} icons.`;
@@ -78,6 +80,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const [error, setError] = useState<string | null>(null);
   const [previewWeek, setPreviewWeek] = useState<WeekView | null>(null);
   const [mode, setMode] = useState<"arrange" | "events">("arrange");
+  /** Add events can look at later weeks; the wallpaper always shows its own week. */
+  const [weeksAhead, setWeeksAhead] = useState(0);
   const [planned, setPlanned] = useState<PlannedEvent[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   /** A note with one action, in the notice row: Undo after deleting an event or discarding, "Add an event here" after clicking another calendar's event. */
@@ -164,18 +168,19 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   }, [api]);
 
   // The week depends on the calendar's settings; preview it without saving.
+  const ahead = mode === "events" ? weeksAhead : 0;
   const calendarItem = layout?.items.find((i) => i.item.kind === "calendar")?.item;
   const calendarKey = calendarItem ? JSON.stringify(calendarItem) : "";
   useEffect(() => {
     if (!calendarItem || calendarItem.kind !== "calendar" || typeof api.previewWeek !== "function") return;
     let live = true;
     const { kind: _kind, ...settings } = calendarItem;
-    api.previewWeek(settings).then((w) => live && setPreviewWeek(w), () => {});
+    api.previewWeek(settings, ahead).then((w) => live && setPreviewWeek(w), () => {});
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [calendarKey, api, state]);
+  }, [calendarKey, api, state, ahead]);
 
   // Your own events, again after every reload (a save reloads).
   useEffect(() => {
@@ -227,7 +232,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       await api.saveLayout(layout);
       const result = applyMessage(await api.applyLayout());
       // The end of setup says what happened and how to come back; the icon count comes second.
-      return first ? `Your new wallpaper is set and keeps itself up to date. To change it later, open Backlith from its icon by the clock. ${result}` : result;
+      return first ? `Your new wallpaper is set and keeps itself up to date. To change it later, open Backlith from the Start menu, or from its icon by the clock (click ^ if it's hidden). ${result}` : result;
     });
   // Sets the wallpaper, but leaves the icons and Windows' icon settings as they are.
   const saveOnly = () =>
@@ -243,8 +248,10 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         setBusy(true);
         setError(null);
         try {
-          await api.addLink(calendarName(linkDraft.name, linkDraft.url), nextColor(state.settings.calendars.map((c) => c.color)), linkDraft.url.trim());
+          const name = calendarName(linkDraft.name, linkDraft.url);
+          const status = await api.addLink(name, nextColor(state.settings.calendars.map((c) => c.color)), linkDraft.url.trim());
           setLinkDraft({ name: "", url: "" });
+          setMessage(`Added ${name}: ${status.eventCount === 1 ? "1 event" : `${status.eventCount} events`} in the next 8 weeks.`);
           await reload();
         } catch (e) {
           setError(`Couldn't add that calendar: ${errorText(e)}`);
@@ -295,7 +302,14 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const select = (id: string) => {
     setSelectedId(id);
     // Selecting a block opens its settings, except during setup, where the steps lead.
-    if (!setup) setTab(layout.items.find((i) => i.id === id)?.item.kind === "calendar" ? "style" : "layout");
+    // Not from the Layout tab: there a drag is arranging, and the instructions should stay.
+    if (!setup && tab !== "layout") setTab(layout.items.find((i) => i.id === id)?.item.kind === "calendar" ? "style" : "layout");
+  };
+  /** Add events opens on next week at the weekend, when most of a Monday-to-Sunday week is past. */
+  const openEvents = () => {
+    const weekend = [0, 6].includes(new Date().getDay());
+    setWeeksAhead(weekend && calendarItem?.kind === "calendar" && calendarItem.week.mode === "thisWeek" ? 1 : 0);
+    setMode("events");
   };
   const resume = () => void run(async () => (await api.resume(), "Backlith is running again. Your wallpaper will update in a moment."));
 
@@ -324,7 +338,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
               </button>
             }
           >
-            Backlith is paused, so it isn't changing your wallpaper or moving your icons.
+            Backlith is paused, so it isn't changing your wallpaper or moving your icons. Resume, or press Apply, to bring your calendar back.
           </Note>
         )}
         {offer && (
@@ -360,13 +374,24 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
                 <button type="button" className="btn" aria-pressed={mode === "arrange"} onClick={() => setMode("arrange")} title="Arrange the calendar and icon zones, and change your calendars, style and background">
                   Layout & settings
                 </button>
-                <button type="button" className="btn" aria-pressed={mode === "events"} onClick={() => setMode("events")} title="Add your own events by dragging on the calendar">
+                <button type="button" className="btn" aria-pressed={mode === "events"} onClick={openEvents} title="Add your own events by dragging on the calendar">
                   Add events
                 </button>
               </div>
               {addingEvents && (
                 <>
-                  <button type="button" className="btn" onClick={() => newEvent(today)}>
+                  <div className="cluster" role="group" aria-label="Which week" style={{ gap: 2 }}>
+                    <button type="button" className="btn subtle square" aria-label="Earlier week" disabled={weeksAhead === 0} onClick={() => setWeeksAhead(weeksAhead - 1)}>
+                      <Icon glyph={GLYPH.chevronLeft} />
+                    </button>
+                    <span className="caption" aria-live="polite" style={{ minWidth: 76, textAlign: "center" }}>
+                      {weeksAhead === 0 ? "This week" : weeksAhead === 1 ? "Next week" : `In ${weeksAhead} weeks`}
+                    </span>
+                    <button type="button" className="btn subtle square" aria-label="Later week" disabled={weeksAhead >= MAX_WEEKS_AHEAD} onClick={() => setWeeksAhead(weeksAhead + 1)}>
+                      <Icon glyph={GLYPH.chevronRight} />
+                    </button>
+                  </div>
+                  <button type="button" className="btn" onClick={() => newEvent(weeksAhead > 0 ? weekStart : today)}>
                     <Icon glyph={GLYPH.add} />
                     New event
                   </button>
@@ -401,7 +426,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           {addingEvents ? (
             <>
               <p className="caption">
-                {style === "timeGrid" ? "Drag down a day to add an event" : "Click a day to add an event"}; click one of yours to change it. Your settings are under Layout & settings.
+                {style === "timeGrid" ? "Drag down a day to add an event" : "Click a day to add an event"}; click one of yours to change it.{" "}
+                {weeksAhead > 0 ? "Your wallpaper shows this week; these events appear on it when their week comes." : "Your settings are under Layout & settings."}
               </p>
               {mine && !mine.enabled && <Note tone="error">“My events” is switched off on the Calendars tab, so your events don't show.</Note>}
             </>

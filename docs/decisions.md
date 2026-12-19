@@ -998,6 +998,33 @@ Not done from the second run: F14 (focus a new zone's name), F16 (two accent but
 
 Checked: Rust 158 tests (new: resume redraws at once and stays resumed), interface 91 tests (new: paused bar and Resume, Discard, tab scroll, Layout tab back to Arrange, close guard, delete Undo, the zoom, the dialog's focus trap, the "click a day" caption, the My events warning, the link help, hours only for the Time grid), the build, the detector over the changed files (nothing) and the page, and Edge screenshots of the fixed states. **Not tried on Windows yet:** the close guard and Resume in the real app (the capability is checked when the app is built, and the build passed). Second round: Rust 160 tests (new: save without moving icons draws the wallpaper, leaves icons and Windows' settings alone through an Explorer restart, and a later Apply takes over; Apply resumes a pause), interface 98 tests, the build, the detector, and Edge screenshots.
 
+### Third critique and the last fixes (19 December 2026)
+
+**Third critique: 28/40, "Good"** (`.impeccable/critique/2026-12-19T01-10-11Z__app-src-planner.md`; the trend is 23 → 26 → 28). No P0 is left. The detector found nothing real in the planner's own window, in light or dark mode: no page scroll, no overflow and no console errors in any state. Its remaining hits are the known misfires, and the low contrast inside the preview comes from the wallpaper's dimmed past days.
+
+Fixed from it:
+- **F2, P1, Add events showed only the wallpaper's week.** On a weekend most of a Monday-to-Sunday week is past, and next week couldn't be reached. Add events now has a week stepper (‹ This week · Next week ›, up to 8 weeks ahead) and opens on next week at the weekend. The preview command takes `weeksAhead`, and `build_week_from` is back in `week.rs`. The caption says the wallpaper still shows this week. The event box notes when a day has already passed.
+- **F3:** the first-Apply question is now "Let Backlith place your icons?", with "Place my icons", "Leave my icons" and Cancel. The body says what it turns off in Windows and how to undo it.
+- **F5:** setup's Next says what it added ("Added Google calendar: 37 events in the next 8 weeks").
+- **F6:** the paused bar says Apply also brings the calendar back.
+- **F7:** dragging a block on the Layout tab no longer flips the pane to Style.
+- **F9:** the end of setup points to the Start menu, and to ^ for hidden tray icons.
+- **F15:** upload errors no longer carry over between the file and chatbot ways.
+- **F16:** a drag ends at the step nearest the pointer, not one step past it.
+
+**Left, with the reason:**
+- **F1, P1, two ways of committing.** Calendars and events save at once, while layout, style and background wait for Apply. Kept: saving Style and Background at once would split one saved layout in two, and the Style heading, Discard with Undo and the close prompt cover the risk. This is the author's call to revisit.
+- **F4:** the icon question comes back on every Apply after "Leave my icons".
+- **F8:** notes still move the preview a little, by design since round 2: they shrink it rather than push it out.
+- **F10:** there is no sample week before the first calendar.
+- **F11:** calendars can't be renamed or given a new link.
+- **F12:** there is no Ctrl+Z history and there are no shortcuts.
+- **F13:** keyboard editing of the canvas is not done; it is a recorded decision.
+- **P3s:** F14, F17–F22.
+- **Restore on this PC:** the old wallpaper wasn't recorded (see below).
+
+Checked: Rust 162 tests, interface 100 tests, the build, the detector over the changed files (nothing found), and Edge screenshots of Add events and the Apply question.
+
 ### Tried on Windows (19 December 2026)
 
 The author: "Yes, run it" (back up the data, stop the installed 1.2.1, test the fixes in a debug build of `1981924`, put everything back). Claude drove the planner with real input over the DevTools protocol, as on 18 December.

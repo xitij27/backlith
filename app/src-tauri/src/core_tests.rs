@@ -275,7 +275,7 @@ fn preview_week_uses_the_given_settings_without_saving() {
         week: backlith_core::WeekOptions { show_weekend: false, ..Default::default() },
         ..Default::default()
     };
-    let week = e.core.preview_week(at("2026-11-25T13:40"), tool);
+    let week = e.core.preview_week(at("2026-11-25T13:40"), tool, 0);
     assert_eq!(week.days.len(), 5);
     assert_eq!(e.core.planner_state(at("2026-11-25T13:40")).unwrap().week.days.len(), 7, "settings unchanged");
 }
@@ -585,4 +585,15 @@ fn apply_resumes_a_pause() {
     e.core.apply_layout().unwrap();
     assert!(!e.core.is_paused(), "critique F2: Apply reported success while paused");
     assert!(e.core.tick(now).is_some());
+}
+
+#[test]
+fn preview_week_can_look_ahead_for_adding_events() {
+    let e = env();
+    e.core.save_planned_events(vec![planned("Next week", "2026-12-01", "10:00", "11:00")]).unwrap();
+    let tool = backlith_core::CalendarToolSettings::default();
+    let later = e.core.preview_week(at("2026-11-28T18:00"), tool.clone(), 1);
+    assert_eq!(later.days[0].date, "2026-11-30");
+    assert_eq!(later.days[1].events[0].title, "Next week");
+    assert_eq!(e.core.preview_week(at("2026-11-28T18:00"), tool, 0).days[0].date, "2026-11-23");
 }

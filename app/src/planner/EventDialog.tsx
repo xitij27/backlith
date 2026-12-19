@@ -110,6 +110,7 @@ export function EventDialog({ api, events, draft, onClose, reload, onDeleted }: 
           </div>
         </div>
         {endsBeforeStart && <p className="caption bad">The event must end after it starts, on the same day.</p>}
+        {event.date !== "" && event.date < isoDate(new Date()) && <p className="caption">This day has already passed.</p>}
         <p className="caption">It shows on your wallpaper straight away, in the “My events” calendar. It isn't added to Google, Outlook or any other calendar.</p>
         {error && <Note tone="error">{error}</Note>}
       </form>

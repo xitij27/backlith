@@ -56,19 +56,18 @@ export function ApplyBar(props: Props) {
 }
 
 export function AutoArrangeDialog({ autoArrange, alignToGrid, onContinue, onSaveOnly, onCancel }: { autoArrange: boolean; alignToGrid: boolean; onContinue: () => void; onSaveOnly: () => void; onCancel: () => void }) {
-  const titles = [autoArrange && "Auto arrange", alignToGrid && "Align icons to grid"].filter(Boolean).join(" and ");
   const names = [autoArrange && "“Auto arrange icons”", alignToGrid && "“Align icons to grid”"].filter(Boolean).join(" and ");
   return (
     <Dialog
-      title={`Turn off ${titles}?`}
+      title="Let Backlith place your icons?"
       onCancel={onCancel}
       buttons={
         <>
           <button type="button" className="btn accent" onClick={onContinue} autoFocus>
-            Continue
+            Place my icons
           </button>
           <button type="button" className="btn" onClick={onSaveOnly}>
-            Save without moving icons
+            Leave my icons
           </button>
           <button type="button" className="btn" onClick={onCancel}>
             Cancel
@@ -76,10 +75,8 @@ export function AutoArrangeDialog({ autoArrange, alignToGrid, onContinue, onSave
         </>
       }
     >
-      <p>Backlith will turn off {names} so your icons stay exactly in their zones.</p>
-      <p className="hint">
-        To keep {autoArrange && alignToGrid ? "them" : "it"}, save the layout without moving icons. Windows then decides where icons go, so they may cover your tools.
-      </p>
+      <p>To keep your icons inside their zones, Backlith turns off {names} in Windows. Restore › “Put my icons back” undoes it.</p>
+      <p className="hint">If you leave your icons, your new wallpaper is still set, but Windows decides where icons go, so they may cover your calendar.</p>
     </Dialog>
   );
 }
