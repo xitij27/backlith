@@ -341,13 +341,16 @@ function Uploads({ api, reload, part }: Props & { part: "file" | "chatbot" }) {
         <div className="infobar error" role="alert">
           <Icon glyph={GLYPH.error} />
           <div className="grow">
-            <p className="strong">The timetable has these problems:</p>
-            <p className="caption">If a chatbot made it, copy these and paste them back into the chatbot; it can fix them.</p>
-            <ul>
-              {errors.map((e, i) => (
-                <li key={i}>{e}</li>
-              ))}
-            </ul>
+            <p className="strong">Backlith can't read this timetable yet.</p>
+            <p className="caption">If a chatbot made it, copy the errors, paste them back into the chatbot, and it will fix the timetable. Then paste or add it again.</p>
+            <details style={{ marginTop: 8 }}>
+              <summary>Details for the chatbot ({errors.length === 1 ? "1 problem" : `${errors.length} problems`})</summary>
+              <ul>
+                {errors.map((e, i) => (
+                  <li key={i}>{e}</li>
+                ))}
+              </ul>
+            </details>
             <button type="button" className="btn" style={{ marginTop: 12 }} onClick={() => void copy("errors", errors.join("\n"))}>
               <Icon glyph={copied === "errors" ? GLYPH.check : GLYPH.copy} />
               {copied === "errors" ? "Copied" : "Copy errors"}

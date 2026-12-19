@@ -357,3 +357,12 @@ test("the settings pane can step aside for a bigger preview", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Show settings" }));
   expect(screen.getByRole("tablist", { name: "Planner sections" })).toBeInTheDocument();
 });
+
+test("Apply is the accent button only when there is something to apply", async () => {
+  render(<Planner api={fakeApi()} locale="en-GB" />);
+  const apply = await screen.findByRole("button", { name: "Apply" });
+  expect(apply).not.toHaveClass("accent");
+  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Load skyline" }));
+  expect(screen.getByRole("button", { name: "Apply" })).toHaveClass("accent");
+});

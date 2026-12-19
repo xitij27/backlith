@@ -406,6 +406,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         canApply={canApply}
         busy={busy}
         pending={pending}
+        paused={state.settings.paused}
         startAtSignIn={state.settings.startAtSignIn}
         onApply={askThenApply}
         onDiscard={discard}

@@ -9,6 +9,8 @@ type Props = {
   canApply: boolean;
   busy: boolean;
   pending: boolean;
+  /** Apply also resumes a pause, so it stays the main action then. */
+  paused?: boolean;
   startAtSignIn: boolean;
   onApply: () => void;
   onDiscard: () => void;
@@ -56,7 +58,8 @@ export function ApplyBar(props: Props) {
             ]}
           />
           <Menu label="More options" glyph={GLYPH.more} showLabel={false} items={[{ label: "Start Backlith when I sign in to Windows", checked: props.startAtSignIn, onSelect: () => props.onStartAtSignIn(!props.startAtSignIn) }]} />
-          <button type="button" className="btn accent" onClick={props.onApply} disabled={!props.canApply || props.busy} style={{ minWidth: 120 }}>
+          {/* The accent marks Apply as the thing to do only when there is something to apply. */}
+          <button type="button" className={`btn${props.pending || props.paused ? " accent" : ""}`} onClick={props.onApply} disabled={!props.canApply || props.busy} style={{ minWidth: 120 }}>
             {props.busy ? "Applying…" : "Apply"}
           </button>
         </>
