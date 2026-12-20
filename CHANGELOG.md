@@ -2,7 +2,14 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
-## 1.3.0 — add your own events, easier planner (not released yet)
+## 1.3.1 — deadlines, a cleaner week, less memory (20 December 2026)
+
+- Deadlines: in Add events, switch the event box to **Deadline** and give it a due time. On the wallpaper it's a line across the day at that time in the Time grid, a "Due 17:00" row in Day stacks and a diamond in Skyline. It books no time, so it doesn't make the day look busier. Deadlines from calendar feeds such as Moodle or Canvas show the same way, and a timetable file can give one with `"due": "17:00"`.
+- The summary above the calendar is gone (hours booked, busiest and lightest day, the legend, the week number and dates), so the days get the room.
+- Switching between Layout & settings and Add events moves the preview smoothly instead of jumping.
+- Uses less memory. The open planner takes about 120 MB instead of about 200 MB. Backlith no longer redraws the wallpaper when nothing on it would change, such as overnight outside the Time grid's hours, so its drawing engine starts far less often.
+
+## 1.3.0 — add your own events, easier planner (19 December 2026)
 
 - In the Time grid, a long event title wraps over as many lines as its block has room for, instead of being cut short with "…". The time can take two lines too. A word too long for a narrow column breaks onto the next line.
 - In the Time grid, the line for "now" is hidden while the time is outside the hours shown (before 7 am, say), instead of being drawn over the day names.
@@ -23,7 +30,6 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
   - **Fixed: "Put my icons back" was undone later** when a file appeared on the desktop or Backlith restarted. It now stays until you choose Place my icons.
   - Undo and Redo buttons for layout changes (Ctrl+Z and Ctrl+Y work after clicking any control). After "Leave my icons", Backlith stops asking at every Apply. Calendars can be renamed, blocks move with the arrow keys, and a sample week shows before you add a calendar.
   - Closing with unapplied changes offers "Apply and close". The end of setup has a Close planner button. Saving an event says so, and results of adding a calendar scroll into view.
-- Uses less memory. The open planner takes about 120 MB instead of about 200 MB. Backlith no longer redraws the wallpaper when nothing on it would change, such as overnight outside the Time grid's hours, so its drawing engine starts far less often.
   - The settings pane can be hidden for a bigger preview, and starts hidden in a small window. Finished setup steps can be clicked. Icons can be moved between zones from the zone's settings, without dragging.
   - Add events can look at the coming weeks (‹ This week · Next week ›), and opens on next week at the weekend.
   - The first Apply asks "Let Backlith place your icons?" in plain words, instead of naming Windows settings.

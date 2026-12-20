@@ -1187,6 +1187,8 @@ With the GPU off the planner looked right (captured with `PrintWindow`: preview,
 
 Measuring from WSL: `Start-Process` from `powershell.exe` keeps WSL waiting on the started program; start it with `Invoke-CimMethod Win32_Process -MethodName Create` instead. `SetForegroundWindow` from a script is refused while the user is at the PC, so take a window's picture with `PrintWindow` (flag 2), not a screen grab.
 
+**Released as 1.3.1** at the author's request ("okay release it as 1.3.1", 20 December 2026), together with deadlines, the removed week header and the preview's morph, all made after the 1.3.0 tag.
+
 ## Sources
 
 - Lively: https://github.com/rocksdanister/lively and https://rocksdanister.com/lively/changelog
