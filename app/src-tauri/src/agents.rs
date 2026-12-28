@@ -197,8 +197,19 @@ pub fn call(core: &AppCore, planner_open: bool, tool: &str, args: Value, now: Na
         "add_timetable" => add_timetable(core, args),
         _ => Err(format!("There is no tool called {tool}.")),
     }?;
-    let shows = if core.is_paused() { "Backlith is paused, so the wallpaper won't show it until the user resumes Backlith." } else { "The wallpaper follows within a few seconds." };
+    let shows = if core.is_paused() {
+        "Backlith is paused, so the wallpaper won't show it until the user resumes Backlith."
+    } else if matches!(tool, "change_events" | "add_timetable") && !has_calendar(&core.settings().layout) {
+        "It won't show on the wallpaper, as the user has taken the calendar off it. They can add it back in Backlith's planner."
+    } else {
+        "The wallpaper follows within a few seconds."
+    };
     Ok(format!("{said} {shows}"))
+}
+
+/// Whether the calendar is on the wallpaper: like any widget, the user can take it off.
+fn has_calendar(layout: &Layout) -> bool {
+    layout.items.iter().any(|i| matches!(i.item, ItemKind::Calendar(_)))
 }
 
 fn read<T: DeserializeOwned>(args: Value) -> Result<T, String> {
@@ -251,6 +262,7 @@ fn overview(core: &AppCore, args: Value, now: NaiveDateTime) -> Result<String, S
         "now": now.format("%A %Y-%m-%d %H:%M").to_string(),
         "ownEvents": core.planned_events().iter().map(PlannedEvent::as_written).collect::<Vec<_>>(),
         "boards": boards(&settings.layout).map(|(_, b)| b).collect::<Vec<_>>(),
+        "calendarOnWallpaper": has_calendar(&settings.layout),
         "calendarLooks": { "days": shown, "style": look.style, "showWeekend": look.week.show_weekend, "showTitles": look.show_titles, "dayStartHour": look.day_start_hour, "dayEndHour": look.day_end_hour },
         "calendars": settings.calendars.iter().map(|c| json!({ "name": c.name, "shown": c.enabled })).collect::<Vec<_>>(),
         "comingDays": coming,
@@ -398,7 +410,7 @@ fn change_calendar(core: &AppCore, args: Value) -> Result<String, String> {
         ItemKind::Calendar(c) => Some(c),
         _ => None,
     }) else {
-        return Err("There is no calendar on this wallpaper.".into());
+        return Err("The user has taken the calendar off the wallpaper. They can add it back in Backlith's planner.".into());
     };
     let mut changed = json!(look);
     for (field, value) in args.as_object().into_iter().flatten() {

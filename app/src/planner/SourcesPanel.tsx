@@ -394,40 +394,60 @@ function Uploads({ api, reload, part }: Props & { part: "file" | "chatbot" }) {
 
 export function SourcesPanel(props: Props) {
   const { state } = props;
+  const none = state.settings.calendars.length === 0;
+  // With calendars there already, adding another waits behind its button.
+  const [adding, setAdding] = useState(none);
   const [way, setWay] = useState<(typeof WAYS)[number]["id"]>("link");
   const statuses = new Map(state.sources.map((s) => [s.id, s]));
   return (
     <>
       <Section title="Your calendars">
-        {state.settings.calendars.length === 0 ? (
+        {none ? (
           <div className="card row">
             <Icon glyph={GLYPH.calendar} />
             <p className="grow hint">No calendars yet. Add one below.</p>
           </div>
         ) : (
-          <ul className="card" style={{ margin: 0, padding: 0, listStyle: "none" }}>
-            {state.settings.calendars.map((c) => (
-              <SourceRow key={c.id} source={c} status={statuses.get(c.id)} api={props.api} reload={props.reload} />
-            ))}
-          </ul>
+          <>
+            <ul className="card" style={{ margin: 0, padding: 0, listStyle: "none" }}>
+              {state.settings.calendars.map((c) => (
+                <SourceRow key={c.id} source={c} status={statuses.get(c.id)} api={props.api} reload={props.reload} />
+              ))}
+            </ul>
+            <p className="caption">Changes to your calendars show on your wallpaper straight away.</p>
+          </>
         )}
       </Section>
-      <Section title="Add a calendar">
-        <div className="card" role="radiogroup" aria-label="How to add a calendar">
-          {WAYS.map((w) => (
-            <label key={w.id} className="row">
-              <input type="radio" className="radio" name="add-way" checked={way === w.id} onChange={() => setWay(w.id)} />
-              <span className="grow">
-                {w.label}
-                <span className="caption" style={{ display: "block" }}>
-                  {w.hint}
-                </span>
-              </span>
-            </label>
-          ))}
-        </div>
-        {way === "link" ? <AddLinkForm {...props} /> : <Uploads key={way} {...props} part={way} />}
-      </Section>
+      <section className="group">
+        {none ? (
+          <h3>Add a calendar</h3>
+        ) : (
+          <div>
+            <button type="button" className="btn" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+              <Icon glyph={GLYPH.add} />
+              Add a calendar
+            </button>
+          </div>
+        )}
+        {(none || adding) && (
+          <>
+            <div className="card" role="radiogroup" aria-label="How to add a calendar">
+              {WAYS.map((w) => (
+                <label key={w.id} className="row">
+                  <input type="radio" className="radio" name="add-way" checked={way === w.id} onChange={() => setWay(w.id)} />
+                  <span className="grow">
+                    {w.label}
+                    <span className="caption" style={{ display: "block" }}>
+                      {w.hint}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {way === "link" ? <AddLinkForm {...props} /> : <Uploads key={way} {...props} part={way} />}
+          </>
+        )}
+      </section>
     </>
   );
 }

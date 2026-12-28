@@ -4,7 +4,7 @@
 import type { DayEvent } from "../../generated/DayEvent";
 import { eventText, lanes, visibleHours } from "../fit";
 import { formatHours, formatTime } from "../format";
-import { ink, theme, tint } from "../theme";
+import { dim, ink, theme, tint } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
 import { AllDayChips, DayName, eventData, FullnessBar, hiddenTitle, isDeadline, LEVEL_LABEL, levelColor, oneLine, whenText } from "./parts";
 
@@ -19,7 +19,7 @@ const FLAG_PX = 20;
 /** A deadline: a line across the day at the due time, and a flag with the time and title. */
 function DeadlineMark({ e, top, color, showTitles, locale, above }: { e: DayEvent; top: number; color: string; showTitles: boolean; locale?: string; above: boolean }) {
   return (
-    <div data-testid="deadline" {...eventData(e.calendarId, e.title, e.startMinute, e.endMinute)} style={{ position: "absolute", left: 0, right: 0, top: top - 1, height: 2, background: color, opacity: e.done ? 0.45 : 1 }}>
+    <div data-testid="deadline" {...eventData(e.calendarId, e.title, e.startMinute, e.endMinute)} style={{ position: "absolute", left: 0, right: 0, top: top - 1, height: 2, background: color, opacity: e.done ? dim(0.45) : 1 }}>
       <div style={{ position: "absolute", left: 4, maxWidth: "calc(100% - 8px)", [above ? "bottom" : "top"]: 2, height: FLAG_PX - 2, boxSizing: "border-box", padding: "0 6px", display: "flex", alignItems: "center", gap: 6, borderRadius: 4, background: `color-mix(in srgb, ${color.slice(0, 7)} 35%, ${theme.ground})`, color: ink(color), fontSize: 11.5, ...oneLine }}>
         <span style={{ fontWeight: 600 }}>{whenText(e.startMinute, e.endMinute, locale)}</span>
         <span data-testid="event-title" style={oneLine}>{showTitles ? e.title : hiddenTitle(e.startMinute, e.endMinute)}</span>
@@ -46,7 +46,7 @@ function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: Da
         background: tint(color, e.countsAsBusy ? 0.2 : 0.08),
         border: e.countsAsBusy ? "none" : `1px dashed ${tint(color, 0.5)}`,
         color: ink(color),
-        opacity: e.done ? 0.45 : 1,
+        opacity: e.done ? dim(0.45) : 1,
         overflow: "hidden",
         fontSize: fit.fontPx,
         lineHeight: fit.lines === 2 ? 1.3 : 1.2,
@@ -74,10 +74,10 @@ export function TimeGrid({ week, settings, colors, height, locale }: StyleProps)
       <div style={{ display: "grid", gridTemplateColumns: `${GUTTER_PX}px ${columns}`, height: DAY_HEAD_PX }}>
         <div />
         {week.days.map((day) => (
-          <div key={day.date} style={{ padding: "0 10px", display: "flex", flexDirection: "column", gap: 6, opacity: day.isPast ? 0.55 : 1, minWidth: 0 }}>
+          <div key={day.date} style={{ padding: "0 10px", display: "flex", flexDirection: "column", gap: 6, opacity: day.isPast ? dim(0.55) : 1, minWidth: 0 }}>
             <DayName day={day} locale={locale} />
             <FullnessBar day={day} fullDay={settings.week.fullDayMinutes} />
-            <div style={{ fontSize: 12, color: levelColor(day) }}>{`${formatHours(day.bookedMinutes)} · ${LEVEL_LABEL[day.level]}`}</div>
+            <div style={{ ...oneLine, fontSize: 12, color: levelColor(day) }}>{`${formatHours(day.bookedMinutes)} · ${LEVEL_LABEL[day.level]}`}</div>
             <AllDayChips day={day} colors={colors} showTitles={settings.showTitles} />
           </div>
         ))}

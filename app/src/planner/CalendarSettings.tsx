@@ -8,14 +8,14 @@ import { Select } from "./ui";
 
 // The wallpaper's own colours (app/src/render/theme.ts and the palette), so
 // each drawing looks like the style it names.
-const GROUND = "#0D1117";
+export const GROUND = "#0D1117";
 const BLUE = "#5A8CF0";
 const ORANGE = "#F5B65C";
-const LINE = "rgba(255,255,255,0.12)";
+export const LINE = "rgba(255,255,255,0.12)";
 const NOW = "#FF7A66";
 const COLUMNS = [0, 1, 2, 3, 4];
 
-function TimeGridDrawing() {
+export function TimeGridDrawing() {
   const blocks = [
     [0, 10, 14, BLUE],
     [0, 34, 10, ORANGE],

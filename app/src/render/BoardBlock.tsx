@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A Kanban board: its name, and a column of cards for each step. The planner
 // reads the data attributes to tell which column or card was pressed.
+import type { HTMLAttributes } from "react";
 import type { BoardSettings } from "../generated/BoardSettings";
 import { boardFit, CARD_PX, fitCount } from "./fit";
 import type { Box } from "./geometry";
-import { theme } from "./theme";
+import { dim, theme } from "./theme";
 
 const PAD = 16;
 const TITLE_PX = 34;
@@ -16,7 +17,8 @@ export function boardHeight(board: BoardSettings): number {
   return 2 * PAD + TITLE_PX + HEAD_PX + (Math.max(0, ...board.columns.map((c) => c.cards.length)) + 1) * CARD_PX;
 }
 
-export function BoardBlock({ id, board, box }: { id: string; board: BoardSettings; box: Box }) {
+/** `cardProps` go on every card: the planner makes them buttons, where a board is edited. */
+export function BoardBlock({ id, board, box, cardProps }: { id: string; board: BoardSettings; box: Box; cardProps?: HTMLAttributes<HTMLDivElement> }) {
   const count = Math.max(1, board.columns.length);
   const { stacked, columnPx } = boardFit(box.width - 2 * PAD, box.height - 2 * PAD - TITLE_PX, count, GAP);
   return (
@@ -36,7 +38,7 @@ export function BoardBlock({ id, board, box }: { id: string; board: BoardSetting
                 {column.cards.length > 0 && <span style={{ color: theme.soft }}>{column.cards.length}</span>}
               </div>
               {column.cards.slice(0, shown).map((title, i) => (
-                <div key={i} data-card={i} title={title} style={{ height: CARD_PX - 6, marginBottom: 6, boxSizing: "border-box", padding: "0 10px", display: "flex", alignItems: "center", borderRadius: 8, background: "rgba(255,255,255,0.07)", opacity: done ? 0.45 : 1 }}>
+                <div key={i} data-card={i} title={title} {...cardProps} style={{ height: CARD_PX - 6, marginBottom: 6, boxSizing: "border-box", padding: "0 10px", display: "flex", alignItems: "center", borderRadius: 8, background: "rgba(255,255,255,0.07)", opacity: done ? dim(0.45) : 1 }}>
                   <span style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", overflowWrap: "anywhere", fontSize: 12.5, lineHeight: 1.3 }}>{title}</span>
                 </div>
               ))}

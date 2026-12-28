@@ -129,6 +129,25 @@ fn the_calendars_look_changes_only_as_asked() {
 }
 
 #[test]
+fn without_the_calendar_on_the_wallpaper_events_are_kept_and_the_agent_is_told() {
+    let (core, _dir) = applied();
+    assert_eq!(overview_of(&core)["calendarOnWallpaper"], true);
+    let mut layout = core.settings().layout;
+    layout.items.retain(|i| !matches!(i.item, ItemKind::Calendar(_)));
+    core.save_layout(layout).unwrap();
+    let gym = json!({ "title": "Gym", "date": "2026-11-26", "start": "18:00", "end": "19:00" });
+    let said = run(&core, "change_events", json!({ "add": [gym] })).unwrap();
+    assert!(said.starts_with("Saved: 1 added, 0 removed. It won't show on the wallpaper"), "{said}");
+    assert!(run(&core, "change_calendar", json!({ "style": "skyline" })).unwrap_err().contains("add it back in Backlith's planner"));
+    let seen = overview_of(&core);
+    assert_eq!((&seen["calendarOnWallpaper"], &seen["ownEvents"]), (&json!(false), &json!([gym])));
+    assert_eq!(seen["comingDays"][1]["events"][0]["title"], "Gym");
+    // A board needs no calendar, and the wallpaper is drawn without one.
+    assert!(run(&core, "add_board", json!({ "name": "House" })).unwrap().ends_with("The wallpaper follows within a few seconds."));
+    assert!(core.tick(at("2026-11-25T13:41")).is_some());
+}
+
+#[test]
 fn a_timetable_becomes_a_calendar_and_is_replaced_only_when_asked() {
     let (core, _dir) = applied();
     let lectures = |start: &str| json!({ "name": "Winter semester", "events": [{ "title": "Databases", "days": ["mon", "thu"], "from": "2026-10-19", "until": "2027-02-12", "skip": ["2026-12-21/2027-01-03"], "start": start, "end": "11:40", "location": "A1" }] });

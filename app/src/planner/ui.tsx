@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Small Fluent pieces of the planner, styled by fluent.css.
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes } from "react";
 
 /** Glyphs in Windows' icon font (Segoe Fluent Icons, or Segoe MDL2 Assets on Windows 10). */
 export const GLYPH = {
@@ -10,6 +10,7 @@ export const GLYPH = {
   chevronDown: 0xe70d,
   chevronLeft: 0xe76b,
   chevronRight: 0xe76c,
+  back: 0xe72b,
   delete: 0xe74d,
   rename: 0xe70f,
   undo: 0xe7a7,
@@ -17,6 +18,7 @@ export const GLYPH = {
   history: 0xe81c,
   calendar: 0xe787,
   board: 0xe8fd,
+  zone: 0xe8a9,
   link: 0xe71b,
   upload: 0xe898,
   copy: 0xe8c8,
@@ -45,11 +47,11 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   );
 }
 
-/** A pane's heading and what it is for. */
-export function PaneHeading({ title, children }: { title: string; children: ReactNode }) {
+/** What a page of the pane is for, under its heading. Without a title, the pane's header already names it. */
+export function PaneHeading({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <div className="stack">
-      <h2 className="subtitle">{title}</h2>
+      {title && <h2 className="subtitle">{title}</h2>}
       <p className="hint">{children}</p>
     </div>
   );
@@ -180,40 +182,6 @@ export function Dialog({ title, children, buttons, onCancel }: { title: string; 
         </div>
         <footer>{buttons}</footer>
       </div>
-    </div>
-  );
-}
-
-/** Fluent's selector bar: tabs with the accent pill sliding under the chosen one. */
-/** `marked` tabs get a dot, named by `markLabel` for screen readers (e.g. tabs with unapplied changes). */
-export function Selector<T extends string>({ label, tabs, value, onChange, marked, markLabel }: { label: string; tabs: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void; marked?: Set<T>; markLabel?: string }) {
-  const bar = useRef<HTMLDivElement>(null);
-  const [pillX, setPillX] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const tab = bar.current?.querySelector<HTMLElement>("[aria-selected='true']");
-    if (tab) setPillX(tab.offsetLeft + tab.offsetWidth / 2 - 8);
-  }, [value]);
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const at = tabs.findIndex((t) => t.id === value);
-    const next = tabs[(at + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
-    onChange(next.id);
-    bar.current?.querySelector<HTMLElement>(`#tab-${next.id}`)?.focus();
-  };
-  return (
-    <div className="selector" role="tablist" aria-label={label} ref={bar} onKeyDown={onKeyDown}>
-      {tabs.map((t) => (
-        <button key={t.id} id={`tab-${t.id}`} type="button" role="tab" aria-selected={t.id === value} aria-controls="pane-content" tabIndex={t.id === value ? 0 : -1} onClick={() => onChange(t.id)}>
-          {t.label}
-          {marked?.has(t.id) && (
-            <>
-              {" "}
-              <span className="mark" role="img" aria-label={markLabel} />
-            </>
-          )}
-        </button>
-      ))}
-      {pillX !== null && <span className="pill" style={{ left: 0, transform: `translateX(${pillX}px)` }} />}
     </div>
   );
 }

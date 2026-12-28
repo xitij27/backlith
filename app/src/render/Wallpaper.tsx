@@ -5,7 +5,7 @@ import type { RenderInput } from "../generated/RenderInput";
 import { BoardBlock } from "./BoardBlock";
 import { CalendarBlock } from "./calendar/CalendarBlock";
 import { toPx, type Box } from "./geometry";
-import { theme } from "./theme";
+import { inherited, theme } from "./theme";
 import { ZonePanel } from "./ZonePanel";
 
 export function Wallpaper({ input, baseImageUrl, locale }: { input: RenderInput; baseImageUrl?: string; locale?: string }) {
@@ -26,8 +26,7 @@ export function Wallpaper({ input, baseImageUrl, locale }: { input: RenderInput;
         height: input.screen.h / scale,
         overflow: "hidden",
         background: base.kind === "color" ? base.hex : theme.ground,
-        color: theme.text,
-        fontFamily: theme.body,
+        ...inherited,
       }}
     >
       {base.kind === "image" && baseImageUrl && (

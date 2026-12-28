@@ -31,7 +31,7 @@ test("first apply asks about auto arrange", async () => {
   expect(screen.getByRole("heading", { name: "Let Backlith place your icons?" })).toBeInTheDocument();
   expect(screen.getByText(/^To keep your icons inside their zones, Backlith turns off “Auto arrange icons” and “Align icons to grid” in Windows\./)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Place my icons" }));
-  expect(await screen.findByText("Moved 8 icons.")).toBeInTheDocument();
+  expect(await screen.findByText("Your wallpaper is up to date. Moved 8 icons.")).toBeInTheDocument();
   expect(calls).toEqual(["save", "apply"]);
 });
 
@@ -47,7 +47,7 @@ test("later applies go straight through", async () => {
   const { api, calls } = fakeApi(false);
   render(<Planner api={api} locale="en-GB" />);
   fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
-  expect(await screen.findByText("Moved 8 icons.")).toBeInTheDocument();
+  expect(await screen.findByText("Your wallpaper is up to date. Moved 8 icons.")).toBeInTheDocument();
   expect(calls).toEqual(["save", "apply"]);
 });
 
@@ -57,7 +57,7 @@ test("keeping auto arrange still saves the layout", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
   fireEvent.click(screen.getByRole("button", { name: "Leave my icons" }));
   // It still sets the wallpaper (critique F1: it used to set nothing).
-  expect(await screen.findByText("Your wallpaper is up to date. Your icons were not moved, so they may cover your calendar.")).toBeInTheDocument();
+  expect(await screen.findByText("Your wallpaper is up to date. Your icons were not moved, so they may cover your components.")).toBeInTheDocument();
   expect(calls).toEqual(["save", "wallpaper only"]);
 });
 
@@ -67,6 +67,6 @@ test("grid alignment alone is asked about too, by its own name", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
   expect(screen.getByText(/^To keep your icons inside their zones, Backlith turns off “Align icons to grid” in Windows\./)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Place my icons" }));
-  expect(await screen.findByText("Moved 8 icons.")).toBeInTheDocument();
+  expect(await screen.findByText("Your wallpaper is up to date. Moved 8 icons.")).toBeInTheDocument();
   expect(calls).toEqual(["save", "apply"]);
 });

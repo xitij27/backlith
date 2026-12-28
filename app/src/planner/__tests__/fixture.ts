@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { fireEvent, screen } from "@testing-library/react";
 import type { DesktopIcon } from "../../generated/DesktopIcon";
 import type { Layout } from "../../generated/Layout";
 import type { PlannerState } from "../../generated/PlannerState";
@@ -6,6 +7,15 @@ import type { RenderInput } from "../../generated/RenderInput";
 import mockup from "../../render/__tests__/mockup-week.json";
 
 const input = mockup as unknown as RenderInput;
+
+/** The component's row in the list, once the planner has loaded. The list opens first, from another one's page too. */
+export async function itemRow(name: string): Promise<HTMLElement> {
+  await screen.findByRole("button", { name: "Restore" });
+  const back = screen.queryByRole("button", { name: "Back to your components" });
+  if (back) fireEvent.click(back);
+  return screen.getByRole("button", { name: new RegExp(`^${name}.* · `) });
+}
+export const openItem = async (name: string) => fireEvent.click(await itemRow(name));
 
 export const ICON_NAMES = ["Recycle Bin", "Projects", "Downloads", "Notes.txt", "Report.pdf", "Photos", "Terminal", "Music"];
 

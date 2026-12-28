@@ -6,7 +6,7 @@ import type { PlannedEvent } from "../../generated/PlannedEvent";
 import type { PlannerState } from "../../generated/PlannerState";
 import { happensOn, MY_EVENTS_FILE } from "../EventDialog";
 import { Planner } from "../Planner";
-import { plannerState } from "./fixture";
+import { openItem, plannerState } from "./fixture";
 
 const CLIMBING: PlannedEvent = { title: "Climbing", date: "2026-11-26", start: "18:00", end: "19:00" };
 
@@ -44,10 +44,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-async function addEventsMode() {
-  fireEvent.click(await screen.findByRole("button", { name: "Add events" }));
-}
-const column = (date: string) => screen.getByTestId("preview").querySelector(`[data-date="${date}"]`)!;
+const openCalendar = () => openItem("Calendar");
+const column = (date: string) => screen.getByTestId("calendar-stage").querySelector(`[data-date="${date}"]`)!;
 /** A press at `fromMinute` after the column's first hour (7 am), dragged to `toMinute`. */
 function drag(el: Element, fromMinute: number, toMinute: number) {
   fireEvent.pointerDown(el, { clientY: fromMinute, pointerId: 1, pointerType: "mouse", button: 0 });
@@ -55,20 +53,21 @@ function drag(el: Element, fromMinute: number, toMinute: number) {
   fireEvent.pointerUp(el, { clientY: toMinute, pointerId: 1, pointerType: "mouse" });
 }
 
-test("the preview starts in Layout & settings, and Add events puts the frames away", async () => {
+test("the calendar opens as large as the window allows, to add events on, and Back brings the screen back", async () => {
   setup();
-  expect(await screen.findByRole("button", { name: "Layout & settings" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByTestId("frame-zone-1")).toBeInTheDocument();
-  await addEventsMode();
+  expect(await screen.findByTestId("frame-zone-1")).toBeInTheDocument();
+  await openCalendar();
   expect(screen.queryByTestId("frame-zone-1")).toBeNull();
+  // jsdom's window counts as 1280 px wide: less the pane and the padding.
+  expect(screen.getByTestId("calendar-stage").style.width).toBe("852px");
   expect(screen.getByText(/^Drag down a day to add an event/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Layout & settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Back to your components" }));
   expect(screen.getByTestId("frame-zone-1")).toBeInTheDocument();
 });
 
 test("dragging down a day on the calendar picks the time, and Save adds the event", async () => {
   const api = setup([CLIMBING]);
-  await addEventsMode();
+  await openCalendar();
   drag(column("2026-11-24"), 120, 210); // 9:00, dragged to 10:30: the event ends where the pointer let go
   const dialog = screen.getByRole("dialog", { name: "New event" });
   expect(within(dialog).getByLabelText("Day")).toHaveValue("2026-11-24");
@@ -84,7 +83,7 @@ test("dragging down a day on the calendar picks the time, and Save adds the even
 
 test("a click without dragging gives half an hour", async () => {
   setup();
-  await addEventsMode();
+  await openCalendar();
   drag(column("2026-11-25"), 240, 240); // 11:00, an empty slot
   expect(screen.getByRole("dialog", { name: "New event" })).toBeInTheDocument();
   expect(screen.getByLabelText("Starts")).toHaveValue("11:00");
@@ -93,7 +92,7 @@ test("a click without dragging gives half an hour", async () => {
 
 test("clicking another calendar's event says whose it is, and offers to add one at its time", async () => {
   setup();
-  await addEventsMode();
+  await openCalendar();
   drag(within(column("2026-11-25") as HTMLElement).getByText("Standup"), 120, 120);
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText(/^“Standup” is from Work · Outlook, 09:00 – 09:30\. Backlith only shows it/)).toBeInTheDocument();
@@ -105,7 +104,7 @@ test("clicking another calendar's event says whose it is, and offers to add one 
 
 test("clicking one of your events opens it to change or delete", async () => {
   const api = setup([CLIMBING]);
-  await addEventsMode();
+  await openCalendar();
   const mine = within(column("2026-11-26") as HTMLElement).getByText("Climbing");
   drag(mine, 660, 660);
   const dialog = screen.getByRole("dialog", { name: "Edit event" });
@@ -122,14 +121,9 @@ test("clicking one of your events opens it to change or delete", async () => {
   await waitFor(() => expect(api.savePlannedEvents).toHaveBeenLastCalledWith([CLIMBING]));
 });
 
-test("Add events zooms the preview to the calendar, and Tab stays inside the box", async () => {
+test("Tab stays inside the event box", async () => {
   setup();
-  await screen.findByRole("button", { name: "Add events" });
-  const left = () => parseFloat(screen.getByTestId("preview").style.left);
-  expect(left()).toBe(0);
-  await addEventsMode();
-  // The calendar sits right of the icon zone, so the zoomed picture moves left to show it.
-  expect(left()).toBeLessThan(0);
+  await openCalendar();
   fireEvent.click(screen.getByRole("button", { name: "New event" }));
   const cancel = screen.getByRole("button", { name: "Cancel" });
   cancel.focus();
@@ -140,7 +134,7 @@ test("Add events zooms the preview to the calendar, and Tab stays inside the box
 
 test("the Deadline switch turns the new event into a deadline with one Due time", async () => {
   const api = setup([CLIMBING]);
-  await addEventsMode();
+  await openCalendar();
   drag(column("2026-11-27"), 600, 600); // 17:00
   const dialog = screen.getByRole("dialog", { name: "New event" });
   fireEvent.click(within(dialog).getByRole("button", { name: "Deadline" }));
@@ -156,7 +150,7 @@ test("the Deadline switch turns the new event into a deadline with one Due time"
 test("clicking one of your deadlines opens it as a deadline, and it can become an event again", async () => {
   const essay: PlannedEvent = { title: "Essay", date: "2026-11-27", start: "17:00", end: "17:00" };
   const api = setup([essay]);
-  await addEventsMode();
+  await openCalendar();
   drag(within(column("2026-11-27") as HTMLElement).getByText("Essay"), 600, 600);
   const dialog = screen.getByRole("dialog", { name: "Edit deadline" });
   expect(within(dialog).getByLabelText("Due")).toHaveValue("17:00");
@@ -168,34 +162,35 @@ test("clicking one of your deadlines opens it as a deadline, and it can become a
 
 test("in a style without hours, the caption says to click a day", async () => {
   setup([], withMine([], "dayStacks"));
-  await addEventsMode();
+  await openCalendar();
   expect(screen.getByText(/^Click a day to add an event/)).toBeInTheDocument();
 });
 
 test("in a style without hours, clicking a day opens it at 9 am", async () => {
   setup([], withMine([], "dayStacks"));
-  await addEventsMode();
+  await openCalendar();
   drag(column("2026-11-27"), 0, 0);
   expect(screen.getByLabelText("Day")).toHaveValue("2026-11-27");
   expect(screen.getByLabelText("Starts")).toHaveValue("09:00");
   expect(screen.getByLabelText("Ends")).toHaveValue("10:00");
 });
 
-test("your coming events can be opened from a menu, without the pointer", async () => {
-  const later: PlannedEvent = { title: "Dentist again", date: "2099-01-05", start: "08:30", end: "09:00" };
-  setup([CLIMBING, later]);
-  await addEventsMode();
-  fireEvent.click(screen.getByRole("button", { name: "Your events" }));
-  // The shown week's events are listed even when past, so every event on the preview can be reached by keyboard.
-  expect(screen.getByRole("menuitem", { name: /^Climbing · / })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("menuitem", { name: /^Dentist again · / }));
+test("your coming events are listed on the calendar's page, to open without the pointer", async () => {
+  const later = (title: string): PlannedEvent => ({ title, date: "2099-01-05", start: "08:30", end: "09:00" });
+  setup([CLIMBING, later("Dentist"), later("Bank"), later("Haircut")]);
+  await openCalendar();
+  // The shown week's events are listed even when past, so every one on the stage can be reached by keyboard.
+  expect(screen.getByRole("button", { name: /^Climbing/ })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Haircut/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Show all 4" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Haircut/ }));
   expect(screen.getByRole("dialog", { name: "Edit event" })).toBeInTheDocument();
-  expect(screen.getByLabelText("Starts")).toHaveValue("08:30");
+  expect(screen.getByLabelText("Title")).toHaveValue("Haircut");
 });
 
 test("an end before the start can't be saved, and the core's errors show", async () => {
   setup([], withMine([]), { savePlannedEvents: vi.fn(async () => Promise.reject("Event 1 (Gym): `title` is missing.")) });
-  await addEventsMode();
+  await openCalendar();
   fireEvent.click(screen.getByRole("button", { name: "New event" }));
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Gym" } });
   fireEvent.change(screen.getByLabelText("Starts"), { target: { value: "10:00" } });
@@ -208,15 +203,9 @@ test("an end before the start can't be saved, and the core's errors show", async
   expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
 
-test("the first run's steps have no mode switch", async () => {
-  setup([], { ...withMine([]), firstRun: true });
-  expect(await screen.findByRole("heading", { name: "Set up Backlith" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Add events" })).toBeNull();
-});
-
-test("Add events can look at the coming weeks", async () => {
+test("the calendar can look at the coming weeks", async () => {
   const api = setup();
-  await addEventsMode();
+  await openCalendar();
   const ahead = () => (api.previewWeek as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[1];
   const start = screen.getByText(/^(This|Next) week · /).textContent!;
   fireEvent.click(screen.getByRole("button", { name: "Later week" }));
@@ -227,7 +216,7 @@ test("Add events can look at the coming weeks", async () => {
 
 test("saving an event says so, with Undo", async () => {
   const api = setup([CLIMBING]);
-  await addEventsMode();
+  await openCalendar();
   drag(column("2026-11-24"), 120, 120);
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Gym" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -236,25 +225,40 @@ test("saving an event says so, with Undo", async () => {
   await waitFor(() => expect(api.savePlannedEvents).toHaveBeenLastCalledWith([CLIMBING]));
 });
 
-test("in Add events, Ctrl+Z takes back the event just saved, not a hidden layout change", async () => {
+test("Ctrl+Z takes back the last thing done: the event just saved, then the style before it", async () => {
   const api = setup([CLIMBING]);
-  await screen.findByRole("button", { name: "Add events" });
-  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  await openCalendar();
   fireEvent.click(screen.getByRole("radio", { name: "Load skyline" }));
-  await addEventsMode();
   fireEvent.click(screen.getByRole("button", { name: "New event" }));
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Gym" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByText("Saved “Gym”.")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Undo layout change" })).toBeDisabled();
   fireEvent.keyDown(window, { key: "z", ctrlKey: true });
   await waitFor(() => expect(api.savePlannedEvents).toHaveBeenLastCalledWith([CLIMBING]));
-  expect(screen.getByText("Not applied yet")).toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: "Load skyline" })).toBeChecked();
+  await waitFor(() => expect(screen.queryByText("Saved “Gym”.")).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "Undo last change" }));
+  expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
+  expect(screen.getByRole("button", { name: "Undo last change" })).toBeDisabled();
+});
+
+test("an event saved before the last edit is no longer what Undo takes back", async () => {
+  const api = setup([CLIMBING]);
+  await openCalendar();
+  fireEvent.click(screen.getByRole("button", { name: "New event" }));
+  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Gym" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Saved “Gym”.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("radio", { name: "Load skyline" }));
+  expect(screen.queryByText("Saved “Gym”.")).toBeNull();
+  fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+  expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
+  expect(api.savePlannedEvents).toHaveBeenCalledTimes(1);
 });
 
 test("an event can repeat until a day, and remind you", async () => {
   const api = setup();
-  await addEventsMode();
+  await openCalendar();
   drag(column("2026-11-28"), 180, 240); // Saturday, 10:00 – 11:00
   const dialog = screen.getByRole("dialog", { name: "New event" });
   fireEvent.change(within(dialog).getByLabelText("Title"), { target: { value: "Laundry" } });
@@ -272,7 +276,7 @@ test("clicking a repeat opens the event it belongs to, not its twin on another w
   const [monday, wednesday] = [gym("2026-11-02"), gym("2026-11-04")];
   const state = withMine([{ ...wednesday, date: "2026-11-25" }]);
   const api = setup([monday, wednesday], state);
-  await addEventsMode();
+  await openCalendar();
   drag(within(column("2026-11-25") as HTMLElement).getByText("Gym"), 660, 660);
   const dialog = screen.getByRole("dialog", { name: "Edit event" });
   expect(within(dialog).getByLabelText("First day")).toHaveValue("2026-11-04");
@@ -296,11 +300,11 @@ test("a repeat falls on the same days as in the core", () => {
   expect(on("2026-11-25", undefined, ["2026-11-25", "2026-11-26"])).toEqual(["2026-11-25"]);
 });
 
-test("a repeating event stays in Your events after its first day, with how it repeats", async () => {
+test("a repeating event stays listed after its first day, with how it repeats", async () => {
   setup([{ title: "Rent", date: "2025-01-31", start: "12:00", end: "12:00", repeat: "monthly" }, { title: "Old course", date: "2025-01-07", start: "10:00", end: "11:00", repeat: "weekly", until: "2025-06-24" }]);
-  await addEventsMode();
-  fireEvent.click(screen.getByRole("button", { name: "Your events" }));
-  expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Rent · day 31 of every month, due 12:00"]);
+  await openCalendar();
+  expect(screen.getByRole("button", { name: /^Rent.*day 31 of every month, due 12:00$/ })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Old course/ })).toBeNull();
 });
 
 test("with another number of days, looking ahead goes by those days", async () => {
@@ -308,8 +312,15 @@ test("with another number of days, looking ahead goes by those days", async () =
   for (const item of state.settings.layout.items) if (item.item.kind === "calendar") item.item.week = { ...item.item.week, mode: "next7Days", days: 3 };
   state.week.days = state.week.days.slice(2, 5);
   setup([], state);
-  await addEventsMode();
+  await openCalendar();
   expect(screen.getByText("25 – 27 November")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Later days" }));
   expect(screen.getByText(/Your wallpaper starts with today/)).toBeInTheDocument();
+});
+
+test("before the first Apply, an event says when it will show", async () => {
+  setup([], { ...withMine([]), firstRun: true });
+  fireEvent.click(await screen.findByRole("button", { name: /^Calendar.* · / }));
+  fireEvent.click(screen.getByRole("button", { name: "New event" }));
+  expect(screen.getByText(/^It shows on your wallpaper once you apply, in the “My events” calendar/)).toBeInTheDocument();
 });

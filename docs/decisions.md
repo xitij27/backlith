@@ -1265,6 +1265,49 @@ Checked: 196 Rust tests on Linux and 203 on Windows, among them the whole way th
 
 **Still to try on the author's PC:** a reminder on screen, boards on the wallpaper, and an agent's changes (steps in `docs/windows-checklist.md`).
 
+## Components, and one way around them (28 December 2026)
+
+The author, looking at 1.4.0's planner with a board just added: "The current UI feels so hard to use because if you think about it, like calendar is there, then after that boards is in some corner. We should understand that calendar, boards, and so many other things which you have they're supposed to be available as different options, like widgets, you know. The whole app revolves around the calendar and it's so hard to do things navigate around and stuff like that."
+
+The cause was the structure. Of the pane's four tabs, Calendars and Style were about the calendar alone, and boards were the last section of the third, Layout. A new board took cards only after an Apply, through a switch above the preview. Five critiques had polished those screens without questioning them.
+
+Claude's first version made the calendar, boards and icon zones equal in a list, but kept the switch above the preview (Widgets, Add events, Edit boards). The author, seeing a screenshot: "I dont like another set of menus being created here to navigate through. Why cant we rename widgets to components and click on the component in the side bar to go further to edit it?"
+
+Built on the branch `components`, not merged or released:
+- **The sidebar is the only way around.** It lists everything on the desktop as equals: the calendar, each board, each icon zone, and the background. "Add a component" below offers each kind with a small picture.
+- **Clicking one opens it.** The left side then shows that one alone, large enough to read: drag on the calendar to add events, or add and drag a board's cards. The sidebar has the rest about it: your events, your calendars and the style, or a board's name, and "Remove from desktop". Back returns to the whole screen, where components are moved and resized. An icon zone and the background keep the screen, since that is where they show.
+- **Gone:** the four tabs, the switch above the preview, "Hide settings", and the "Your events" and "Your cards" menus. Your events are listed on the calendar's page, and the cards themselves take keyboard focus.
+- **The calendar is a choice like the rest.** It can be removed and added again. Its calendars, your events and their reminders are kept.
+- **A new board takes cards at once.** They go on the wallpaper with it, at Apply.
+- **Setup starts with the components,** then Calendars, Style and Background. Without a calendar, the middle two are left out.
+
+Rulings (Claude):
+- **"Component" is the word users read,** as the author asked. In the code they stay layout items, since a component is something else in React.
+- **On the preview, a press marks a component, a drag moves it and a double-click opens it.** Opening on a single click would take the resize handles away before anyone could use them.
+- **After adding one, the list stays open** with the new one marked there and on the preview, so it can be placed first. Cost if wrong: opening it at once saves a click.
+- **The open calendar is drawn as large as the window allows, not zoomed from the wallpaper.** Beside boards the calendar is often low and wide: zoomed, one like the author's would have about 12 px an hour beside the sidebar, and now it has 31. It doesn't show how a style fits on the screen; Back does.
+- **One board at a time.** A card can no longer be dragged straight onto another board; its box still moves it there.
+- **Cards don't move between a saved board and one not applied yet.** If the new board were then discarded, the card would be lost. That was why a board had to be applied before it took any cards.
+- **One Undo for the last thing done,** whether an event or a card saved, or a change to the layout. A layout change ends the offer to take back what came before it.
+- **Without an icon zone, Apply doesn't ask about icons** and leaves them and Windows' icon settings alone.
+- **A new component takes the strip left under it** when that is too low for another one. Before, a board added under a calendar like the author's left about 230 px of nothing. `room_for_board` in Rust does the same for an agent's boards.
+- **In the sidebar, a double-click counts as one click.** Many people double-click everything in Windows. The second click pressed whatever came under the pointer: with animations off it removed the board just opened, and "+ Board" always added two.
+- **The sidebar can't be hidden,** since it is the way around. Cost if wrong: at 150% scaling the preview of the whole screen is about 425 px wide.
+- **Agents are told when the calendar isn't on the wallpaper:** `calendarOnWallpaper` in `get_overview`, and in the answers of `change_events`, `add_timetable` and `change_calendar`.
+
+Found on the way, and fixed:
+- Removing the zone that takes new icons and then undoing that left two zones taking them, and Apply greyed out without a reason. The code changed the layout in the undo history in place.
+- A click on a component that was off the icon grid moved it. That happens after Windows changes its icon spacing, as it did on the author's PC on 20 December.
+- The preview drew the wallpaper with the planner's line height, so its text sat a little higher than in the real picture.
+- In Day stacks beside a board, "1h 30m" broke in two and pushed the day's bar into its events. "Today" overlapped the next day in columns too narrow for it.
+- After Apply, "Everything was already in place." was about the icons only. It now says that the wallpaper is up to date first.
+
+Checked: 197 Rust tests (1 new), 157 interface tests, the type check and the build. Six deliberate faults each failed a test. On a throwaway page with made-up data and Windows' own fonts: adding, naming, filling, dragging, applying and undoing with real mouse, keyboard and touch input in Chromium; and screenshots at 1280×820, 900×600 and 853×547 (150%), dark and light. The accessibility checker axe-core found nothing in nine states but past events and done cards too faint to read where they are edited; they are brighter there now. Compared pixel by pixel with 1.4.0's, the wallpaper is identical in all three styles, and beside a board in Time grid.
+
+Impeccable's critique was run by Claude on its own work, not by separate reviewers like the five before, so it gave findings (an empty column that didn't say it can be clicked, buttons adrift in the message bar, a stale "Added" note) and no score to compare.
+
+**Not yet tried:** the app itself on Windows. The steps are in `docs/windows-checklist.md`.
+
 ## Sources
 
 - MCP, read 28 December 2026: https://modelcontextprotocol.io/specification/2026-07-28/changelog, https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning, https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio, https://modelcontextprotocol.io/specification/2026-07-28/server/tools. Connecting it: https://code.claude.com/docs/en/mcp-quickstart, https://modelcontextprotocol.io/docs/develop/connect-local-servers

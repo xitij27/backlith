@@ -2,6 +2,20 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
+## Not released yet — components, and one way around them
+
+- **Everything on your desktop is a component, and they are all equal.** The planner's sidebar lists the calendar, each board, each icon zone and the background. Click one to edit it, and go back to see the whole screen. The tabs and the switch above the preview are gone.
+- **Add a component** shows what there is to add, each with a small picture. The calendar is a choice like the rest: take it off, and your calendars, events and reminders are kept.
+- **The calendar opens as large as the window allows,** so its text can be read and its hours aimed at. Your own events are listed beside it.
+- **A board opens on its own, with "+ Add a card" under each column.** A new board takes cards at once, without an Apply first; they go on the wallpaper with it.
+- A new component takes the strip left under it when that is too low for another one.
+- Undo takes back the last thing you did, whether an event, a card or a change to the layout.
+- Setup starts with the components you want. Without a calendar, its steps are left out, and without an icon zone Apply doesn't ask about your icons.
+- **Fixed: Apply could stay greyed out** after removing the icon zone that takes new icons and undoing that.
+- **Fixed: clicking a component could move it,** after Windows had changed its icon spacing.
+- In the sidebar, a double-click counts as one click.
+- In Day stacks beside a board, a day's hours no longer break in two, and "Today" no longer overlaps the next day in narrow columns.
+
 ## 1.4.0 — a planner: boards, repeating events, reminders, AI agents (28 December 2026)
 
 - **Boards.** A board keeps the cards of one part of your life, such as an internship, the house or your studies, in three columns: To do, Doing and Done. Add boards on the Layout tab, name them, place and resize them like the calendar, and press Apply. Then **Edit boards**, above the preview, shows them at full size: click a column to add a card, click a card to change it, drag a card to move it. Cards go on the wallpaper straight away, without an Apply, and each change can be undone. A board shows as many cards as fit, then "+3 more".

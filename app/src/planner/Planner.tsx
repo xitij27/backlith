@@ -1,46 +1,48 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The planner window: the command bar, the screen preview, and the pane.
-// On first run the pane's tabs become setup steps that end on Apply.
-// After setup, the preview has modes: Layout & settings (move and resize the
-// blocks, with the settings pane), Add events (drag on the calendar to add your own events)
-// and, once a board is on the wallpaper, Edit boards (add, change and drag cards).
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+// The planner window: the command bar, the stage, and the pane. The pane lists
+// the components on the desktop, and it is the only way around: on the list,
+// the stage is the whole screen, to move and resize them; with a calendar or a
+// board open, it is that one alone, to add events or cards. On first run the
+// pane leads through setup steps that end on Apply.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { api as realApi, type Api } from "../api";
 import type { ApplyResult } from "../generated/ApplyResult";
 import type { BoardColumn } from "../generated/BoardColumn";
 import type { Layout } from "../generated/Layout";
+import type { LayoutItem } from "../generated/LayoutItem";
 import type { PlannedEvent } from "../generated/PlannedEvent";
 import type { PlannerState } from "../generated/PlannerState";
 import type { WeekView } from "../generated/WeekView";
 import { toPx } from "../render/geometry";
 import { ApplyBar, AutoArrangeDialog } from "./ApplyBar";
-import { BoardsStage } from "./BoardsStage";
-import { Canvas, type Slot } from "./Canvas";
+import { BoardStage } from "./BoardStage";
+import { CalendarStage, type Slot } from "./CalendarStage";
+import { Canvas } from "./Canvas";
 import { CardDialog, type CardDraft } from "./CardDialog";
 import { cardsOf, putCard, withCards, type CardSpot } from "./cards";
 import { EventDialog, happensOn, isoDate, LAST_MINUTE, MY_EVENTS_FILE, toMinute, toTime, type Draft } from "./EventDialog";
 import { collides } from "./geometry";
-import { SidePanel, TABS, type Tab } from "./SidePanel";
+import type { SelectHow } from "./ItemFrame";
+import { SidePanel, STEPS, type Page } from "./SidePanel";
 import { calendarName, type LinkDraft } from "./SourcesPanel";
 import { SAMPLE_CALENDAR, sampleWeek } from "./sample";
 import { nextColor } from "./palette";
 import { dayOfMonth, formatTime, rangeLabel, weekdayShort } from "../render/format";
-import { Dialog, GLYPH, Icon, Menu, Note, Selector, Steps } from "./ui";
+import { Dialog, GLYPH, Icon, Note, Steps } from "./ui";
+import { itemName } from "./kinds";
 
 // The window's parts around the preview, in CSS px (fluent.css's shell).
 const PANE_PX = 380;
 const BAR_PX = 56;
 const PAD_PX = 24;
 const CAPTION_PX = 52; // the 12 px gap and a caption of up to two lines
-const MODES_PX = 44; // the mode switch above the preview, and its gap
-/** How many of your coming events the "Your events" menu lists. */
-const MENU_EVENTS = 15;
-/** How far ahead Add events can look. */
+const WEEKS_PX = 44; // the week stepper above the calendar, and its gap
+/** How far ahead the calendar can look. */
 const MAX_DAYS_AHEAD = 56;
 
 function applyMessage(r: ApplyResult): string {
-  const moved = r.moved === 0 ? "Everything was already in place." : r.moved === 1 ? "Moved 1 icon." : `Moved ${r.moved} icons.`;
+  const moved = r.moved === 0 ? "Your icons were already in place." : r.moved === 1 ? "Moved 1 icon." : `Moved ${r.moved} icons.`;
   const left = r.overflow.reduce((n, z) => n + z.iconIds.length, 0);
   return left === 0 ? moved : `${moved} ${left === 1 ? "1 icon didn't" : `${left} icons didn't`} fit and stayed where it was.`;
 }
@@ -61,66 +63,62 @@ function smoothly(change: () => void) {
   else change();
 }
 
-/** The scale that fits a `viewW` x `viewH` part of the screen into the stage. */
-function useViewScale(viewW: number | undefined, viewH: number | undefined, paneShown: boolean, noticeH: number): number {
+/** Many people double-click everything in Windows. The first click did it, and the second would press whatever came under the pointer, such as Remove. */
+function ignoreSecondClick(e: ReactMouseEvent) {
+  if (e.detail < 2 || !(e.target as Element).closest("button")) return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+
+/** The room there is for the stage's picture, in CSS px, under notes `noticeH` tall. */
+function useRoom(noticeH: number): { w: number; h: number } {
   const compute = useCallback(() => {
-    if (!viewW || !viewH) return 1;
-    // clientWidth/Height leave out scrollbars, so the preview never causes one.
+    // clientWidth/Height leave out scrollbars, so the picture never causes one.
     const root = typeof document === "undefined" ? null : document.documentElement;
-    const w = (root?.clientWidth || 1280) - (paneShown ? PANE_PX : 0) - 2 * PAD_PX;
-    const h = (root?.clientHeight || 800) - BAR_PX - 2 * PAD_PX - CAPTION_PX - MODES_PX - noticeH;
-    return Math.max(0.1, Math.min(w / viewW, h / viewH));
-  }, [viewW, viewH, paneShown, noticeH]);
-  const [scale, setScale] = useState(compute);
-  // A layout effect, so the new scale lands in the same flush as the new view (see `smoothly`).
+    return { w: (root?.clientWidth || 1280) - PANE_PX - 2 * PAD_PX, h: (root?.clientHeight || 800) - BAR_PX - 2 * PAD_PX - CAPTION_PX - noticeH };
+  }, [noticeH]);
+  const [room, setRoom] = useState(compute);
   useLayoutEffect(() => {
-    setScale(compute());
-    const onResize = () => setScale(compute());
+    setRoom(compute());
+    const onResize = () => setRoom(compute());
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [compute]);
-  return scale;
+  return room;
 }
 
 export function Planner({ api = realApi, locale }: { api?: Api; locale?: string }) {
   const [state, setState] = useState<PlannerState | null>(null);
   const [layout, setLayout] = useState<Layout | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("calendars");
+  const [wanted, setPage] = useState<Page>("components");
+  /** The component whose own page the pane shows, over the list of them. */
+  const [openId, setOpenId] = useState<string | null>(null);
   const [skipped, setSkipped] = useState(false);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [previewWeek, setPreviewWeek] = useState<WeekView | null>(null);
-  const [mode, setMode] = useState<"arrange" | "events" | "boards">("arrange");
-  /** Add events can look at later days, this many screens on; the wallpaper always shows its own. */
+  /** The open calendar can look at later days, this many screens on; the wallpaper always shows its own. */
   const [ahead, setAhead] = useState(0);
-  /** The settings pane can step aside for a bigger preview. It shows unless the user hid it, a choice kept across visits. */
-  const [paneHidden, setPaneHiddenState] = useState(() => typeof localStorage !== "undefined" && localStorage.getItem("backlith.paneHidden") === "1");
-  const setPaneHidden = (hidden: boolean) => {
-    setPaneHiddenState(hidden);
-    try {
-      localStorage.setItem("backlith.paneHidden", hidden ? "1" : "0");
-    } catch {
-      // Storage refused: the choice lasts for this visit only.
-    }
-  };
   /** Close the window once the Apply that the close prompt started has finished, even through the icon question. */
   const [closeAfterApply, setCloseAfterApply] = useState(false);
   const [planned, setPlanned] = useState<PlannedEvent[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [cardDraft, setCardDraft] = useState<CardDraft | null>(null);
-  /** A note with one action, in the notice row: Undo after deleting an event or discarding, "Add an event here" after clicking another calendar's event. */
+  /** A note with one action, in the notice row: Undo for the last thing done, "Add an event here" after clicking another calendar's event. */
   const [offer, setOffer] = useState<{ text: string; label: string; run: () => Promise<string>; focus?: boolean } | null>(null);
   const [linkDraft, setLinkDraft] = useState<LinkDraft>({ name: "", url: "" });
   const [noticeH, setNoticeH] = useState(0);
   const notice = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
   const saved = useRef<Layout | null>(null);
-  /** Layout edits for Ctrl+Z and Ctrl+Y, newest last. */
+  /** Layout edits for Ctrl+Z and Ctrl+Y, newest last, and the layout between them. */
   const past = useRef<Layout[]>([]);
   const future = useRef<Layout[]>([]);
+  const present = useRef(layout);
+  present.current = layout;
   const pane = useRef<HTMLDivElement>(null);
   const pendingRef = useRef(false);
 
@@ -139,19 +137,17 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   useEffect(() => {
     void reload();
   }, [reload]);
-  // In Add events the preview zooms to the calendar, the only thing to aim at; in Edit boards the boards take
-  // its place. The settings pane steps aside, so they get the whole window.
   const setupNow = !!state && state.firstRun && !skipped;
-  /** The boards on the saved layout: cards are saved at once, so a board has to be applied before it can hold any. */
+  /** The boards on the saved layout, whose cards are saved at once. */
   const boards = (layout?.items ?? []).flatMap((i) => (i.item.kind === "board" && state?.settings.layout.items.some((s) => s.id === i.id) ? [{ id: i.id, board: i.item }] : []));
-  const addingEvents = !!state && !setupNow && mode === "events";
-  const editingBoards = !!state && !setupNow && mode === "boards" && boards.length > 0;
-  const arranging = !addingEvents && !editingBoards;
-  const calendarRect = layout?.items.find((i) => i.item.kind === "calendar")?.rect;
-  const focus = addingEvents && calendarRect && state ? toPx(calendarRect, state.workArea) : undefined;
-  const view = focus ?? state?.screen;
-  const paneShown = setupNow || (arranging && !paneHidden);
-  const viewScale = useViewScale(view?.w, view?.h, paneShown, noticeH);
+  const calendarItem = layout?.items.find((i) => i.item.kind === "calendar")?.item;
+  const steps = STEPS.filter((s) => (setupNow && calendarItem) || (s.id !== "calendars" && s.id !== "style"));
+  // The calendar's steps go with the calendar (Ctrl+Z can take it away) and with the setup: then the list shows.
+  const page = steps.some((s) => s.id === wanted) ? wanted : "components";
+  // Undone or discarded, a component is gone from the layout, and the list shows instead of its page.
+  const open = page === "components" ? layout?.items.find((i) => i.id === openId) : undefined;
+  const calendarOpen = open?.item.kind === "calendar";
+  const room = useRoom(noticeH);
 
   // Notes above the workspace take height from the preview, so it shrinks instead of being pushed out of the window.
   useEffect(() => {
@@ -162,10 +158,13 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     return () => ro.disconnect();
   }, [state === null]);
 
-  // Each tab and step starts at its top, not where the last one was scrolled to.
+  // Each page and step starts at its top, not where the last one was scrolled to. A button pressed in the
+  // pane is gone with its page, so keyboard focus goes to Back, or on the list to the component come back from.
   useEffect(() => {
-    if (pane.current) pane.current.scrollTop = 0;
-  }, [tab]);
+    if (!pane.current) return;
+    pane.current.scrollTop = 0;
+    if (document.activeElement === document.body) pane.current.parentElement?.querySelector<HTMLElement>("header > button, [aria-current='true']")?.focus();
+  }, [page, openId]);
 
   // Backlith can pause by itself (the wallpaper was changed outside it) or from the tray: show it at once.
   useEffect(() => {
@@ -212,8 +211,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   }, [api]);
 
   // The week depends on the calendar's settings; preview it without saving.
-  const shownAhead = mode === "events" ? ahead : 0;
-  const calendarItem = layout?.items.find((i) => i.item.kind === "calendar")?.item;
+  const shownAhead = calendarOpen ? ahead : 0;
   const calendarKey = calendarItem ? JSON.stringify(calendarItem) : "";
   useEffect(() => {
     if (!calendarItem || calendarItem.kind !== "calendar" || typeof api.previewWeek !== "function") return;
@@ -248,23 +246,24 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
 
   // The first run, until the first Apply or until the user skips it.
   const setup = state.firstRun && !skipped;
-  const step = TABS.findIndex((t) => t.id === tab);
+  const step = steps.findIndex((s) => s.id === page);
+  /** Shows a page of the pane: with an id, that component's own. */
+  const show = (to: Page, id?: string) => {
+    setPage(to);
+    setOpenId(id ?? null);
+    if (id) setSelectedId(id);
+    // The calendar opens on next week at the weekend, when most of a Monday-to-Sunday week is past.
+    if (id) setAhead([0, 6].includes(new Date().getDay()) && calendarItem?.kind === "calendar" && calendarItem.week.mode === "thisWeek" ? 1 : 0);
+  };
+  const back = () => smoothly(() => show(open || !setup ? "components" : steps[step - 1].id));
   const canApply = layoutIsValid(layout, state);
 
   const pending = saved.current !== null && JSON.stringify(layout) !== JSON.stringify(saved.current);
-  // Which tabs hold unapplied changes, marked on the tabs so nobody has to remember what waits for Apply.
+  // What holds unapplied changes, marked in the list so nobody has to remember what waits for Apply.
   const before = saved.current;
-  const calendarOf = (l: Layout) => JSON.stringify(l.items.find((i) => i.item.kind === "calendar")?.item);
-  const blocksOf = (l: Layout) => JSON.stringify(l.items.map((i) => (i.item.kind === "calendar" ? { id: i.id, rect: i.rect } : i)));
-  const unapplied = new Set<Tab>(
-    before
-      ? [
-          ...(calendarOf(layout) !== calendarOf(before) ? (["style"] as const) : []),
-          ...(blocksOf(layout) !== blocksOf(before) ? (["layout"] as const) : []),
-          ...(JSON.stringify(layout.base) !== JSON.stringify(before.base) ? (["background"] as const) : []),
-        ]
-      : [],
-  );
+  const applied = new Set(before?.items.map((i) => JSON.stringify(i)));
+  const unapplied = new Set(layout.items.filter((i) => !applied.has(JSON.stringify(i))).map((i) => i.id));
+  if (JSON.stringify(layout.base) !== JSON.stringify(before?.base)) unapplied.add("background");
   pendingRef.current = pending;
   const shownDays = (previewWeek ?? state.week).days;
   /** Whether the calendar has an hours axis to drag on: the Time grid, up to a week. */
@@ -291,20 +290,22 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     }
   };
   /** The end of setup: what happened, where Backlith lives, what else it can do, and a way to finish. */
-  const finish = (result: string) =>
+  const finish = (result: string) => {
+    show("components");
     setOffer({
-      text: `Your wallpaper is set and keeps itself up to date. Open Backlith from the Start menu to change it or to add your own events. ${result}`,
+      text: `Your wallpaper is set and keeps itself up to date. Open Backlith from the Start menu to change it or add to it. ${result}`,
       label: "Close planner",
       focus: true,
       run: async () => (await api.closeWindow?.(), ""),
     });
+  };
   const apply = async () => {
     const first = state.firstRun;
     let result = "";
     const ok = await run(async () => {
       await api.saveLayout(layout);
       result = applyMessage(await api.applyLayout());
-      return first ? "" : result;
+      return first ? "" : `Your wallpaper is up to date. ${result}`;
     });
     if (ok && first) finish(result);
     return ok;
@@ -312,7 +313,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   // Sets the wallpaper, but leaves the icons and Windows' icon settings as they are.
   const saveOnly = async () => {
     const first = state.firstRun;
-    const result = "Your icons were not moved, so they may cover your calendar.";
+    const result = "Your icons were not moved, so they may cover your components.";
     const ok = await run(async () => {
       await api.saveLayout(layout);
       await api.applyWithoutMovingIcons();
@@ -324,7 +325,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   /** Setup's Next: a link typed but not added is added first, instead of being lost. */
   const next = () =>
     void (async () => {
-      if (tab === "calendars" && linkDraft.url.trim()) {
+      if (page === "calendars" && linkDraft.url.trim()) {
         setBusy(true);
         setError(null);
         try {
@@ -340,17 +341,18 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           setBusy(false);
         }
       }
-      setTab(TABS[step + 1].id);
+      show(steps[step + 1].id);
     })();
   const discard = () => {
-    const before = layout;
     if (saved.current) edit(saved.current);
-    setOffer({ text: "Discarded your unapplied changes.", label: "Undo", run: async () => (setLayout(before), "Your changes are back.") });
+    setOffer({ text: "Discarded your unapplied changes.", label: "Undo", run: async () => (step1(false), "Your changes are back.") });
   };
   // "Leave my icons" is remembered: later applies set the wallpaper without asking again.
-  // But changed zones mean the user is arranging icons again: ask then.
-  const needsAsking = state.iconsLeftAlone ? unapplied.has("layout") : state.autoArrange || state.alignToGrid;
-  const askThenApply = () => (needsAsking ? setAsking(true) : void (state.iconsLeftAlone ? saveOnly() : apply()));
+  // But changed zones mean the user is arranging icons again: ask then. Without a zone, icons are none of Backlith's business.
+  const zones = layout.items.filter((i) => i.item.kind === "iconZone");
+  const needsAsking = zones.length > 0 && (state.iconsLeftAlone ? zones.some((z) => unapplied.has(z.id)) : state.autoArrange || state.alignToGrid);
+  const applyNow = () => (state.iconsLeftAlone || zones.length === 0 ? saveOnly() : apply());
+  const askThenApply = () => (needsAsking ? setAsking(true) : void applyNow());
   /** The close prompt's "Apply and close": the normal Apply, then close, unless Apply needs a question first. */
   const closeIfAsked = (ok: boolean) => {
     if (ok && closeAfterApply) void api.closeWindow?.();
@@ -362,15 +364,16 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       setCloseAfterApply(true);
       return setAsking(true);
     }
-    if (await (state.iconsLeftAlone ? saveOnly() : apply())) await api.closeWindow?.();
+    if (await applyNow()) await api.closeWindow?.();
   };
   /** Every layout edit goes through here, so Ctrl+Z can take it back. */
   const edit = (next: Layout) => {
     past.current = [...past.current.slice(-49), layout];
     future.current = [];
     setLayout(next);
-    // An error about the last edit (such as an overlap) is out of date once the next one lands.
+    // An error about the last edit (such as an overlap) is out of date once the next one lands, and so is taking back what came before it.
     setError(null);
+    setOffer(null);
   };
 
   keys.current = (e: KeyboardEvent) => {
@@ -379,32 +382,31 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     if (!(e.ctrlKey || e.metaKey) || typing) return;
     const key = e.key.toLowerCase();
     if (key !== "z" && key !== "y") return;
-    // In Add events and Edit boards the last thing done is an event or a card, not a hidden layout change: Ctrl+Z takes that back.
-    if (!arranging) {
-      if (key === "z" && !e.shiftKey && offer?.label === "Undo") {
-        e.preventDefault();
-        void run(offer.run);
-      }
-      return;
-    }
-    if (step1(key === "y" || (key === "z" && e.shiftKey))) e.preventDefault();
+    const redo = key === "y" || e.shiftKey;
+    if (!(redo ? canRedo : canUndo)) return;
+    e.preventDefault();
+    if (redo) step1(true);
+    else undo();
   };
-  /** One step back through layout edits, or forward with `redo`; false when there is none. */
-  function step1(redo: boolean): boolean {
+  /** One step back through layout edits, or forward with `redo`. Only refs, as an Undo on offer calls it renders later. */
+  const step1 = (redo: boolean) => {
     const from = redo ? future : past;
     const to = redo ? past : future;
     const next = from.current.at(-1);
-    if (!next) return false;
+    if (!next || !present.current) return;
     from.current = from.current.slice(0, -1);
-    to.current = [...to.current, layout!];
+    to.current = [...to.current, present.current];
     setLayout(next);
-    return true;
-  }
+  };
+  // An Undo on offer is for the last thing done, such as an event saved: that goes before any layout edit.
+  const canUndo = offer?.label === "Undo" || past.current.length > 0;
+  const canRedo = future.current.length > 0;
+  const undo = () => (offer?.label === "Undo" ? void run(offer.run) : step1(false));
 
-  // Skipping step 1 is allowed, but it isn't the thing to do: not the accent button.
-  const skipping = setup && step === 0 && state.settings.calendars.length === 0 && !linkDraft.url.trim();
+  // Adding no calendar is allowed, but it isn't the thing to do: not the accent button.
+  const skipping = page === "calendars" && state.settings.calendars.length === 0 && !linkDraft.url.trim();
   // Before the first calendar, the preview shows a sample week so the styles can be judged.
-  const showSample = state.settings.calendars.length === 0 && !addingEvents;
+  const showSample = !!calendarItem && state.settings.calendars.length === 0;
 
   const mine = state.settings.calendars.find((c) => c.kind.kind === "schedule" && c.kind.file === MY_EVENTS_FILE);
   const today = isoDate(new Date());
@@ -437,11 +439,11 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const weekStart = shownDays[0]?.date ?? today;
   const weekEnd = shownDays.at(-1)?.date ?? weekStart;
   const since = weekStart < today ? weekStart : today;
-  const coming = planned.map((event, index) => ({ event, index })).filter(({ event }) => (event.repeat ? !event.until || event.until >= since : event.date >= since)).slice(0, MENU_EVENTS);
+  const coming = planned.map((event, index) => ({ event, index })).filter(({ event }) => (event.repeat ? !event.until || event.until >= since : event.date >= since));
   const dayText = (e: PlannedEvent) =>
     e.repeat === "daily" ? "every day" : e.repeat === "weekly" ? `every ${weekdayShort(e.date, locale)}` : e.repeat === "monthly" ? `day ${dayOfMonth(e.date)} of every month` : `${weekdayShort(e.date, locale)} ${dayOfMonth(e.date)}`;
 
-  /** Cards are data, like events: they are saved at once, not with Apply. */
+  /** Cards on the wallpaper are data, like events: they are saved at once, not with Apply. */
   const saveCards = async (cards: Record<string, BoardColumn[]>) => {
     await api.saveCards(cards);
     // Ctrl+Z and Discard step back through layouts, which must not bring old cards back with them.
@@ -452,7 +454,12 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     setLayout((l) => l && put(l));
   };
   const changeCard = async (from: CardSpot | null, to: CardSpot | null, title: string) => {
-    const before = cardsOf(layout);
+    if (!boards.some((b) => b.id === (from ?? to)?.board)) {
+      // A new board's cards wait for Apply with it: saved, they'd have no board to be on.
+      edit(withCards(layout, putCard(cardsOf(layout), from, to, title)));
+      return setCardDraft(null);
+    }
+    const before = Object.fromEntries(boards.map((b) => [b.id, b.board.columns]));
     const moved = to && (from?.board !== to.board || from.column !== to.column);
     const where = to && boards.find((b) => b.id === to.board)?.board;
     const said = !to ? `Deleted “${title}”.` : !from ? `Added “${title}” to ${where?.name}.` : moved ? `Moved “${title}” to ${where?.columns[to.column].name}.` : `Saved “${title}”.`;
@@ -469,21 +476,21 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     void changeCard(from, to, title);
   };
 
-  const select = (id: string, how: "pointer" | "focus" = "pointer") => {
+  const select = (id: string, how: SelectHow) => {
     setSelectedId(id);
-    // Moving keyboard focus must not change the pane under the user (WCAG 3.2.1).
-    if (how === "focus") return;
-    // Selecting a block opens its settings, except during setup, where the steps lead.
-    // Not from the Layout tab: there a drag is arranging, and the instructions should stay.
-    if (!setup && tab !== "layout") setTab(layout.items.find((i) => i.id === id)?.item.kind === "calendar" ? "style" : "layout");
+    // During setup the steps lead. Keyboard focus passing by must not change the pane under the user (WCAG 3.2.1).
+    if (page !== "components" && setup) return;
+    if (how === "open") smoothly(() => show("components", id));
+    // The list marks the component pressed, so it can be opened from there.
+    else if (how === "press" && id !== open?.id) show("components");
   };
-  /** Add events opens on next week at the weekend, when most of a Monday-to-Sunday week is past. */
-  const openEvents = () => {
-    const weekend = [0, 6].includes(new Date().getDay());
-    smoothly(() => {
-      setAhead(weekend && calendarItem?.kind === "calendar" && calendarItem.week.mode === "thisWeek" ? 1 : 0);
-      setMode("events");
-    });
+  /** Takes a component off the desktop. If new icons went there, they go to the next zone. */
+  const remove = (gone: LayoutItem) => {
+    const name = gone.item.kind === "calendar" ? "the calendar" : `“${itemName(gone)}”`;
+    const heir = gone.item.kind === "iconZone" && gone.item.takesNewIcons ? zones.find((z) => z.id !== gone.id)?.id : undefined;
+    edit({ ...layout, items: layout.items.filter((i) => i.id !== gone.id).map((i) => (i.id === heir && i.item.kind === "iconZone" ? { ...i, item: { ...i.item, takesNewIcons: true } } : i)) });
+    setMessage(null);
+    setOffer({ text: `Removed ${name}.`, label: "Undo", run: async () => (step1(false), `Put ${name} back.`) });
   };
   const resume = () => void run(async () => (await api.resume(), "Backlith is running again. Your wallpaper will update in a moment."));
 
@@ -498,12 +505,12 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         startAtSignIn={state.settings.startAtSignIn}
         onApply={askThenApply}
         onDiscard={discard}
-        canUndo={arranging && past.current.length > 0}
-        canRedo={arranging && future.current.length > 0}
-        onUndo={() => void step1(false)}
-        onRedo={() => void step1(true)}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        onUndo={undo}
+        onRedo={() => step1(true)}
         onSkipSetup={() => setSkipped(true)}
-        onPutIconsBack={() => void run(async () => (await api.putIconsBack(), "Your icons are back where they were. Backlith leaves them there until you choose Place my icons on the Layout tab."))}
+        onPutIconsBack={() => void run(async () => (await api.putIconsBack(), "Your icons are back where they were. Backlith leaves them there until you open an icon zone and choose Place my icons."))}
         onRestoreWallpaper={() =>
           void run(async () =>
             (await api.restoreWallpaper()) === false
@@ -523,7 +530,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
               </button>
             }
           >
-            Backlith is paused, so it isn't changing your wallpaper or moving your icons. Resume, or press Apply, to bring your calendar back.
+            Backlith is paused, so it isn't changing your wallpaper or moving your icons. Resume, or press Apply, to bring your components back.
           </Note>
         )}
         {offer && (
@@ -551,128 +558,102 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           </Note>
         )}
       </div>
-      <main className={`workspace${paneShown ? "" : " no-pane"}`}>
+      <main className="workspace">
         <div className="stage">
-          {!setup && (
-            <div className="modes">
-              <div className="segmented" role="group" aria-label="What the preview does">
-                <button type="button" className="btn" aria-pressed={arranging} onClick={() => smoothly(() => setMode("arrange"))} title="Arrange the calendar, boards and icon zones, and change your calendars, style and background">
-                  Layout & settings
-                </button>
-                <button type="button" className="btn" aria-pressed={addingEvents} onClick={openEvents} title="Add your own events by dragging on the calendar">
-                  Add events
-                </button>
-                {boards.length > 0 && (
-                  <button type="button" className="btn" aria-pressed={editingBoards} onClick={() => smoothly(() => setMode("boards"))} title="Add cards to your boards, and move them along">
-                    Edit boards
-                  </button>
-                )}
-              </div>
-              {arranging && (
-                <button type="button" className="btn subtle" aria-pressed={!paneHidden} onClick={() => smoothly(() => setPaneHidden(!paneHidden))} title="Show or hide the settings beside the preview">
-                  {paneHidden ? "Show settings" : "Hide settings"}
-                </button>
-              )}
-              {addingEvents && (
-                <>
-                  <div className="cluster" role="group" aria-label={weekly ? "Which week" : "Which days"} style={{ gap: 2 }}>
-                    <button type="button" className="btn subtle square" aria-label={weekly ? "Earlier week" : "Earlier days"} disabled={ahead === 0} onClick={() => setAhead(ahead - 1)}>
-                      <Icon glyph={GLYPH.chevronLeft} />
-                    </button>
-                    <span className="caption" aria-live="polite" style={{ minWidth: 76, textAlign: "center", whiteSpace: "nowrap" }}>
-                      {`${!weekly ? "" : ahead === 0 ? "This week · " : ahead === 1 ? "Next week · " : `In ${ahead} weeks · `}${rangeLabel(weekStart, weekEnd, locale)}`}
-                    </span>
-                    <button type="button" className="btn subtle square" aria-label={weekly ? "Later week" : "Later days"} disabled={(ahead + 1) * (weekly ? 7 : shownDays.length) > MAX_DAYS_AHEAD} onClick={() => setAhead(ahead + 1)}>
-                      <Icon glyph={GLYPH.chevronRight} />
-                    </button>
-                  </div>
-                  <button type="button" className="btn" onClick={() => newEvent(ahead > 0 ? weekStart : today)}>
-                    <Icon glyph={GLYPH.add} />
-                    New event
-                  </button>
-                  {coming.length > 0 && (
-                    <Menu
-                      label="Your events"
-                      glyph={GLYPH.calendar}
-                      items={coming.map(({ event, index }) => ({
-                        label: `${event.title} · ${dayText(event)}, ${event.start === event.end ? "due " : ""}${formatTime(toMinute(event.start), locale)}`,
-                        onSelect: () => setDraft({ index, event }),
-                      }))}
-                    />
-                  )}
-                </>
-              )}
-              {editingBoards && (
-                <>
-                  <button type="button" className="btn" onClick={() => setCardDraft({ from: null, to: { board: boards[0].id, column: 0, card: null }, title: "" })}>
-                    <Icon glyph={GLYPH.add} />
-                    New card
-                  </button>
-                  {boards.some((b) => b.board.columns.some((c) => c.cards.length > 0)) && (
-                    <Menu
-                      label="Your cards"
-                      glyph={GLYPH.board}
-                      items={boards.flatMap(({ id, board }) =>
-                        board.columns.flatMap((c, column) =>
-                          c.cards.map((title, card) => ({ label: `${title} · ${board.name}, ${c.name}`, onSelect: () => setCardDraft({ from: { board: id, column, card }, to: { board: id, column, card }, title }) })),
-                        ),
-                      )}
-                    />
-                  )}
-                </>
-              )}
-            </div>
-          )}
-          {editingBoards ? (
-            <BoardsStage boards={boards} onCard={onCard} />
-          ) : (
-            <Canvas
-              state={showSample ? { ...state, week: sampleWeek(previewWeek ?? state.week, calendarItem?.kind === "calendar" ? calendarItem.week.fullDayMinutes : 480), settings: { ...state.settings, calendars: [SAMPLE_CALENDAR] } } : previewWeek ? { ...state, week: previewWeek } : state}
-              layout={layout}
-              baseImageUrl={layout.base.kind === "image" ? api.assetUrl?.(layout.base.path) : undefined}
-              onChange={edit}
-              viewScale={viewScale}
-              selectedId={selectedId}
-              onSelect={select}
-              locale={locale}
-              mode={addingEvents ? "events" : "arrange"}
-              onSlot={onSlot}
-              focus={focus}
-              onOverlap={() => setError("Blocks can't overlap, so it went back. Make the other block smaller first to make room.")}
-            />
-          )}
-          {addingEvents ? (
+          {open?.item.kind === "calendar" ? (
             <>
+              <div className="cluster" role="group" aria-label={weekly ? "Which week" : "Which days"} style={{ gap: 2 }}>
+                <button type="button" className="btn subtle square" aria-label={weekly ? "Earlier week" : "Earlier days"} disabled={ahead === 0} onClick={() => setAhead(ahead - 1)}>
+                  <Icon glyph={GLYPH.chevronLeft} />
+                </button>
+                <span aria-live="polite" style={{ minWidth: 200, textAlign: "center", whiteSpace: "nowrap" }}>
+                  {`${!weekly ? "" : ahead === 0 ? "This week · " : ahead === 1 ? "Next week · " : `In ${ahead} weeks · `}${rangeLabel(weekStart, weekEnd, locale)}`}
+                </span>
+                <button type="button" className="btn subtle square" aria-label={weekly ? "Later week" : "Later days"} disabled={(ahead + 1) * (weekly ? 7 : shownDays.length) > MAX_DAYS_AHEAD} onClick={() => setAhead(ahead + 1)}>
+                  <Icon glyph={GLYPH.chevronRight} />
+                </button>
+              </div>
+              <CalendarStage settings={open.item} week={previewWeek ?? state.week} calendars={state.settings.calendars} width={room.w} height={Math.max(320, room.h - WEEKS_PX)} locale={locale} onSlot={onSlot} />
               <p className="caption">
-                {timed ? "Drag down a day to add an event" : "Click a day to add an event"}; click one of yours to change it.{" "}
-                {ahead === 0 ? "Your settings are under Layout & settings." : weekly ? "Your wallpaper shows this week; these events appear on it when their week comes." : "Your wallpaper starts with today; these events appear on it when their day comes."}
+                {timed ? "Drag down a day to add an event" : "Click a day to add an event"}; click one of yours to change it.
+                {ahead > 0 && (weekly ? " Your wallpaper shows this week; these events appear on it when their week comes." : " Your wallpaper starts with today; these events appear on it when their day comes.")}
               </p>
-              {mine && !mine.enabled && <Note tone="error">“My events” is switched off on the Calendars tab, so your events don't show and don't remind you.</Note>}
             </>
-          ) : editingBoards ? (
-            <p className="caption">
-              Click a column to add a card, or a card to change it. Drag a card to move it. Your wallpaper follows straight away.
-              {layout.items.filter((i) => i.item.kind === "board").length > boards.length && " Your new board comes here once you press Apply."}
-            </p>
-          ) : showSample ? (
-            <p className="caption">This is a sample week. Your own events show here once you add a calendar; until then your wallpaper's week is empty.</p>
-          ) : setup && tab !== "layout" ? (
-            <p className="caption">This is your screen. It changes as you choose, and your desktop changes when you apply.</p>
+          ) : open?.item.kind === "board" ? (
+            <>
+              <BoardStage id={open.id} board={open.item} room={room.w} onCard={onCard} />
+              <p className="caption">
+                Click a card to change it, or drag it to move it.
+                {boards.some((b) => b.id === open.id) ? " Your wallpaper follows straight away." : " The board goes on your wallpaper when you apply."}
+              </p>
+            </>
           ) : (
-            <p className="caption">Drag the blocks to move them, and their edges to resize them. Nothing on your desktop changes until you apply.</p>
+            <>
+              <Canvas
+                state={showSample ? { ...state, week: sampleWeek(previewWeek ?? state.week, calendarItem?.kind === "calendar" ? calendarItem.week.fullDayMinutes : 480), settings: { ...state.settings, calendars: [SAMPLE_CALENDAR] } } : previewWeek ? { ...state, week: previewWeek } : state}
+                layout={layout}
+                baseImageUrl={layout.base.kind === "image" ? api.assetUrl?.(layout.base.path) : undefined}
+                onChange={edit}
+                viewScale={Math.max(0.1, Math.min(room.w / state.screen.w, room.h / state.screen.h))}
+                selectedId={selectedId}
+                onSelect={select}
+                locale={locale}
+                onOverlap={() => setError("Components can't overlap, so it went back. Make the other one smaller first to make room.")}
+              />
+              {showSample ? (
+                <p className="caption">This is a sample week. Your own events show here once you add a calendar; until then your wallpaper's week is empty.</p>
+              ) : setup && page !== "components" ? (
+                <p className="caption">This is your screen. It changes as you choose, and your desktop changes when you apply.</p>
+              ) : (
+                <p className="caption">Drag a component to move it, and its edges to resize it. Nothing on your desktop changes until you apply.</p>
+              )}
+            </>
           )}
         </div>
-        <aside className="pane" hidden={!paneShown}>
-          <header>{setup ? <Steps steps={TABS} current={step} onStep={(i) => setTab(TABS[i].id)} /> : <Selector label="Planner sections" tabs={TABS} value={tab} onChange={setTab} marked={unapplied} markLabel="not applied yet" />}</header>
-          <div className="content" ref={pane} id="pane-content" role={setup ? undefined : "tabpanel"} aria-labelledby={setup ? undefined : `tab-${tab}`}>
-            <SidePanel tab={tab} api={api} state={state} layout={layout} selectedId={selectedId} onSelect={setSelectedId} setLayout={edit} reload={reload} linkDraft={linkDraft} setLinkDraft={setLinkDraft} onPlaceIcons={() => setAsking(true)} />
+        <aside className="pane" aria-label="Components">
+          <header>
+            {setup ? (
+              <Steps steps={steps} current={step} onStep={(i) => show(steps[i].id)} />
+            ) : (
+              <>
+                {(open || page === "background") && (
+                  <button type="button" className="btn subtle square" aria-label="Back to your components" title="Back to your components" onClick={back}>
+                    <Icon glyph={GLYPH.back} />
+                  </button>
+                )}
+                <h2 className="subtitle">{open ? itemName(open) : page === "background" ? "Background" : "Your components"}</h2>
+              </>
+            )}
+          </header>
+          <div className="content" ref={pane} onClickCapture={ignoreSecondClick}>
+            <SidePanel
+              page={page}
+              open={open}
+              setup={setup}
+              api={api}
+              state={state}
+              layout={layout}
+              selectedId={selectedId}
+              unapplied={unapplied}
+              setLayout={edit}
+              onSelect={setSelectedId}
+              onShow={(to, id) => smoothly(() => show(to, id))}
+              onRemove={remove}
+              events={coming.map(({ event, index }) => ({ title: event.title, when: `${dayText(event)}, ${event.start === event.end ? "due " : ""}${formatTime(toMinute(event.start), locale)}`, onOpen: () => setDraft({ index, event }) }))}
+              onNewEvent={() => newEvent(ahead > 0 ? weekStart : today)}
+              onNewCard={() => open && setCardDraft({ from: null, to: { board: open.id, column: 0, card: null }, title: "" })}
+              onPlaceIcons={() => setAsking(true)}
+              reload={reload}
+              linkDraft={linkDraft}
+              setLinkDraft={setLinkDraft}
+            />
           </div>
           {setup && (
             <footer>
-              <button type="button" className="btn" disabled={step === 0} onClick={() => setTab(TABS[step - 1].id)}>
+              <button type="button" className="btn" disabled={step === 0 && !open} onClick={back}>
                 Back
               </button>
-              {step < TABS.length - 1 ? (
+              {step < steps.length - 1 ? (
                 <button type="button" className={`btn${skipping ? "" : " accent"}`} disabled={busy} onClick={next}>
                   {busy ? "Adding…" : skipping ? "Skip for now" : "Next"}
                 </button>
@@ -693,7 +674,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           draft={draft}
           onClose={() => setDraft(null)}
           reload={reload}
-          paused={state.settings.paused}
+          shows={state.settings.paused ? "once you resume Backlith" : !state.firstRun && state.settings.layout.items.some((i) => i.item.kind === "calendar") ? "straight away" : "once you apply"}
           onDeleted={(before, title) => {
             setMessage(null);
             setOffer({ text: `Deleted “${title}”.`, label: "Undo", run: async () => (await api.savePlannedEvents(before), `“${title}” is back.`) });
@@ -704,8 +685,9 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           }}
         />
       )}
-      {cardDraft && (
-        <CardDialog key={JSON.stringify(cardDraft)} draft={cardDraft} boards={boards} busy={busy} onSave={(title, to) => void changeCard(cardDraft.from, to, title)} onDelete={() => void changeCard(cardDraft.from, null, cardDraft.title)} onClose={() => setCardDraft(null)} />
+      {cardDraft && open?.item.kind === "board" && (
+        // A new board's cards stay on it until it is applied: moved off a saved board onto one that's then discarded, a card would be lost.
+        <CardDialog key={JSON.stringify(cardDraft)} draft={cardDraft} boards={boards.some((b) => b.id === open.id) ? boards : [{ id: open.id, board: open.item }]} busy={busy} onSave={(title, to) => void changeCard(cardDraft.from, to, title)} onDelete={() => void changeCard(cardDraft.from, null, cardDraft.title)} onClose={() => setCardDraft(null)} />
       )}
       {closing && (
         <Dialog

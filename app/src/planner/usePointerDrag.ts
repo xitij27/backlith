@@ -4,6 +4,10 @@
 import { useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
+/** A press let go within this many CSS px of where it began is a click, not a drag: hands and fingers shake. */
+const CLICK_PX = 4;
+
+/** `onEnd` gets 0, 0 for a click, and when the press was cancelled. */
 export function usePointerDrag(opts: { scale: number; onMove: (dx: number, dy: number) => void; onEnd: (dx: number, dy: number) => void }) {
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const delta = (e: ReactPointerEvent) => {
@@ -26,7 +30,8 @@ export function usePointerDrag(opts: { scale: number; onMove: (dx: number, dy: n
       if (start.current?.id !== e.pointerId) return;
       const [dx, dy] = delta(e);
       start.current = null;
-      opts.onEnd(dx, dy);
+      if (Math.hypot(dx, dy) * opts.scale < CLICK_PX) opts.onEnd(0, 0);
+      else opts.onEnd(dx, dy);
     },
     onPointerCancel() {
       if (!start.current) return;

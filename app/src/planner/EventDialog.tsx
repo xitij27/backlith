@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Adding, changing or deleting one of your own events or deadlines: the box
-// that opens from the preview in "Add events" mode. A deadline is an event
+// that opens from the calendar's page. A deadline is an event
 // that ends when it starts (`end` = `start`, its due time). Events go into the "My events"
 // calendar, kept in the schedule format (calendars/my-events.json), and are
 // saved at once, like calendar sources. A repeating one is one event with its
@@ -40,8 +40,8 @@ export type Draft = { index: number | null; event: PlannedEvent };
 
 const errorText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));
 
-/** `onDeleted` gets the list as it was before the delete, so the planner can offer Undo. */
-export function EventDialog({ api, events, draft, onClose, reload, onDeleted, onSaved, paused }: { api: Api; events: PlannedEvent[]; draft: Draft; onClose: () => void; reload: () => Promise<void>; onDeleted?: (before: PlannedEvent[], title: string) => void; onSaved?: (before: PlannedEvent[], title: string) => void; paused?: boolean }) {
+/** `onDeleted` gets the list as it was before the delete, so the planner can offer Undo. `shows` is when it shows on the wallpaper, such as "straight away". */
+export function EventDialog({ api, events, draft, onClose, reload, onDeleted, onSaved, shows }: { api: Api; events: PlannedEvent[]; draft: Draft; onClose: () => void; reload: () => Promise<void>; onDeleted?: (before: PlannedEvent[], title: string) => void; onSaved?: (before: PlannedEvent[], title: string) => void; shows: string }) {
   const [event, setEvent] = useState(draft.event);
   const [deadline, setDeadline] = useState(draft.event.start !== "" && draft.event.start === draft.event.end);
   const [busy, setBusy] = useState(false);
@@ -185,9 +185,7 @@ export function EventDialog({ api, events, draft, onClose, reload, onDeleted, on
         )}
         {series && <p className="caption">This event repeats. What you change here changes every repeat.</p>}
         {!event.repeat && event.date !== "" && event.date < isoDate(new Date()) && <p className="caption">This day has already passed.</p>}
-        <p className="caption">
-          {paused ? "It goes into the “My events” calendar, and shows on your wallpaper once you resume Backlith." : "It shows on your wallpaper straight away, in the “My events” calendar."} It isn't added to Google, Outlook or any other calendar.
-        </p>
+        <p className="caption">It shows on your wallpaper {shows}, in the “My events” calendar. It isn't added to Google, Outlook or any other calendar.</p>
         {error && <Note tone="error">{error}</Note>}
       </form>
     </Dialog>

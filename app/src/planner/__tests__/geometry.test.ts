@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { boardSize, collides, findFreeSpot, growToFit, makeRoom, moveRect, placeIcons, resizeRect, snapMove, snapRect } from "../geometry";
-import { toPx } from "../../render/geometry";
+import { boardSize, collides, findFreeSpot, growToFit, largestFreeSpot, makeRoom, moveRect, placeIcons, resizeRect, snapMove, snapRect } from "../geometry";
+import type { RectPx } from "../../generated/RectPx";
+import { toFraction, toPx } from "../../render/geometry";
 import { icons, plannerState } from "./fixture";
 
 const WA = { x: 0, y: 0, w: 1920, h: 1032 };
@@ -94,6 +95,33 @@ test("three boards fit under each other beside the calendar on a 1080p screen", 
     // Both edges line up, and the right one is the screen's.
     expect(new Set(boards.map((b) => b.x)).size).toBe(1);
     expect(boards.map((b) => b.x + b.w)).toEqual([WA.w, WA.w, WA.w]);
-    if (grid === GRID) expect(boards).toEqual([0, 300, 600].map((y) => ({ x: 1400, y, w: 520, h: 300 })));
+    // The last one takes the 132 px left under it, too low for another.
+    if (grid === GRID) expect(boards).toEqual([[0, 300], [300, 300], [600, 432]].map(([y, h]) => ({ x: 1400, y, w: 520, h })));
   }
+});
+
+/** A layout holding only these rectangles, as boards. */
+const holding = (...rects: RectPx[]) => ({ ...plannerState().settings.layout, items: rects.map((r, i) => ({ id: `b${i}`, rect: toFraction(r, WA), item: { kind: "board" as const, name: "", columns: [] } })) });
+
+test("a new widget fills a gap too low for another one, but leaves room for one that fits", () => {
+  // Under a calendar 500 px tall there are 532 px: one 300 px board, and a strip nothing fits in.
+  const calendar = { x: 200, y: 0, w: 1720, h: 500 };
+  const zone = { x: 0, y: 0, w: 200, h: 1032 };
+  expect(findFreeSpot(holding(zone, calendar), WA, GRID, boardSize(GRID))).toEqual({ x: 200, y: 500, w: 500, h: 532 });
+  // It stops at the next widget below, not at the taskbar.
+  expect(findFreeSpot(holding(zone, calendar, { x: 600, y: 900, w: 100, h: 132 }), WA, GRID, boardSize(GRID))).toEqual({ x: 200, y: 500, w: 500, h: 400 });
+  // With 732 px, a second board still fits under the first.
+  expect(findFreeSpot(holding(zone, { ...calendar, h: 300 }), WA, GRID, boardSize(GRID))).toEqual({ x: 200, y: 300, w: 500, h: 300 });
+});
+
+test("a calendar added to the desktop takes the largest free place", () => {
+  expect(largestFreeSpot(holding(), WA, GRID)).toEqual(WA);
+  const zone = { x: 0, y: 0, w: 200, h: 1032 };
+  expect(largestFreeSpot(holding(zone), WA, GRID)).toEqual({ x: 200, y: 0, w: 1720, h: 1032 });
+  // Boards in a row at the bottom: the place above all of them, not the gap between two.
+  const boards = [200, 1400].map((x) => ({ x, y: 600, w: 520, h: 432 }));
+  expect(largestFreeSpot(holding(zone, ...boards), WA, GRID)).toEqual({ x: 200, y: 0, w: 1720, h: 600 });
+  // Nowhere 8 columns wide and as tall as a board.
+  expect(largestFreeSpot(holding(zone, { x: 900, y: 0, w: 1020, h: 1032 }), WA, GRID)).toBeNull();
+  expect(largestFreeSpot(holding({ x: 0, y: 200, w: 1920, h: 832 }), WA, GRID)).toBeNull();
 });

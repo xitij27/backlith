@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The outline drawn over a tool or zone: drag its body to move it, its
-// handles to resize it. Handles are 44 CSS px to hit by touch. By keyboard,
-// a focused frame moves one icon cell per arrow key, and Shift+arrow resizes it.
+// The outline drawn over a component: drag its body to move it, its handles
+// to resize it, double-click it to edit it. Handles are 44 CSS px to hit by
+// touch. By keyboard, a focused frame moves one icon cell per arrow key,
+// Shift+arrow resizes it, and Enter opens it to edit.
 import type { RectPx } from "../generated/RectPx";
 import { HANDLES, type Handle } from "./geometry";
 import { usePointerDrag } from "./usePointerDrag";
 
 const HIT = 44;
+
+/** How a component was chosen: keyboard focus arriving on it, a press that may become a drag, or opened to edit it. */
+export type SelectHow = "focus" | "press" | "open";
 
 const handlePlace: Record<Handle, { left: string; top: string; cursor: string }> = {
   n: { left: "50%", top: "0%", cursor: "ns-resize" },
@@ -43,8 +47,7 @@ export function ItemFrame(props: {
   scale: number;
   selected: boolean;
   invalid: boolean;
-  /** How the block was chosen: a pointer press, or keyboard focus arriving on it. */
-  onSelect: (how: "pointer" | "focus") => void;
+  onSelect: (how: SelectHow) => void;
   onMove: (dx: number, dy: number) => void;
   onMoveEnd: (dx: number, dy: number) => void;
   onResize: (h: Handle, dx: number, dy: number) => void;
@@ -58,10 +61,11 @@ export function ItemFrame(props: {
     <div
       data-testid={`frame-${id}`}
       role="group"
-      aria-label={`${label}. Arrow keys move it; Shift and arrow keys resize it.`}
+      aria-label={`${label}. Arrow keys move it; Shift and arrow keys resize it; Enter opens it to edit.`}
       tabIndex={0}
       onFocus={() => props.onSelect("focus")}
       onKeyDown={(e) => {
+        if (e.key === "Enter") return props.onSelect("open");
         const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
         if (!d) return;
         e.preventDefault();
@@ -69,7 +73,8 @@ export function ItemFrame(props: {
         if (e.shiftKey) props.onResizeEnd("se", dx, dy);
         else props.onMoveEnd(dx, dy);
       }}
-      onPointerDownCapture={() => props.onSelect("pointer")}
+      onPointerDownCapture={() => props.onSelect("press")}
+      onDoubleClick={() => props.onSelect("open")}
       {...drag}
       className="frame"
       data-selected={selected || undefined}

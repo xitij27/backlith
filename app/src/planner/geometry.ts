@@ -155,6 +155,9 @@ export function placeIcons(layout: Layout, icons: DesktopIcon[], workArea: RectP
 
 type Size = { w: number; h: number };
 
+/** The height `h`, or all of `room` when what's left of it is too low for another one. */
+const fill = (h: number, room: number) => (room - h < h ? room : h);
+
 /** A new zone: 3 cells wide and 3 rows tall plus its label. */
 const zoneSize = (grid: IconGrid): Size => ({ w: 3 * grid.cellW, h: labelPx(grid) + 3 * grid.cellH });
 
@@ -171,7 +174,8 @@ export const boardSize = (grid: IconGrid): Size => ({
 /**
  * The first free spot, scanning the grid row by row, for a new zone, or a
  * block of another size. Less than a cell from the screen's right edge, it
- * reaches the edge, as makeRoom's does.
+ * reaches the edge, as makeRoom's does. With less room under it than another
+ * like it needs, it takes that too, rather than leave a strip nothing fits in.
  */
 export function findFreeSpot(layout: Layout, workArea: RectPx, grid: IconGrid, { w, h }: Size = zoneSize(grid)): RectPx | null {
   const taken = layout.items.map((i) => toPx(i.rect, workArea));
@@ -179,21 +183,45 @@ export function findFreeSpot(layout: Layout, workArea: RectPx, grid: IconGrid, {
   for (let y = workArea.y; y + h <= workArea.y + workArea.h; y += grid.cellH) {
     for (let x = workArea.x; x + w <= right; x += grid.cellW) {
       const spot = { x, y, w: right - (x + w) < grid.cellW ? right - x : w, h };
-      if (!collides(spot, taken)) return spot;
+      if (collides(spot, taken)) continue;
+      const floor = Math.min(workArea.y + workArea.h, ...taken.filter((r) => r.y >= y + h && r.x < x + spot.w && x < r.x + r.w).map((r) => r.y));
+      return { ...spot, h: fill(h, floor - y) };
     }
   }
   return null;
 }
 
-/** The narrowest calendar "Add icon zone" and "Add board" leave when they make room: 8 icon columns. */
+/** The narrowest calendar, whether it makes room for another component or is added itself: 8 icon columns. */
 const MIN_CALENDAR_CELLS = 8;
+
+/**
+ * The largest free place, for a calendar added to the desktop. Each of its
+ * edges is an edge of another component or of the work area. Null when no place
+ * is 8 columns wide and as tall as a new board.
+ */
+export function largestFreeSpot(layout: Layout, workArea: RectPx, grid: IconGrid): RectPx | null {
+  const taken = layout.items.map((i) => toPx(i.rect, workArea));
+  const min = { w: MIN_CALENDAR_CELLS * grid.cellW, h: boardSize(grid).h };
+  let best: RectPx | null = null;
+  for (const left of [workArea.x, ...taken.map((r) => r.x + r.w)]) {
+    for (const right of [workArea.x + workArea.w, ...taken.map((r) => r.x)]) {
+      for (const top of [workArea.y, ...taken.map((r) => r.y + r.h)]) {
+        for (const bottom of [workArea.y + workArea.h, ...taken.map((r) => r.y)]) {
+          const spot = { x: left, y: top, w: right - left, h: bottom - top };
+          if (spot.w >= min.w && spot.h >= min.h && spot.w * spot.h > (best ? best.w * best.h : 0) && !collides(spot, taken)) best = spot;
+        }
+      }
+    }
+  }
+  return best;
+}
 
 /**
  * Room for a new block at the calendar's right end: the calendar narrowed to
  * the grid line at least the block's width in, and the block filling the rest
- * up to the calendar's old right edge, from its top. So "Add icon zone" makes
+ * up to the calendar's old right edge, from its top. So adding a component makes
  * its own room instead of failing on a layout the calendar fills. Null when
- * the calendar would get narrower than 8 columns or is too short for the block.
+ * there is no calendar, or it would get narrower than 8 columns or is too short for the block.
  */
 export function makeRoom(layout: Layout, workArea: RectPx, grid: IconGrid, { w, h }: Size = zoneSize(grid)): { layout: Layout; spot: RectPx } | null {
   const calendar = layout.items.find((i) => i.item.kind === "calendar");
@@ -203,5 +231,5 @@ export function makeRoom(layout: Layout, workArea: RectPx, grid: IconGrid, { w, 
   const x = workArea.x + Math.floor((right - w - workArea.x) / grid.cellW) * grid.cellW;
   if (x - r.x < MIN_CALENDAR_CELLS * grid.cellW || h > r.h) return null;
   const narrowed: Layout = { ...layout, items: layout.items.map((i) => (i === calendar ? { ...i, rect: toFraction({ ...r, w: x - r.x }, workArea) } : i)) };
-  return { layout: narrowed, spot: { x, y: r.y, w: right - x, h } };
+  return { layout: narrowed, spot: { x, y: r.y, w: right - x, h: fill(h, r.h) } };
 }

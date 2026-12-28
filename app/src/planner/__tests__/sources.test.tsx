@@ -20,6 +20,8 @@ function setup(overrides: Partial<Record<keyof Api, unknown>> = {}, state: Plann
   } as unknown as Api;
   const reload = vi.fn(async () => {});
   render(<SourcesPanel api={api} state={state} reload={reload} />);
+  // There are calendars already, so adding another waits behind its button.
+  fireEvent.click(screen.getByRole("button", { name: "Add a calendar" }));
   return { api, reload };
 }
 
@@ -163,4 +165,26 @@ test("errors scrolled into view don't break the page when they go (scrollIntoVie
   } finally {
     Element.prototype.scrollIntoView = original;
   }
+});
+
+test("adding a calendar waits behind a button, but not before the first one, whose result stays in sight", async () => {
+  const props = { api: { addLink: vi.fn(async () => ({ id: "x", ok: true, message: null, eventCount: 3 })) } as unknown as Api, reload: async () => {} };
+  const { unmount } = render(<SourcesPanel {...props} state={plannerState()} />);
+  const button = screen.getByRole("button", { name: "Add a calendar" });
+  expect(screen.queryByLabelText("Calendar link")).toBeNull();
+  fireEvent.click(button);
+  expect(screen.getByLabelText("Calendar link")).toBeInTheDocument();
+  fireEvent.click(button);
+  expect(screen.queryByLabelText("Calendar link")).toBeNull();
+  unmount();
+
+  const none = plannerState();
+  none.settings.calendars = [];
+  const { rerender } = render(<SourcesPanel {...props} state={none} />);
+  expect(screen.queryByRole("button", { name: "Add a calendar" })).toBeNull();
+  fireEvent.change(screen.getByLabelText("Calendar link"), { target: { value: "https://example.com/work.ics" } });
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  expect(await screen.findByText(/^Added Calendar: 3 events/)).toBeInTheDocument();
+  rerender(<SourcesPanel {...props} state={plannerState()} />);
+  expect(screen.getByText(/^Added Calendar: 3 events/)).toBeInTheDocument();
 });

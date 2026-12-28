@@ -16,7 +16,7 @@ Non-technical Windows users, the public audience of the 1.0 release. They may no
 
 Backlith turns the Windows wallpaper into a set of tools laid out as one background: "a desktop background that's actually useful." One tool shows the coming days from all of the user's calendars and how busy each will be; the other keeps to-dos on Kanban boards. The author wants it to be an everyday planner, "not just a timetable of sorts". Desktop icons are kept in zones so they never cover the tools.
 
-The planner is the app's one window. In it the user places the calendar and icon zones on a small copy of their screen, adds calendars, picks a calendar style and a background, and presses Apply. Success: a new user gets from first launch to a wallpaper they like without help, and later finds the one thing they came to change at once.
+The planner is the app's one window. In it the user picks the components they want (the calendar, boards, icon zones), places them on a small copy of their screen, opens each to edit it, picks a background, and presses Apply. The components are equals: the calendar was the first, not the centre. Success: a new user gets from first launch to a wallpaper they like without help, and later finds the one thing they came to change at once.
 
 ## Positioning
 
@@ -25,7 +25,7 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 ## Operating Context
 
 - **Set up once, then opened for a moment.** The first run is the big moment: the planner opens by itself. Later visits come from the tray's "Open planner": most to add an event or move a card along, some to tweak (add a calendar, switch the style, move a zone). The daily ones have to be quick.
-- Nothing in the layout changes the desktop until Apply. Calendar sources (add, remove, colour, on/off, uploads), the user's own events and the cards on boards take effect at once.
+- Nothing in the layout changes the desktop until Apply. Calendar sources (add, remove, colour, on/off, uploads), the user's own events and the cards on boards take effect at once; a new board's cards go on the wallpaper with it, at Apply.
 - The first Apply may ask to turn off Windows' "Auto arrange icons" and "Align icons to grid".
 - Putting things back is always offered, in the Restore menu: "Put my icons back" and "Restore my old wallpaper". While Backlith is paused, the planner says so and offers Resume, so nobody needs the tray to get the calendar back.
 - Timetables can be turned into Backlith's JSON schedule format by any AI chatbot, using the planner's "Copy the request for a chatbot" button. The planner calls it an AI chatbot, not an LLM, for this audience.
@@ -33,7 +33,7 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 
 ## Capabilities and Constraints
 
-- Tools: the calendar (styles Time grid, Day stacks, Load skyline; this week, or 1 to 31 days from today; show the weekend; length of a full day; event titles on or off). Boards: any number, each with a name and cards in To do, Doing and Done. Icon zones: add, rename, remove, choose the one that takes new icons, drag icons between zones, "Make bigger" when icons don't fit.
+- Components, all optional: the calendar, at most one (styles Time grid, Day stacks, Load skyline; this week, or 1 to 31 days from today; show the weekend; length of a full day; event titles on or off). Boards: any number, each with a name and cards in To do, Doing and Done. Icon zones: add, rename, remove, choose the one that takes new icons, drag icons between zones, "Make bigger" when icons don't fit.
 - The user's own events and deadlines: once or every day, week or month, with an optional reminder as a Windows notification.
 - AI agents the user connects (Claude, Cursor and others, over MCP) can read the calendars and change events, boards, cards and the calendar's look. They can't touch icons, remove boards or calendars, or see calendar links.
 - Calendars: secret ICS links (kept in Windows Credential Manager, never in files) and uploaded `.json` / `.ics` schedules, each with a colour and an on/off switch.
@@ -65,4 +65,4 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 
 ## Accessibility & Inclusion
 
-Touch targets are at least 44 px (the planner was tested on a Windows touch tablet). Text and controls must stay usable at 150% display scaling. Keyboard-only editing of the canvas is not supported yet (a recorded decision in `docs/decisions.md`); the side panel must be fully keyboard-usable.
+Touch targets are at least 44 px (the planner was tested on a Windows touch tablet). Text and controls must stay usable at 150% display scaling. Components on the preview are moved, resized and opened by keyboard too, and cards are opened by keyboard; what only a pointer can do, such as dragging on the calendar, has a button beside it in the sidebar. The sidebar must be fully keyboard-usable.

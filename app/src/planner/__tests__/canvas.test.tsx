@@ -32,6 +32,17 @@ test("dragging a zone by pointer moves it on the grid", () => {
   expect(r.y).toBeCloseTo(0);
 });
 
+test("a click moves nothing, not even a zone off the icon grid", () => {
+  // As after Windows' icon spacing changed: x 130 is between two columns.
+  const layout = plannerState().settings.layout;
+  layout.items = [{ ...layout.items.find((i) => i.id === "zone-1")!, rect: { x: 130 / 1920, y: 0, w: 100 / 1920, h: 1 } }];
+  const { onChange } = setup(layout);
+  const frame = screen.getByTestId("frame-zone-1");
+  drag(frame, [150, 500], [152, 501]);
+  expect(onChange).not.toHaveBeenCalled();
+  expect(frame.style.left).toBe("130px");
+});
+
 test("a drop onto another item snaps back", () => {
   const { onChange } = setup();
   const frame = screen.getByTestId("frame-zone-1");

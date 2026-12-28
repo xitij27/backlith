@@ -3,7 +3,7 @@
 // reads like a skyline. docs/mockups/Skyline.dc.html.
 import { fitCount, skylineFillPx } from "../fit";
 import { formatHours } from "../format";
-import { theme } from "../theme";
+import { dim, theme } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
 import { AllDayChips, DayName, EventRow, LEVEL_LABEL, ROW_PX } from "./parts";
 
@@ -35,7 +35,7 @@ export function Skyline({ week, settings, colors, height, locale }: StyleProps) 
               <span style={{ fontSize: 13, fontWeight: 500, color: packed ? "#FFB8A8" : theme.soft }}>{LEVEL_LABEL[day.level]}</span>
             </div>
             <div style={{ position: "relative", padding: "16px 14px", display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ opacity: day.isPast ? 0.55 : 1, display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ opacity: day.isPast ? dim(0.55) : 1, display: "flex", flexDirection: "column", gap: 6 }}>
                 <DayName day={day} locale={locale} />
                 <AllDayChips day={day} colors={colors} showTitles={settings.showTitles} />
               </div>

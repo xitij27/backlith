@@ -464,43 +464,10 @@ label.row:hover {
   gap: 4px;
 }
 
-/* ---------- Selector bar and stepper ---------- */
+/* ---------- Stepper ---------- */
 
-.selector {
-  position: relative;
-  display: flex;
-  gap: 4px;
-}
-.selector [role="tab"] {
-  position: relative;
-  min-height: 40px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text-2);
-  font: inherit;
-  cursor: default;
-}
-.selector [role="tab"]:hover {
-  background: var(--fill-subtle-hover);
-  color: var(--text);
-}
-.selector [role="tab"][aria-selected="true"] {
-  color: var(--text);
-  font-weight: 600;
-}
-.pill {
-  position: absolute;
-  bottom: 2px;
-  height: 3px;
-  width: 16px;
-  border-radius: 2px;
-  background: var(--accent);
-  transition: transform 250ms var(--ease);
-  pointer-events: none;
-}
 .steps {
+  flex: 1;
   display: flex;
   gap: 4px;
   margin: 0;
@@ -537,7 +504,7 @@ label.row:hover {
   color: var(--text);
   font-weight: 600;
 }
-/* The same accent pill as under the selected tab. */
+/* The accent pill, as beside the selected component. */
 .steps li[aria-current="step"]::after {
   content: "";
   position: absolute;
@@ -552,7 +519,7 @@ label.row:hover {
   color: var(--accent-text);
 }
 
-/* ---------- Choice cards (radio) ---------- */
+/* ---------- Choice cards: a radio for one of several, or a button that adds a component ---------- */
 
 .choices {
   display: grid;
@@ -571,11 +538,27 @@ label.row:hover {
   border-radius: 8px;
   border: 1px solid var(--stroke-card);
   background: var(--card);
+  color: var(--text);
+  font: inherit;
   text-align: center;
   cursor: default;
+  transition: background-color 83ms linear;
 }
 .choice:hover {
   background: var(--card-hover);
+}
+.choice .titled {
+  justify-content: center;
+}
+button.choice:active {
+  background: var(--fill-subtle-pressed);
+}
+button.choice:disabled {
+  background: transparent;
+  color: var(--text-2);
+}
+button.choice:disabled svg {
+  opacity: 0.7;
 }
 .choice input {
   position: absolute;
@@ -705,7 +688,7 @@ label.row:hover {
     transform: scale(1.05);
   }
 }
-/* Switching between Layout & settings and Add events (see `smoothly` in Planner.tsx). */
+/* Opening a component and going back (see `smoothly` in Planner.tsx). */
 ::view-transition-group(*),
 ::view-transition-old(*),
 ::view-transition-new(*) {
@@ -796,7 +779,20 @@ label.row:hover {
   border-left: 1px solid var(--stroke-card);
 }
 .pane > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
   padding: 8px 12px 4px;
+}
+.pane > header > h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Without Back before it, the title lines up with the page below. */
+.pane > header > h2:first-child {
+  padding-left: 4px;
 }
 .pane > .content {
   /* Holds the hidden file inputs (.visually-hidden), which would otherwise
@@ -865,19 +861,52 @@ label.row:hover {
 .caption.bad {
   color: var(--critical);
 }
-.zone-row {
-  position: relative;
-  min-height: 48px;
-  cursor: default;
+/* A component in the list, or one of your events: a setting row that opens. */
+.rows {
+  overflow: hidden; /* a row's hover fill keeps to the card's corners */
 }
-.zone-row:hover {
+.item-row {
+  position: relative;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  transition: background-color 83ms linear;
+}
+.item-row:hover {
   background: var(--card-hover);
 }
-.zone-row[aria-selected="true"] {
+.item-row:active {
+  background: var(--fill-subtle-pressed);
+}
+.item-row:focus-visible {
+  outline-offset: -3px;
+}
+.item-row > .grow + .icon {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.item-row .caption {
+  display: block;
+}
+.titled {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.item-row .titled > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-row[aria-current] {
   background: var(--fill-subtle-hover);
 }
-/* Windows' list selection pill, the same one as under the selected tab. */
-.zone-row[aria-selected="true"]::before {
+/* Windows' list selection pill, the same one as under the current step. */
+.item-row[aria-current]::before {
   content: "";
   position: absolute;
   left: 4px;
@@ -887,6 +916,10 @@ label.row:hover {
   margin-top: -8px;
   border-radius: 2px;
   background: var(--accent);
+}
+/* Taking a component away sits apart from its settings. */
+.remove {
+  margin-top: 16px;
 }
 
 /* ---------- The screen preview ---------- */
@@ -900,7 +933,7 @@ label.row:hover {
   outline: 1px solid var(--stroke-surface);
   box-shadow: var(--shadow-flyout);
   user-select: none;
-  view-transition-name: screen; /* Layout & settings <-> Add events: the preview morphs to its new size */
+  view-transition-name: screen; /* The screen <-> one component of it: the one morphs into the other */
 }
 .frame {
   position: absolute;
@@ -1054,15 +1087,8 @@ label.row:hover {
   margin: -6px -8px -6px 0;
 }
 
-/* ---------- The preview's modes: Arrange, and Add events ---------- */
+/* ---------- The event box's Event / Deadline switch ---------- */
 
-.modes {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .segmented {
   display: inline-flex;
   gap: 2px;
@@ -1082,6 +1108,18 @@ label.row:hover {
   box-shadow: 0 0 0 1px var(--stroke-control);
   font-weight: 600;
 }
+/* ---------- One component on the stage, to edit what's in it ---------- */
+
+/* Done cards and past events are faint on the wallpaper; here they are read and changed. */
+.board,
+.calendar-stage {
+  --dim: 0.8;
+}
+
+.calendar-stage {
+  cursor: cell;
+  touch-action: none;
+}
 .slot-ghost {
   position: absolute;
   border-radius: 4px;
@@ -1089,22 +1127,34 @@ label.row:hover {
   outline: 1px solid var(--preview-accent);
   pointer-events: none;
 }
-
-/* Edit boards: the boards at full size, as many beside each other as fit. */
-.boards {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  user-select: none;
-}
-.boards [data-board] {
+.board [data-board] {
+  border-radius: 8px;
   cursor: pointer;
 }
+/* A click here adds a card: the empty place every column keeps under its last one. */
+.board [data-board]::after {
+  content: "+ Add a card";
+  display: block;
+  padding: 12px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.board [data-board]:hover:not(:has([data-card]:hover))::after {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
 /* A finger on a card drags it; anywhere else it scrolls. */
-.boards [data-card] {
+.board [data-card] {
   cursor: grab;
   touch-action: none;
+}
+.board [data-card]:hover {
+  outline: 1px solid rgba(255, 255, 255, 0.35);
+}
+.board [data-card]:focus-visible {
+  outline: 2px solid var(--preview-accent);
 }
 /* The card being dragged, just off the pointer. */
 .held-card {
@@ -1147,20 +1197,11 @@ details dd {
   margin: 0;
 }
 
-/* Add events: the settings pane steps aside and the stage takes the whole width. */
-.workspace.no-pane {
-  grid-template-columns: minmax(0, 1fr);
-}
-.pane[hidden] {
-  display: none;
-}
-/* A tab with unapplied changes: the same dot as "Not applied yet" in the command bar. */
-.selector [role="tab"] .mark {
-  display: inline-block;
+/* A component with unapplied changes: the same dot as "Not applied yet" in the command bar. */
+.mark {
+  flex: none;
   width: 6px;
   height: 6px;
-  margin-left: 6px;
-  vertical-align: middle;
   border-radius: 3px;
   background: var(--accent);
 }
@@ -1187,7 +1228,11 @@ details dd {
   color: var(--text);
 }
 
-/* Notes read in one glance: keep their lines to a comfortable length. */
+/* Notes read in one glance: keep their lines to a comfortable length, with the action right after them and the close button at the end. */
 .notice .infobar > .grow {
+  flex: 0 1 auto;
   max-width: 75ch;
+}
+.notice .infobar .close {
+  margin-left: auto;
 }

@@ -34,10 +34,10 @@ export function ApplyBar(props: Props) {
         </button>
       ) : (
         <>
-          <button type="button" className="btn subtle square" aria-label="Undo layout change" title="Undo your last change to the layout, style or background (Ctrl+Z)" disabled={!props.canUndo} onClick={props.onUndo}>
+          <button type="button" className="btn subtle square" aria-label="Undo last change" title="Undo your last change (Ctrl+Z)" disabled={!props.canUndo} onClick={props.onUndo}>
             <Icon glyph={GLYPH.undo} />
           </button>
-          <button type="button" className="btn subtle square" aria-label="Redo layout change" title="Redo (Ctrl+Y)" disabled={!props.canRedo} onClick={props.onRedo}>
+          <button type="button" className="btn subtle square" aria-label="Redo last change" title="Redo (Ctrl+Y)" disabled={!props.canRedo} onClick={props.onRedo}>
             <Icon glyph={GLYPH.redo} />
           </button>
           {props.pending && (
@@ -89,7 +89,7 @@ export function AutoArrangeDialog({ autoArrange, alignToGrid, onContinue, onSave
       }
     >
       <p>To keep your icons inside their zones, Backlith turns off {names} in Windows. Restore › “Put my icons back” undoes it.</p>
-      <p className="hint">If you leave your icons, your new wallpaper is still set, but Windows decides where icons go, so they may cover your calendar.</p>
+      <p className="hint">If you leave your icons, your new wallpaper is still set, but Windows decides where icons go, so they may cover your components.</p>
     </Dialog>
   );
 }

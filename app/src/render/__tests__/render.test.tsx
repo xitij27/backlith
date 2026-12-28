@@ -257,7 +257,7 @@ test("a board shows its name, its columns and as many cards as fit", () => {
   expect(within(todo).getByText("6")).toBeInTheDocument();
   expect(doing.querySelector("[data-card]")).toBeNull();
   // What's done is dimmed, like past events.
-  expect(done.querySelector<HTMLElement>("[data-card]")!.style.opacity).toBe("0.45");
+  expect(done.querySelector<HTMLElement>("[data-card]")!.style.opacity).toBe("var(--dim, 0.45)");
 });
 
 test("a narrow, tall board stacks its columns", () => {

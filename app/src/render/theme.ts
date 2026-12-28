@@ -19,6 +19,12 @@ export const theme = {
   display: "'Space Grotesk', Inter, system-ui, sans-serif",
 } as const;
 
+/** What everything on the wallpaper inherits. The line height too: the planner's page has one of its own, and its preview must match the picture. */
+export const inherited = { color: theme.text, fontFamily: theme.body, lineHeight: "normal" } as const;
+
+/** How far what's done or past fades. Where it is edited, the planner sets --dim, so that it can still be read. */
+export const dim = (opacity: number) => `var(--dim, ${opacity})`;
+
 /** `#RRGGBB` at the given opacity, as `#RRGGBBAA`. */
 export function tint(hex: string, opacity: number): string {
   const a = Math.round(Math.min(1, Math.max(0, opacity)) * 255)

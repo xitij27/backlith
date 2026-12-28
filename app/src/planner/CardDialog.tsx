@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Adding, changing, moving or deleting a card on a board: the box that opens
-// from the preview in "Edit boards" mode. Cards are saved at once, like events.
+// from the board's page. Cards are saved at once, like events, or with the board when it is new.
 import { useState } from "react";
 import type { BoardSettings } from "../generated/BoardSettings";
 import type { CardSpot } from "./cards";

@@ -13,20 +13,22 @@ Before you start: note the Windows version and system type (Settings › System 
 ## The planner
 
 - [ ] **Expect:** the preview shows the screen with the taskbar drawn like a Windows taskbar (Start, search, app icons, tray, clock, and the word "Taskbar") on the edge where yours is.
-- [ ] Drag and resize the calendar and a zone. **Expect:** they snap to the icon grid, can't overlap, and stay above the taskbar.
+- [ ] Drag and resize the calendar and a zone. **Expect:** they snap to the icon grid, can't overlap, and stay above the taskbar. A plain click moves nothing; it marks the component in the list. A double-click opens it.
+- [ ] In the sidebar, click the calendar, a board, an icon zone and Background in turn, going back each time. **Expect:** the calendar and the board fill the left side, the other two keep the screen there, and the change is smooth. Back returns to the list.
+- [ ] Open the calendar, choose Remove from desktop, and press Apply. **Expect:** the wallpaper has no calendar, and a reminder still shows. Add it again from the list and press Apply: it is back with all its calendars.
 - [ ] Add a calendar link (a real secret ICS address). **Expect:** it reports its events; it's stored in Credential Manager, not in `%APPDATA%\Backlith\settings.json`. Try a very long link too.
 - [ ] Upload a timetable (`schemas/schedule-v1.example.json`) and a broken one. **Expect:** the good one shows in the week; the broken one gives exact errors, and "Copy errors" copies them.
 - [ ] Untick and tick "Start Backlith when I sign in to Windows". **Expect:** the `Backlith` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` goes and comes back, pointing at the installed exe.
 
-- [ ] Style › "Days shown": try "Today", "Next 3 days" and "Next 28 days". **Expect:** one column, three columns, and four rows of weeks with today first.
+- [ ] Calendar › "Days shown": try "Today", "Next 3 days" and "Next 28 days". **Expect:** one column, three columns, and four rows of weeks with today first.
 
 ## Events, reminders and boards
 
-- [ ] In Add events, add an event two minutes from now with "Remind me: At the time". **Expect:** as that minute starts, a Windows notification with the title and "Now", which stays until you press Snooze or Dismiss. Snooze brings it back.
+- [ ] Open the calendar and add an event two minutes from now with "Remind me: At the time". **Expect:** as that minute starts, a Windows notification with the title and "Now", which stays until you press Snooze or Dismiss. Snooze brings it back.
 - [ ] Add one that repeats every day with a reminder a few minutes from now, quit Backlith from the tray, wait until it has passed, and start Backlith. **Expect:** the reminder shows with "… minutes ago", once; quitting and starting again doesn't repeat it.
 - [ ] Click a later repeat of that event. **Expect:** the box shows its first day; "Delete every repeat" removes them all, and Undo brings them back.
-- [ ] On the Layout tab, add three boards and name them, and press Apply. **Expect:** they sit under each other beside the calendar, on the wallpaper too, and the icons stay out of them.
-- [ ] In Edit boards, add a card, and drag it to Done by mouse and, on a touchscreen, by finger. **Expect:** the wallpaper follows within seconds, without an Apply.
+- [ ] Add three boards from the list, open each to name it and give it a card, and press Apply. **Expect:** they sit under each other beside the calendar, on the wallpaper too, with their cards, and the icons stay out of them.
+- [ ] Open a board, add a card, and drag it to Done by mouse and, on a touchscreen, by finger. **Expect:** the wallpaper follows within seconds, without an Apply.
 
 - [ ] Connect an AI agent as the README says, with the planner closed, and ask it for a board with three cards and an event with a reminder. **Expect:** the wallpaper shows them within seconds. With the planner open, the agent says to close it first; with Backlith quit, that it isn't running.
 

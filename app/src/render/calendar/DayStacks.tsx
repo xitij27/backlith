@@ -3,7 +3,7 @@
 // hour or more shown as free time. docs/mockups/DayStacks.dc.html.
 import { fitCount } from "../fit";
 import { formatHours } from "../format";
-import { ink, theme, tint } from "../theme";
+import { dim, ink, theme, tint } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
 import { AllDayChips, DayName, eventData, FullnessBar, hiddenTitle, LEVEL_LABEL, levelColor, oneLine, whenText } from "./parts";
 
@@ -43,9 +43,10 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
               overflow: "hidden",
             }}
           >
-            <div style={{ height: DAY_STACK_HEAD_PX - 32, display: "flex", flexDirection: "column", gap: 8, opacity: day.isPast ? 0.55 : 1 }}>
+            <div style={{ height: DAY_STACK_HEAD_PX - 32, display: "flex", flexDirection: "column", gap: 8, opacity: day.isPast ? dim(0.55) : 1 }}>
               <DayName day={day} locale={locale} />
-              <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+              {/* In a narrow column the level goes under the hours, rather than break "1h 30m" in two. */}
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 10 }}>
                 <span style={{ fontFamily: theme.display, fontSize: 32, fontWeight: 600, lineHeight: 1, color: day.level === "packed" ? theme.packed : theme.text }}>{formatHours(day.bookedMinutes)}</span>
                 <span style={{ fontSize: 13, fontWeight: 500, color: levelColor(day) }}>{LEVEL_LABEL[day.level]}</span>
               </div>
@@ -57,7 +58,7 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
                 const range = whenText(it.start, it.end, locale);
                 if (it.kind === "free") {
                   return (
-                    <div key={i} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: "8px 12px", borderRadius: 10, border: "1px dashed rgba(255,255,255,0.18)", display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, fontSize: 12, color: theme.muted, opacity: it.done ? 0.45 : 1 }}>
+                    <div key={i} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: "8px 12px", borderRadius: 10, border: "1px dashed rgba(255,255,255,0.18)", display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, fontSize: 12, color: theme.muted, opacity: it.done ? dim(0.45) : 1 }}>
                       <span style={{ fontWeight: 600, color: theme.soft }}>{`${formatHours(it.end - it.start)} free`}</span>
                       <span style={oneLine}>{range}</span>
                     </div>
@@ -66,7 +67,7 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
                 const color = colors.get(it.calendarId) ?? theme.fallbackCalendar;
                 const due = it.start === it.end;
                 return (
-                  <div key={i} {...eventData(it.calendarId, it.title, it.start, it.end)} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: due ? "8px 12px 8px 9px" : "8px 12px", borderRadius: 10, background: tint(color, it.counts && !due ? 0.2 : 0.08), borderLeft: due ? `3px solid ${color}` : undefined, color: ink(color), opacity: it.done ? 0.45 : 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minWidth: 0 }}>
+                  <div key={i} {...eventData(it.calendarId, it.title, it.start, it.end)} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: due ? "8px 12px 8px 9px" : "8px 12px", borderRadius: 10, background: tint(color, it.counts && !due ? 0.2 : 0.08), borderLeft: due ? `3px solid ${color}` : undefined, color: ink(color), opacity: it.done ? dim(0.45) : 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minWidth: 0 }}>
                     <span style={{ ...oneLine, fontSize: 12, opacity: 0.8 }}>{range}</span>
                     <span data-testid="event-title" style={{ ...oneLine, fontSize: 14, fontWeight: 600 }}>
                       {settings.showTitles ? it.title : hiddenTitle(it.start, it.end)}
