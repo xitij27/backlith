@@ -2,6 +2,18 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
+## Not released yet — a quieter window
+
+- **Much less on the screen at once.** Around the open calendar there are 11 things to press instead of 20, and 19 words instead of 63. The list on the left is all that is always there.
+- **The red light behind the screen is gone,** and so are the frame, the floor and the line of help. The window has one calm background, in light and in dark.
+- **Options open when you ask for them.** The open calendar or board has "Options" in its row: which calendars show, the style and the days, or one list or columns.
+- **The open calendar shows just your days:** without how full each is, and with every second hour. Your wallpaper stays as it was.
+- **Adding an event asks for a title, a day and two times.** Repeats, reminders and deadlines are behind one line.
+- **Add a component › Calendar** connects another calendar. The background is in Settings.
+- Undo and Redo are there only when there is something to undo, and "On your desktop" shows for a moment after a change.
+- A calendar that can't be reached is marked in the list on the left.
+- New event in the night starts at 9 am, not at the next hour.
+
 ## 1.5.0 — components, no more Apply, and a look of its own (28 December 2026)
 
 - **There is no Apply any more.** Whatever you change is on your desktop about a second later, and the planner says when it is. If something can't get there, it says why. Undo and Redo go back and forth through everything, also events and cards.

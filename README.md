@@ -70,10 +70,11 @@ Each CI run also builds both installers, which you can download from the run's a
 
 From then on, the planner's sidebar lists everything on your desktop. Click something to open it:
 
-- **Calendar:** drag down a day to add an event, and pick the style and the days shown.
-- **A board:** type, tick off and drag cards. Under Look, choose one list or columns.
-- **My desktop:** drag things to move them, or an edge to resize them. They snap to the desktop's icon grid. Add more components on the left.
-- **Background:** a picture or a colour behind it all.
+- **Calendar:** drag down a day to add an event. **Options**, in its row, has your calendars, the style and the days shown.
+- **A board:** type, tick off and drag cards. **Options**, in its row, makes it one list or columns.
+- **My desktop:** drag things to move them, or an edge to resize them. They snap to the desktop's icon grid.
+- **Add a component:** another calendar, a board or an icon zone.
+- **Settings:** a picture or a colour behind it all, and whether Backlith starts with Windows.
 
 There is nothing to save: each change goes onto your desktop by itself.
 
@@ -121,7 +122,7 @@ Connect it once, from version 1.4.0 on. The command is Backlith's own program wi
 
 The agent can read what's on in all your calendars, add and remove your own events, add boards, change their cards, change how the calendar looks, and add a timetable. It can't move your icons, remove a board or a calendar, or see your calendar links. Backlith has to be running, with its planner closed: while the planner is open, an agent can only read. If the agent loses Backlith after an update, restart the agent's app.
 
-A chatbot on a website can't reach programs on your PC. For a timetable, it can still write one for you to paste: planner › Calendar › Connect a calendar › "A photo, PDF or web page".
+A chatbot on a website can't reach programs on your PC. For a timetable, it can still write one for you to paste: planner › Add a component › Calendar › "A photo, PDF or web page".
 
 ### Uninstalling
 

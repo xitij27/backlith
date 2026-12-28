@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Small pieces the planner is made of, styled by planner.css.
-import { useEffect, useId, useRef, type ReactElement, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useEffect, useRef, type ReactNode, type SelectHTMLAttributes } from "react";
 
 /** Glyphs in Windows' icon font (Segoe Fluent Icons, or Segoe MDL2 Assets on Windows 10). */
 export const GLYPH = {
@@ -19,13 +19,9 @@ export const GLYPH = {
   zone: 0xe8a9,
   picture: 0xe8b9,
   settings: 0xe713,
-  link: 0xe71b,
-  file: 0xe8a5,
-  camera: 0xe722,
   open: 0xe8a7,
   copy: 0xe8c8,
   check: 0xe73e,
-  minus: 0xe738,
   error: 0xe783,
 } as const;
 
@@ -53,22 +49,6 @@ export function Section({ title, children }: { title: string; children: ReactNod
       <h3>{title}</h3>
       {children}
     </section>
-  );
-}
-
-/** One of several looks, each shown as a small drawing of it. */
-export function Looks<T extends string>({ label, looks, value, onChange }: { label: string; looks: { value: T; label: string; drawing: () => ReactElement }[]; value: T; onChange: (value: T) => void }) {
-  const name = useId();
-  return (
-    <div className="looks" role="radiogroup" aria-label={label}>
-      {looks.map(({ value: look, label, drawing: Drawing }) => (
-        <label key={look} className="look">
-          <input type="radio" name={name} checked={look === value} onChange={() => onChange(look)} />
-          <Drawing />
-          <span>{label}</span>
-        </label>
-      ))}
-    </div>
   );
 }
 

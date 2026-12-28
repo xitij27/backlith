@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import type { PlannerState } from "../../generated/PlannerState";
 import { calendarName } from "../Connect";
 import { Planner } from "../Planner";
-import { fakeCore, open, plannerState } from "./fixture";
+import { fakeCore, open, options, plannerState, row } from "./fixture";
 
 const writeText = vi.fn(async () => {});
 Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -17,7 +17,10 @@ async function connect(place: string, extra: Parameters<typeof fakeCore>[2] = {}
   const core = fakeCore(state, [], extra);
   render(<Planner api={core.api} locale="en-GB" />);
   await open("Calendar");
-  if (state.settings.calendars.length > 0) click("Connect a calendar");
+  if (state.settings.calendars.length > 0) {
+    options();
+    click("Connect a calendar");
+  }
   click(new RegExp(`^${place}`));
   return core;
 }
@@ -35,8 +38,10 @@ test("without a calendar yet, opening the calendar asks where it is, and can be 
   render(<Planner api={fakeCore(state).api} locale="en-GB" />);
   await open("Calendar");
   expect(screen.getByRole("heading", { name: "Where is your calendar?" })).toBeInTheDocument();
-  expect(["Google Calendar", "Outlook", "iCloud", "A photo, PDF or web page", "A calendar file", "Somewhere else"].map((n) => button(new RegExp(`^${n}`)))).toHaveLength(6);
-  click("Not now, I'll add my own events");
+  expect(["Google Calendar", "Outlook", "iCloud", "A photo, PDF or web page", "A calendar file", "Another calendar with a link"].map((n) => button(new RegExp(`^${n}`)))).toHaveLength(6);
+  // The way over a chatbot says so: it was missed once, without the word.
+  expect(button(/^A photo, PDF or web page/)).toHaveTextContent("An AI chatbot reads it, with a prompt");
+  click("Not now");
   expect(screen.getByTestId("calendar-stage")).toBeInTheDocument();
 });
 
@@ -50,11 +55,12 @@ test("a pasted link is connected at once, named after its service, and its event
   expect(core.api.addLink).toHaveBeenCalledExactlyOnceWith("Google calendar", expect.stringMatching(/^#[0-9A-F]{6}$/), LINK);
   expect(plannerState().settings.calendars.map((c) => c.color)).not.toContain(core.state.settings.calendars.at(-1)!.color);
   expect(screen.getByTestId("calendar-stage")).toBeInTheDocument();
+  options();
   expect(await screen.findByLabelText("Show Google calendar")).toBeInTheDocument();
 });
 
 test("a typed link waits for Connect, and what is wrong with one is told where it is", async () => {
-  const core = await connect("Somewhere else", { addLink: vi.fn(async () => Promise.reject("the calendar server answered 404")) });
+  const core = await connect("Another calendar with a link", { addLink: vi.fn(async () => Promise.reject("the calendar server answered 404")) });
   expect(button("Connect")).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Paste the link here"), { target: { value: "https://example.com/work.ics" } });
   expect(core.api.addLink).not.toHaveBeenCalled();
@@ -134,6 +140,16 @@ test("a calendar of the same name is only replaced when asked to", async () => {
   expect(await screen.findByText("Added it to your calendar: 30 events in the next 8 weeks.")).toBeInTheDocument();
 });
 
+test("adding a calendar connects one more to the calendar that is there", async () => {
+  render(<Planner api={fakeCore().api} locale="en-GB" />);
+  await open("Add a component");
+  click(/^Calendar ?From/);
+  expect(screen.getByRole("heading", { name: "Where is your calendar?" })).toBeInTheDocument();
+  expect(await row("Calendar")).toHaveAttribute("aria-current", "page");
+  click("Cancel");
+  expect(screen.getByTestId("calendar-stage")).toBeInTheDocument();
+});
+
 describe("a connected calendar", () => {
   async function setup(state = plannerState()) {
     const core = fakeCore(state);
@@ -145,6 +161,7 @@ describe("a connected calendar", () => {
 
   test("is switched, renamed and recoloured where it is listed", async () => {
     const { api } = await setup();
+    options();
     fireEvent.click(screen.getByLabelText(`Show ${work().name}`));
     await waitFor(() => expect(api.updateSource).toHaveBeenLastCalledWith("work", work().name, work().color, false));
     click(work().name);
@@ -156,10 +173,14 @@ describe("a connected calendar", () => {
     await waitFor(() => expect(api.updateSource).toHaveBeenLastCalledWith("work", expect.any(String), "#4FBF9F", expect.any(Boolean)));
   });
 
-  test("that can't be reached says since when, and what that means", async () => {
-    await setup({ ...plannerState(), sources: [{ id: "work", ok: false, message: "unreachable since 10:20", eventCount: 12 }] });
+  test("that can't be reached is marked in the sidebar, and its options say since when and what that means", async () => {
+    render(<Planner api={fakeCore({ ...plannerState(), sources: [{ id: "work", ok: false, message: "unreachable since 10:20", eventCount: 12 }] }).api} locale="en-GB" />);
+    // Seen from anywhere, while the options are closed.
+    expect(await screen.findByRole("img", { name: `${work().name}: unreachable since 10:20` })).toBeInTheDocument();
+    await open(`Calendar ${work().name}: unreachable since 10:20`);
+    options();
     expect(screen.getByText("unreachable since 10:20")).toBeInTheDocument();
-    click(new RegExp(work().name));
+    click(new RegExp(`^${work().name}`));
     expect(screen.getByText(/^Backlith keeps showing the last copy it got\./)).toBeInTheDocument();
   });
 
@@ -167,6 +188,7 @@ describe("a connected calendar", () => {
     const state = plannerState();
     state.settings.calendars.push({ id: "mine", name: "My events", color: "#8FD15A", enabled: true, kind: { kind: "schedule", file: "my-events.json" } });
     const { api } = await setup(state);
+    options();
     click(work().name);
     click("Remove this calendar");
     expect(screen.getByText("You can connect it again later.")).toBeInTheDocument();

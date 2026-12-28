@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { CalendarToolSettings } from "../../generated/CalendarToolSettings";
 import { CalendarLook } from "../CalendarLook";
+import { pick, picked } from "./fixture";
 
 const settings: CalendarToolSettings = { style: "timeGrid", week: { mode: "thisWeek", days: 7, showWeekend: true, fullDayMinutes: 480 }, calendarIds: [], showTitles: true, dayStartHour: 7, dayEndHour: 22 };
 
@@ -11,35 +12,30 @@ function setup(start: Partial<CalendarToolSettings> = {}) {
   return onChange;
 }
 
+const list = (label: string) => screen.getByLabelText<HTMLSelectElement>((text) => text.startsWith(label));
+
 test("the three styles are there to pick from", () => {
   const onChange = setup();
-  expect(within(screen.getByRole("radiogroup", { name: "Style" })).getAllByRole("radio").map((r) => r.closest("label")!.textContent)).toEqual(["Time grid", "Day stacks", "Skyline"]);
-  expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
-  fireEvent.click(screen.getByRole("radio", { name: "Skyline" }));
+  expect([...list("Style").options].map((o) => o.text)).toEqual(["Time grid", "Day stacks", "Skyline"]);
+  expect(picked("Style")).toBe("Time grid");
+  pick("Style", "Skyline");
   expect(onChange).toHaveBeenLastCalledWith({ ...settings, style: "skyline" });
 });
 
-test("it shows this week, or from today on", () => {
+test("it shows this week, or up to 31 days from today", () => {
   const onChange = setup();
-  expect(screen.getByRole("button", { name: "This week" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.queryByLabelText("Days shown")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "From today" }));
-  expect(onChange).toHaveBeenLastCalledWith({ ...settings, week: { ...settings.week, mode: "next7Days" } }, undefined);
+  expect([...list("Days").options].map((o) => o.text)).toHaveLength(32);
+  expect([...list("Days").options].slice(0, 3).map((o) => o.text)).toEqual(["This week", "Today", "2 days from today"]);
+  expect(picked("Days")).toBe("This week");
+  pick("Days", "28 days from today");
+  expect(onChange).toHaveBeenLastCalledWith({ ...settings, week: { ...settings.week, mode: "next7Days", days: 28 } }, undefined);
 });
 
-test("from today on, the number of days is stepped or typed, from 1 to 31", () => {
-  const week = { ...settings.week, mode: "next7Days" as const, days: 31 };
-  const onChange = setup({ week });
-  const days = (n: number) => ({ ...settings, week: { ...week, days: n } });
-  expect(screen.getByRole("button", { name: "More days" })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Fewer days" }));
-  // As one step to undo, however many presses it takes.
-  expect(onChange).toHaveBeenLastCalledWith(days(30), "days");
-  fireEvent.change(screen.getByLabelText("Days shown"), { target: { value: "28" } });
-  expect(onChange).toHaveBeenLastCalledWith(days(28), "days");
-  for (const value of ["0", "32", ""]) fireEvent.change(screen.getByLabelText("Days shown"), { target: { value } });
-  expect(onChange).toHaveBeenCalledTimes(2);
-  expect(screen.getByText(/^More than 7 days are drawn as rows of weeks/)).toBeInTheDocument();
+test("from a number of days it goes back to this week", () => {
+  const onChange = setup({ week: { ...settings.week, mode: "next7Days", days: 3 } });
+  expect(picked("Days")).toBe("3 days from today");
+  pick("Days", "This week");
+  expect(onChange).toHaveBeenLastCalledWith({ ...settings, week: { ...settings.week, mode: "thisWeek", days: 3 } }, undefined);
 });
 
 test("the rest is under More options", () => {

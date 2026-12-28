@@ -120,6 +120,14 @@ export function drag(el: Element, from: [number, number], to: [number, number], 
 }
 export const press = (el: Element) => drag(el, [10, 10], [10, 10]);
 
-/** The row in the sidebar, once the planner has loaded. A board's has its number of cards after the name. */
-export const row = (name: string) => screen.findByRole("button", { name: new RegExp(`^${name}( \\d+)?$`) });
+/** The row in the sidebar, once the planner has loaded. */
+export const row = (name: string) => screen.findByRole("button", { name });
 export const open = async (name: string) => fireEvent.click(await row(name));
+/** Opens the options of the calendar or board that is open. */
+export const options = () => fireEvent.click(screen.getByRole("button", { name: "Options" }));
+/** Picks from a list by what it says. */
+export function pick(label: string, choice: string) {
+  const list = screen.getByLabelText<HTMLSelectElement>((text) => text.startsWith(label));
+  fireEvent.change(list, { target: { value: [...list.options].find((o) => o.text === choice)!.value } });
+}
+export const picked = (label: string) => screen.getByLabelText<HTMLSelectElement>((text) => text.startsWith(label)).selectedOptions[0].text;

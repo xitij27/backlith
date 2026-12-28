@@ -1357,7 +1357,7 @@ Rulings (Claude):
 - **New boards start with three columns,** as before, since the author said "also". Cost if wrong: one more click for each new board.
 - **A list keeps the board's size.** The author can now drag it narrower; Backlith doesn't resize what someone placed.
 - **Two choices, not a column editor:** one list or three columns. Adding and removing single columns can come when someone asks.
-- **The look extends Backlith's own logo** instead of a drawn design world: a dark slab on a floor, lit from behind, with the wallpaper's two typefaces and its coral. The light swells when a change reaches the desktop, since the desktop itself is hidden behind the window. Every colour is still a custom property, for the gamer RGB theme. The details are in `DESIGN.md`.
+- **The look extends Backlith's own logo** instead of a drawn design world: a dark slab on a floor, lit from behind, with the wallpaper's two typefaces and its coral. The light swells when a change reaches the desktop, since the desktop itself is hidden behind the window. Every colour is still a custom property, for the gamer RGB theme. The details are in `DESIGN.md`. Replaced the next day, see "A quieter window".
 - **Fluent is gone, not Windows' habits:** light and dark mode, contrast themes, Windows' icon font, Ctrl+Z, right click for the tray's menu.
 - **Agents still can't change anything while the planner is open.** It saves whole layouts, so it would overwrite them.
 
@@ -1411,6 +1411,41 @@ For the next time: `Rename-Item` on the data folder gives a first start without 
 **Published at the author's word** ("publish it once the draft is ready", 29 December 2026, 00:22). Checked first, on the draft's own files: GitHub's tests and both installers built from the tagged commit, the checksums, both update signatures against the key in `tauri.conf.json` (a changed file is refused), the version and signatures in `latest.json`, and the program inside the x64 installer, which is 1.5.0 with the same window as the build here. Afterwards `releases/latest/download/latest.json` served 1.5.0, and both installers downloaded from the addresses in it had the checked sums. The release checklist was not run on these installers: a debug build of the same version, but for two wordings, had run on the author's PC the evening before (above). The notes say what is still untried.
 
 **Still to see on the author's PC:** the automatic update from 1.4.0 to 1.5.0, and the rest of `docs/windows-checklist.md`.
+
+## A quieter window (29 December 2026)
+
+The author, with a picture of 1.5.0's open calendar on their own PC: "theres a lot of stuff on the screen and it is overwhelming for the eyes. Can you make it simpler". (The picture's title bar says 1.5.0, so it had reached their PC; whether by the automatic update or by hand wasn't said.)
+
+What was on that picture, counted on the page with made-up data, beside what is there now. "Around" leaves out the drawn calendar or screen itself:
+
+| Around | To press | Texts | Words |
+|---|---|---|---|
+| My desktop | 10 → 8 | 20 → 8 | 58 → 11 |
+| The calendar | 20 → 11 | 28 → 11 | 63 → 19 |
+| A board | 30 → 28 | 34 → 18 | 99 → 41 |
+| Connecting a calendar | 25 → 16 | 40 → 19 | 112 → 47 |
+| A new event | 29 → 17 | 36 → 16 | 72 → 26 |
+
+The cause: every option of what was open stood beside it all the time, nearly all of them things to change once in a season. And the look added its own: a red light, a frame, a floor with a line of help, and coral on six things at once.
+
+Built on the branch `simpler`, not merged or released:
+- **The sidebar is the list and nothing else.** My desktop, the components, Add a component, Settings. The logo is gone, as the title bar has it, and Background is now in Settings.
+- **"Options" at the end of the open row** shows that component's options under the list, and hides them again. An icon zone's show at once, since it has nothing else to open.
+- **One flat ground.** No light, frame, floor, dividers or shadows, and at most one coral button.
+- **Plain lists instead of pictures** for the style and the days, since the stage shows a change at once.
+- **The open calendar is drawn plainly** (`plain` in `CalendarBlock`): without the bars and "0h · Light", and with every second hour. The wallpaper is not touched, and is pixel for pixel the same.
+- **What is news comes and goes:** Undo when there is something to undo, "On your desktop" for two seconds.
+- **The event box** asks for a title, a day and two times. The rest is behind one line, which is open when the event has some of it.
+- **An icon zone's "Move to" menus** are plain text until the pointer is on them, as five boxes under each other were the loudest thing left.
+
+Rulings (Claude):
+- **The signature look of 1.5.0 goes after one day.** It was the loudest thing on the screen, and a planner is opened for a moment to do one thing. `DESIGN.md` now measures by how much there is to take in.
+- **"Options" is a word, not a gear or three dots:** it needs no guessing, and takes no line of its own. It is no second navigation, which the author doesn't want: it opens what the sidebar always showed.
+- **Some things cost a click more:** the style and one list 3 instead of 2, a new board 2 instead of 1. Adding events, cards and ticking off cost the same as before.
+- **A failing calendar is marked in its row,** as its message would otherwise be hidden with the options.
+- **The help lines are gone.** What can be done shows under the pointer: a frame and a name on the screen, a pointer that can draw on the calendar, circles and "Add a card" on a board. Cost if wrong: dragging a time on the calendar is found later; "New event" is beside it.
+
+Checked: 164 interface tests (5 new, and about 40 changed to the new arrangement) and 198 Rust tests; the 25 tasks and 25 drags with real input; axe-core in 21 states, light and dark, without a finding; 1,136 texts at 4.5:1 or more; 386 controls at least 44 px high to a finger; pictures at 1280×820 and 900×600, in light, dark and a contrast theme; the hours' two boxes in five time formats. **Not yet run on Windows.**
 
 ## Sources
 

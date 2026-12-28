@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The calendar, opened to work on: as the wallpaper draws it, but as large as
-// the window allows, so its text can be read and its hours aimed at. A press or
+// The calendar, opened to work on: as the wallpaper draws it, but with less on
+// it, and as large as the window allows, so its hours can be aimed at. A press or
 // drag on a day becomes a slot for a new event, and a click on an event says
 // which one. The renderer marks days and events with data attributes for this
 // (see TimeGrid's day columns and `eventData`).
@@ -88,13 +88,14 @@ export function CalendarStage({ settings, week, calendars, width, height, locale
   const ghost = pick?.timed && pick.a !== pick.b ? over(pick.col, pick.stage, pick.from, pick.to, span(pick)) : typed;
 
   return (
-    <div ref={root} className="slab calendar-stage" data-testid="calendar-stage" {...slots} style={{ width, height, borderRadius: 20 * scale, background: theme.ground, ...inherited }}>
+    <div ref={root} className="slab calendar-stage" data-testid="calendar-stage" {...slots} style={{ width, height, background: theme.ground, ...inherited }}>
       <div style={{ transform: `scale(${scale})`, transformOrigin: "0 0" }}>
-        <CalendarBlock settings={settings} week={week} calendars={calendars} box={{ left: 0, top: 0, width: width / scale, height: height / scale }} locale={locale} />
+        <CalendarBlock settings={settings} week={week} calendars={calendars} box={{ left: 0, top: 0, width: width / scale, height: height / scale }} locale={locale} plain />
       </div>
       {ghost && (
         <div className="slot-ghost" style={{ left: ghost.left, top: ghost.top, width: ghost.width, height: ghost.height }}>
-          <span className="when">{ghost.when}</span>
+          {/* Once the event's box is open, it says the time. */}
+          {ghost !== typed && <span className="when">{ghost.when}</span>}
         </div>
       )}
     </div>

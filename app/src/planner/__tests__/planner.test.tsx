@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import type { PlannedEvent } from "../../generated/PlannedEvent";
 import type { PlannerState } from "../../generated/PlannerState";
 import { Planner } from "../Planner";
-import { drag, fakeCore, open, plannerState, press, row, twoZones, withBoards } from "./fixture";
+import { drag, fakeCore, open, options, pick, picked, plannerState, press, row, twoZones, withBoards } from "./fixture";
 
 function setup(start: Partial<PlannerState> = {}, extra: Parameters<typeof fakeCore>[2] = {}, planned: PlannedEvent[] = []) {
   const core = fakeCore(start, planned, extra);
@@ -16,17 +16,18 @@ const click = (name: string | RegExp) => fireEvent.click(button(name));
 /** What is open, as the sidebar marks it. */
 const current = () => document.querySelector("[aria-current]")!.textContent;
 const key = (name: string, on: Element | Window = window) => fireEvent.keyDown(on, { key: name, ctrlKey: true });
-const pickStyle = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
+/** Opens the calendar and its options, where its style is. */
+const calendarOptions = async () => (await open("Calendar"), options());
+const add = async (kind: RegExp) => (await open("Add a component"), click(kind));
 
 describe("getting around", () => {
   test("the sidebar always lists everything there is, and each is one click away", async () => {
     setup(plannerState(withBoards()));
     await row("My desktop");
     const rows = () => [...document.querySelectorAll(".nav-row .name")].map((r) => r.textContent);
-    const all = ["My desktop", "Calendar", "Internship", "House", "Downloads", "Inbox", "Background", "Settings"];
+    const all = ["My desktop", "Calendar", "Internship", "House", "Downloads", "Inbox", "Add a component", "Settings"];
     expect(rows()).toEqual(all);
-    expect(await row("Internship")).toHaveTextContent("3");
-    for (const [name, shows] of [["Calendar", () => screen.getByTestId("calendar-stage")], ["Internship", () => screen.getByDisplayValue("To do")], ["Downloads", () => screen.getByTestId("preview")], ["Background", () => screen.getByText("Choose a picture")], ["Settings", () => screen.getByLabelText(/^Start with Windows/)], ["My desktop", () => screen.getByText("Add a component")]] as const) {
+    for (const [name, shows] of [["Calendar", () => screen.getByTestId("calendar-stage")], ["Internship", () => screen.getByDisplayValue("To do")], ["Downloads", () => screen.getByTestId("preview")], ["Add a component", () => screen.getByRole("button", { name: /^Board/ })], ["Settings", () => screen.getByText("Choose a picture")], ["My desktop", () => screen.getByTestId("preview")]] as const) {
       await open(name);
       expect(current()).toContain(name);
       expect(shows()).toBeInTheDocument();
@@ -49,14 +50,35 @@ describe("getting around", () => {
     expect(current()).toContain("Downloads");
   });
 
+  test("options stay out of sight until they are asked for, and close again on another component", async () => {
+    setup(plannerState(withBoards()));
+    await open("Calendar");
+    const shown = () => screen.queryByLabelText((text) => text.startsWith("Style")) !== null;
+    expect(shown()).toBe(false);
+    options();
+    expect(shown()).toBe(true);
+    expect(button("Options")).toHaveAttribute("aria-expanded", "true");
+    // Escape closes them first, and only then the calendar.
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect([shown(), current()]).toEqual([false, expect.stringContaining("Calendar")]);
+    options();
+    await open("Internship");
+    expect(screen.queryByText("Remove from desktop")).toBeNull();
+    // The whole desktop has none, and an icon zone's are what it is opened for.
+    await open("My desktop");
+    expect(screen.queryByRole("button", { name: "Options" })).toBeNull();
+    await open("Downloads");
+    expect(screen.getByLabelText("Name")).toHaveValue("Downloads");
+  });
+
   test("Escape goes back to the desktop, and keyboard focus stays with what is open", async () => {
     setup();
     const calendar = await frame("calendar");
     act(() => calendar.focus());
     fireEvent.keyDown(calendar, { key: "Enter" });
     expect(await row("Calendar")).toHaveFocus();
-    // Gone with the calendar's options, the focus goes to what is open now.
-    act(() => screen.getByRole("radio", { name: "Time grid" }).focus());
+    // Gone with the calendar, the focus goes to what is open now.
+    act(() => button("New event").focus());
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     expect(current()).toContain("My desktop");
     expect(await row("My desktop")).toHaveFocus();
@@ -64,11 +86,11 @@ describe("getting around", () => {
 
   test("each view's options start at their top", async () => {
     setup();
-    await open("Calendar");
-    const options = () => screen.getByRole("region", { name: "Options" });
-    options().scrollTop = 500;
+    await calendarOptions();
+    const region = () => screen.getByRole("region", { name: "Options" });
+    region().scrollTop = 500;
     await open("Downloads");
-    expect(options().scrollTop).toBe(0);
+    expect(region().scrollTop).toBe(0);
   });
 
   test("a double-click in the sidebar is one click: the second doesn't press what came under the pointer", async () => {
@@ -76,7 +98,7 @@ describe("getting around", () => {
     fireEvent.click(await row("Inbox"), { detail: 1 });
     fireEvent.click(button("Remove from desktop"), { detail: 2 });
     expect(await row("Inbox")).toBeInTheDocument();
-    await open("My desktop");
+    await open("Add a component");
     const board = button(/^Board/);
     fireEvent.click(board, { detail: 1 });
     fireEvent.click(board, { detail: 2 });
@@ -87,43 +109,45 @@ describe("getting around", () => {
 describe("changing the desktop", () => {
   test("a change goes onto the desktop by itself, and the window says how far it is", async () => {
     const core = setup();
-    await open("Calendar");
-    expect(screen.getByText("Your desktop is up to date")).toBeInTheDocument();
-    pickStyle("Skyline");
+    await calendarOptions();
+    // With nothing to say, it says nothing.
+    expect(screen.queryByText(/^(Updating|On|Not on) your desktop/)).toBeNull();
+    pick("Style", "Skyline");
     expect(screen.getByText("Updating your desktop")).toBeInTheDocument();
-    expect(await screen.findByText("Your desktop is up to date")).toBeInTheDocument();
+    expect(await screen.findByText("On your desktop")).toBeInTheDocument();
     expect(core.item("calendar")!.item).toMatchObject({ style: "skyline" });
   });
 
   test("a change that doesn't get there says why, and can be sent again", async () => {
     const core = setup();
     core.api.saveLayout.mockRejectedValueOnce("The disk is full.");
-    await open("Calendar");
-    pickStyle("Skyline");
+    await calendarOptions();
+    pick("Style", "Skyline");
     expect(await screen.findByText("That isn't on your desktop yet: The disk is full.")).toBeInTheDocument();
     expect(screen.getByText("Not on your desktop yet")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Skyline" })).toBeChecked();
+    expect(picked("Style")).toBe("Skyline");
     click("Try again");
-    expect(await screen.findByText("Your desktop is up to date")).toBeInTheDocument();
+    expect(await screen.findByText("On your desktop")).toBeInTheDocument();
     expect(screen.queryByText(/The disk is full/)).toBeNull();
   });
 
   test("Ctrl+Z and Ctrl+Y work from anywhere but a text field, which has its own", async () => {
     setup();
-    await open("Calendar");
-    pickStyle("Skyline");
-    key("z", screen.getByRole("radio", { name: "Skyline" }));
-    expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
+    await calendarOptions();
+    expect(screen.queryByRole("button", { name: /^(Undo|Redo)$/ })).toBeNull();
+    pick("Style", "Skyline");
+    key("z", screen.getByLabelText((text) => text.startsWith("Style")));
+    expect(picked("Style")).toBe("Time grid");
     key("y");
-    expect(screen.getByRole("radio", { name: "Skyline" })).toBeChecked();
+    expect(picked("Style")).toBe("Skyline");
     await open("Downloads");
     key("z", screen.getByLabelText("Name"));
-    expect(button("Undo")).toBeEnabled();
+    // They are there only while there is something to take back, or to bring back.
     click("Undo");
-    expect(button("Undo")).toBeDisabled();
-    expect(button("Redo")).toBeEnabled();
-    await open("Calendar");
-    expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(button("Redo")).toBeInTheDocument();
+    await calendarOptions();
+    expect(picked("Style")).toBe("Time grid");
   });
 
   test("a component dropped on another goes back, and says why", async () => {
@@ -156,10 +180,8 @@ describe("changing the desktop", () => {
 
   test("the calendar can be taken off and put back like any other component", async () => {
     setup();
-    await row("My desktop");
-    expect(screen.queryByRole("button", { name: /^Calendar Your days/ })).toBeNull();
-    await open("Calendar");
-    expect(screen.getByText("Your calendars and events are kept, and events still remind you.")).toBeInTheDocument();
+    await calendarOptions();
+    expect(screen.getByText("Your calendars and events are kept.")).toBeInTheDocument();
     click("Remove from desktop");
     expect(current()).toContain("My desktop");
     expect(screen.queryByTestId("frame-calendar")).toBeNull();
@@ -168,7 +190,7 @@ describe("changing the desktop", () => {
     expect(await frame("calendar")).toBeInTheDocument();
     expect(screen.queryByText("Removed the calendar.")).toBeNull();
     key("y");
-    fireEvent.click(screen.getByRole("button", { name: /^Calendar ?Your days/ }));
+    await add(/^Calendar ?From/);
     expect(screen.getByTestId("calendar-stage")).toBeInTheDocument();
   });
 
@@ -177,15 +199,14 @@ describe("changing the desktop", () => {
     await open("Inbox");
     click("Remove from desktop");
     expect(screen.getByText("Removed “Inbox”.")).toBeInTheDocument();
-    await open("Calendar");
-    pickStyle("Skyline");
+    await calendarOptions();
+    pick("Style", "Skyline");
     expect(screen.queryByText("Removed “Inbox”.")).toBeNull();
   });
 
   test("what was open and is then undone is no longer open", async () => {
     setup(plannerState(twoZones()));
-    await row("My desktop");
-    click(/^Board/);
+    await add(/^Board/);
     expect(screen.getByLabelText("Board name")).toBeInTheDocument();
     key("z");
     expect(current()).toContain("My desktop");
@@ -196,18 +217,23 @@ describe("changing the desktop", () => {
     const layout = plannerState().settings.layout;
     layout.items = [{ id: "zone-1", rect: { x: 0, y: 0, w: 1, h: 1 }, item: { kind: "iconZone", name: "All", takesNewIcons: true, iconOrder: [] } }];
     setup(plannerState(layout));
-    await row("My desktop");
-    click(/^Board/);
+    await add(/^Board/);
     expect(screen.getByText(/^Your desktop is full\. Make something smaller/)).toBeInTheDocument();
-    expect(current()).toContain("My desktop");
+    expect(current()).toContain("Add a component");
+  });
+
+  test("an empty desktop shows what can be added", async () => {
+    const layout = plannerState().settings.layout;
+    setup(plannerState({ ...layout, items: [] }));
+    await row("My desktop");
+    expect(button(/^Board/)).toBeInTheDocument();
   });
 });
 
 describe("icon zones", () => {
   test("a new one is named first", async () => {
     const core = setup();
-    await row("My desktop");
-    click(/^Icon zone/);
+    await add(/^Icon zone/);
     expect(screen.getByText("Added an icon zone. The calendar made room for it.")).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveFocus();
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Games" } });
@@ -219,7 +245,7 @@ describe("icon zones", () => {
   test("new icons go to one zone only, and icons can be moved without dragging", async () => {
     const core = setup(plannerState(twoZones()));
     await open("Downloads");
-    expect(screen.getByText("New icons on your desktop go into this zone.")).toBeInTheDocument();
+    expect(screen.getByText("New icons go into this zone.")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Move Projects to"), { target: { value: "zone-2" } });
     expect(screen.queryByLabelText("Move Projects to")).toBeNull();
     await open("Inbox");
@@ -247,7 +273,7 @@ describe("icon zones", () => {
 describe("the background", () => {
   test("it can be a picture from this PC, one used before, or a colour", async () => {
     const core = setup({}, { recentPictures: vi.fn(async () => ["C:\\b\\new.png", "C:\\b\\older.jpg"]) });
-    await open("Background");
+    await open("Settings");
     fireEvent.click(await screen.findByRole("button", { name: "Use older.jpg" }));
     expect(button("Use older.jpg")).toHaveAttribute("aria-pressed", "true");
     fireEvent.change(screen.getByLabelText("Choose a picture"), { target: { files: [new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "Holiday.PNG", { type: "image/png" })] } });
@@ -260,7 +286,7 @@ describe("the background", () => {
 
   test("a file that is no picture says so", async () => {
     setup({}, { saveBasePicture: vi.fn(async () => Promise.reject("That file isn't a picture.")) });
-    await open("Background");
+    await open("Settings");
     fireEvent.change(screen.getByLabelText("Choose a picture"), { target: { files: [new File(["x"], "notes.png")] } });
     expect(await screen.findByText("That file isn't a picture.")).toBeInTheDocument();
   });
@@ -270,12 +296,12 @@ describe("Backlith itself", () => {
   test("it can be switched off, and on again from anywhere", async () => {
     const core = setup();
     await open("Settings");
-    fireEvent.click(screen.getByLabelText(/^On my desktop/));
+    fireEvent.click(screen.getByLabelText("Show on my desktop"));
     expect(await screen.findByRole("button", { name: "Backlith is off. Switch it on" })).toBeInTheDocument();
     expect(core.api.pause).toHaveBeenCalled();
     await open("Calendar");
     click("Backlith is off. Switch it on");
-    expect(await screen.findByText("Your desktop is up to date")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(/^Backlith is off/)).toBeNull());
     expect(core.api.resume).toHaveBeenCalled();
   });
 
@@ -316,9 +342,9 @@ describe("Backlith itself", () => {
 
   test("closing waits until the last change is saved", async () => {
     const core = setup();
-    await open("Calendar");
+    await calendarOptions();
     expect(core.hear.close()).toBe(false);
-    pickStyle("Skyline");
+    pick("Style", "Skyline");
     expect(core.hear.close()).toBe(true);
     await waitFor(() => expect(core.api.closeWindow).toHaveBeenCalled());
     expect(core.item("calendar")!.item).toMatchObject({ style: "skyline" });
@@ -326,9 +352,9 @@ describe("Backlith itself", () => {
 
   test("if the last change can't be saved, the window stays to say so, and closes the next time", async () => {
     const core = setup();
-    await open("Calendar");
+    await calendarOptions();
     core.api.saveLayout.mockRejectedValue("The disk is full.");
-    pickStyle("Skyline");
+    pick("Style", "Skyline");
     act(() => void core.hear.close());
     expect(await screen.findByText(/The disk is full/)).toBeInTheDocument();
     expect(core.api.closeWindow).not.toHaveBeenCalled();
@@ -348,7 +374,7 @@ describe("the first start", () => {
     expect(await screen.findByRole("heading", { name: "What would you like on your desktop?" })).toBeInTheDocument();
     // An example, so that it doesn't look empty, and it is said to be one.
     expect(screen.getAllByText("Team stand-up").length).toBeGreaterThan(0);
-    expect(screen.getByText("This is your screen. The events are only an example.")).toBeInTheDocument();
+    expect(screen.getByText("Your screen, with made-up events")).toBeInTheDocument();
     expect(core.calls).toEqual([]);
     click("Put it on my desktop");
     expect(await screen.findByRole("heading", { name: "Where is your calendar?" })).toBeInTheDocument();
@@ -363,7 +389,7 @@ describe("the first start", () => {
     expect(screen.getAllByTestId(/^frame-board/)).toHaveLength(1);
     fireEvent.click(screen.getByRole("switch", { name: /^Calendar/ }));
     fireEvent.click(screen.getByRole("switch", { name: /^Icon zone/ }));
-    expect(screen.queryByText(/only an example/)).toBeNull();
+    expect(screen.queryByText(/made-up events/)).toBeNull();
     click("Put it on my desktop");
     // No zone, so the icons are left alone; no calendar, so the board opens.
     expect(await screen.findByLabelText("Board name")).toBeInTheDocument();

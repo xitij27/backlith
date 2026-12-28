@@ -60,8 +60,9 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 
 1. What you see is what's on the desktop: a change lands there by itself, the window says when it has, and every change can be undone.
 2. Show, don't name: draw the real screen, taskbar and icons rather than explain them, and don't label what a heading already says.
-3. The first run asks one question; later visits find things fast, and change them where they are.
-4. Light on the machine: the planner is the only heavy part, and it closes when done.
+3. Quiet: only what is needed now is on the screen, and the rest is one press away. The author found 1.5.0's window "overwhelming for the eyes".
+4. The first run asks one question; later visits find things fast, and change them where they are.
+5. Light on the machine: the planner is the only heavy part, and it closes when done.
 
 ## Accessibility & Inclusion
 

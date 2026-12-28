@@ -4,7 +4,7 @@ import type { PlannedEvent } from "../../generated/PlannedEvent";
 import type { PlannerState } from "../../generated/PlannerState";
 import { happensOn, MY_EVENTS_FILE } from "../events";
 import { Planner } from "../Planner";
-import { drag, fakeCore, open, plannerState } from "./fixture";
+import { drag, fakeCore, open, options, plannerState } from "./fixture";
 
 const CLIMBING: PlannedEvent = { title: "Climbing", date: "2026-11-26", start: "18:00", end: "19:00" };
 
@@ -71,6 +71,8 @@ test("dragging down a day picks the time, and the title and Enter are all it tak
 test("a click gives an hour, and a day without hours 9 am", async () => {
   await setup();
   mark(column("2026-11-25"), 240); // 11:00
+  // Nothing but the title, the day and the times is in the way.
+  expect(box().querySelector("details")).not.toHaveAttribute("open");
   expect([field("Starts"), field("Ends")].map((f) => (f as HTMLInputElement).value)).toEqual(["11:00", "12:00"]);
   act(() => fireEvent.keyDown(field("Title"), { key: "Escape" }));
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -80,7 +82,6 @@ test("a click gives an hour, and a day without hours 9 am", async () => {
 
 test("in a style without hours, a click on a day adds an event at 9 am", async () => {
   await setup([], withMine([], "dayStacks"));
-  expect(screen.getByText(/^Click a day to add an event/)).toBeInTheDocument();
   mark(column("2026-11-27"), 0);
   expect([field("Day"), field("Starts"), field("Ends")].map((f) => (f as HTMLInputElement).value)).toEqual(["2026-11-27", "09:00", "10:00"]);
 });
@@ -89,6 +90,13 @@ test("New event starts at the next hour of today", async () => {
   await setup();
   fireEvent.click(screen.getByRole("button", { name: "New event" }));
   expect([field("Day"), field("Starts"), field("Ends")].map((f) => (f as HTMLInputElement).value)).toEqual(["2026-11-25", "14:00", "15:00"]);
+});
+
+test("in the night, before the calendar's day has begun, New event is for 9 am", async () => {
+  vi.setSystemTime(new Date("2026-11-25T00:40"));
+  await setup();
+  fireEvent.click(screen.getByRole("button", { name: "New event" }));
+  expect([field("Day"), field("Starts")].map((f) => (f as HTMLInputElement).value)).toEqual(["2026-11-25", "09:00"]);
 });
 
 test("a click anywhere else keeps what was typed, and an untouched box just closes", async () => {
@@ -139,7 +147,7 @@ test("clicking another calendar's event says whose it is, and offers to add one 
 test("a deadline has one time, when it is due", async () => {
   const core = await setup();
   mark(column("2026-11-27"), 600); // 17:00
-  press("Deadline");
+  fireEvent.click(field("It's a deadline"));
   expect(screen.getByRole("dialog", { name: "New deadline" })).toBeInTheDocument();
   expect(within(box()).queryByLabelText("Ends")).toBeNull();
   expect(field("Due")).toHaveValue("17:00");
@@ -154,7 +162,9 @@ test("one of your deadlines opens as one, and can become an event", async () => 
   const core = await setup([essay]);
   mark(within(column("2026-11-27")).getByText("Essay"), 600);
   expect(screen.getByRole("dialog", { name: "Change deadline" })).toBeInTheDocument();
-  press("Event");
+  // What it has of the lesser used ones is open to see.
+  expect(box().querySelector("details")).toHaveAttribute("open");
+  fireEvent.click(field("It's a deadline"));
   expect(field("Ends")).toHaveValue("18:00");
   press("Done");
   await waitFor(() => expect(saved(core)).toEqual([{ ...essay, end: "18:00" }]));
@@ -213,6 +223,7 @@ test("your coming events are listed beside the calendar, repeating ones as long 
     { title: "Old course", date: "2025-01-07", start: "10:00", end: "11:00", repeat: "weekly", until: "2025-06-24" },
     { title: "Yesterday", date: "2026-11-24", start: "10:00", end: "11:00" },
   ]);
+  options();
   fireEvent.click(screen.getByText("Your coming events (2)"));
   expect(screen.getByRole("button", { name: /^Rent.*day 31 of every month, due 12:00$/ })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /^Dentist/ }));
@@ -223,10 +234,10 @@ test("your coming events are listed beside the calendar, repeating ones as long 
 test("the coming weeks can be looked at, while the desktop shows this one", async () => {
   const core = await setup();
   const week = () => core.api.previewWeek.mock.calls.at(-1) as unknown as [unknown, number];
-  expect(screen.getByRole("button", { name: "Earlier week" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Earlier week" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Later week" }));
   await waitFor(() => expect(week()[1]).toBe(1));
-  expect(screen.getByText(/Your desktop shows this week; these come up in their turn\.$/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Earlier week" })).toBeInTheDocument();
   for (let i = 0; i < 7; i++) fireEvent.click(screen.getByRole("button", { name: "Later week" }));
   // Eight weeks are fetched ahead.
   expect(screen.getByRole("button", { name: "Later week" })).toBeDisabled();
@@ -239,7 +250,7 @@ test("at the weekend the calendar opens on the week to come", async () => {
   vi.setSystemTime(new Date("2026-11-28T10:00"));
   const core = await setup();
   await waitFor(() => expect((core.api.previewWeek.mock.calls.at(-1) as unknown as [unknown, number])[1]).toBe(1));
-  expect(screen.getByRole("button", { name: "Earlier week" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Earlier week" })).toBeInTheDocument();
 });
 
 test("with another number of days, looking ahead goes by those days", async () => {
@@ -249,7 +260,7 @@ test("with another number of days, looking ahead goes by those days", async () =
   await setup([], state);
   expect(screen.getByText("25 – 27 November")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Later days" }));
-  expect(screen.getByText(/Your desktop shows today first; these come up in their turn\.$/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Earlier days" })).toBeInTheDocument();
 });
 
 // The same cases as repeats_every_day_week_or_month_from_its_date in crates/backlith-core/tests/schedule.rs.

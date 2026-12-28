@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PlannedEvent } from "../generated/PlannedEvent";
 import type { Repeat } from "../generated/Repeat";
 import { isDue, isoDate, LAST_MINUTE, toMinute, toTime } from "./events";
-import { GLYPH, Icon, Select } from "./ui";
+import { GLYPH, Icon, Select, Toggle } from "./ui";
 
 /** `index` is the event's place in the list when changing one, null for a new one. `beside` is what the box opens next to, in window coordinates; without it, the middle. */
 export type Draft = { index: number | null; event: PlannedEvent; beside: { left: number; top: number; right: number } | null };
@@ -18,6 +18,7 @@ export function EventCard({ draft, problem, onChange, onSave, onDelete, onClose 
   const isNew = draft.index === null;
   const [event, setEvent] = useState(draft.event);
   const [deadline, setDeadline] = useState(isDue(draft.event));
+  const [extras] = useState(isDue(draft.event) || !!draft.event.repeat || draft.event.remind != null);
   /** Set once saving was tried, so nothing is called wrong before it's typed. */
   const [tried, setTried] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -91,14 +92,6 @@ export function EventCard({ draft, problem, onChange, onSave, onDelete, onClose 
         }}
       >
         <input className="event-title" aria-label="Title" autoFocus value={event.title} onChange={(e) => change({ title: e.target.value })} placeholder={deadline ? "What is due?" : "What is it?"} />
-        <div className="segmented" role="group" aria-label="What kind">
-          <button type="button" aria-pressed={!deadline} onClick={() => toDeadline(false)} title="Something that takes time, such as a meeting or the gym">
-            Event
-          </button>
-          <button type="button" aria-pressed={deadline} onClick={() => toDeadline(true)} title="Something due by a time, such as an assignment or a form">
-            Deadline
-          </button>
-        </div>
         <label>
           {event.repeat ? "First day" : "Day"}
           <input type="date" className="field" value={event.date} onChange={(e) => change({ date: e.target.value })} />
@@ -115,7 +108,9 @@ export function EventCard({ draft, problem, onChange, onSave, onDelete, onClose 
             </label>
           )}
         </div>
-        <div className="pair">
+        {/* Open from the start only for an event that has one of these. */}
+        <details className="more" open={extras}>
+          <summary>Repeat, reminder, deadline</summary>
           <label>
             Repeats
             <Select value={event.repeat ?? ""} onChange={(e) => change({ repeat: (e.target.value || undefined) as Repeat | undefined, until: e.target.value ? event.until : undefined })}>
@@ -125,6 +120,12 @@ export function EventCard({ draft, problem, onChange, onSave, onDelete, onClose 
               <option value="monthly">Every month</option>
             </Select>
           </label>
+          {event.repeat && (
+            <label>
+              Until (optional)
+              <input type="date" className="field" min={event.date} value={event.until ?? ""} onChange={(e) => change({ until: e.target.value || undefined })} />
+            </label>
+          )}
           <label>
             Reminds you
             <Select value={event.remind ?? ""} onChange={(e) => change({ remind: e.target.value === "" ? undefined : Number(e.target.value) })}>
@@ -135,13 +136,8 @@ export function EventCard({ draft, problem, onChange, onSave, onDelete, onClose 
               <option value={1440}>1 day before</option>
             </Select>
           </label>
-        </div>
-        {event.repeat && (
-          <label>
-            Until (optional)
-            <input type="date" className="field" min={event.date} value={event.until ?? ""} onChange={(e) => change({ until: e.target.value || undefined })} />
-          </label>
-        )}
+          <Toggle label="It's a deadline" checked={deadline} onChange={toDeadline} />
+        </details>
         {!isNew && draft.event.repeat && <p className="caption">This is for every repeat, not only this one.</p>}
         {!event.repeat && event.date !== "" && event.date < isoDate(new Date()) && <p className="caption">This day has already passed.</p>}
         {((tried && wrong) || problem) && (

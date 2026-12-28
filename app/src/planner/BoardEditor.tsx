@@ -149,16 +149,13 @@ export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; 
           return (
             <section key={c} className="column" data-column={c} data-done={done || undefined} aria-label={list ? "Cards" : column.name}>
               {!list && (
-                <div className="column-head">
-                  <input
-                    className="column-name"
-                    aria-label="Column name"
-                    value={column.name}
-                    onChange={(e) => onChange({ ...board, columns: board.columns.map((k, i) => (i === c ? { ...k, name: e.target.value } : k)) }, `column ${c}`)}
-                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                  />
-                  {column.cards.length > 0 && <span className="count">{column.cards.length}</span>}
-                </div>
+                <input
+                  className="column-name"
+                  aria-label="Column name"
+                  value={column.name}
+                  onChange={(e) => onChange({ ...board, columns: board.columns.map((k, i) => (i === c ? { ...k, name: e.target.value } : k)) }, `column ${c}`)}
+                  onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                />
               )}
               <ul>
                 {column.cards.map((text, i) => {

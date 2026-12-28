@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The lower part of the sidebar: the options of whatever is open. For the whole
-// desktop, that is what can be added to it.
+// What comes under the sidebar's list: the options of what is open, what can be
+// added, and the settings.
 import { useEffect, useRef, useState } from "react";
 import type { Api } from "../api";
 import type { CalendarSource } from "../generated/CalendarSource";
@@ -13,32 +13,26 @@ import { readBytes, upcoming } from "./Connect";
 import { errorText, type Desk } from "./desk";
 import { MY_EVENTS_FILE, whenIs } from "./events";
 import { placeIcons } from "./geometry";
-import { BoardDrawing, itemName, KINDS, ListDrawing, withItem, type Kind } from "./kinds";
+import { itemName, KINDS, withItem, type Kind } from "./kinds";
 import { PALETTE } from "./palette";
-import { GLYPH, Icon, Looks, Problem, Section, Select, Toggle } from "./ui";
+import { GLYPH, Icon, Problem, Section, Select, Toggle } from "./ui";
 
 type Of<K extends Kind> = LayoutItem & { item: { kind: K } };
 export const isKind = <K extends Kind>(item: LayoutItem | undefined, kind: K): item is Of<K> => item?.item.kind === kind;
 
-export function DesktopDetails({ desk, onAdd, noRoom }: { desk: Desk; onAdd: (kind: Kind) => void; noRoom: Kind | null }) {
-  // One calendar at most (TwoCalendars in layout.rs); boards and zones, as many as fit.
-  const there = desk.layout!.items.some((i) => i.item.kind === "calendar");
+export function AddDetails({ onAdd, noRoom }: { onAdd: (kind: Kind) => void; noRoom: Kind | null }) {
   return (
-    <Section title="Add a component">
+    <>
       <div className="kinds" role="group" aria-label="Add a component">
-        {KINDS.filter((k) => !(k.kind === "calendar" && there)).map(({ kind, label, about, drawing: Drawing }) => (
+        {KINDS.map(({ kind, label, about }) => (
           <button key={kind} type="button" onClick={() => onAdd(kind)}>
-            <Drawing />
-            <span>
-              {label}
-              <span className="caption">{about}</span>
-            </span>
-            <Icon glyph={GLYPH.add} />
+            {label}
+            <span className="caption">{about}</span>
           </button>
         ))}
       </div>
       {noRoom && <Problem>Your desktop is full. Make something smaller by dragging its edge, or remove something, and try again.</Problem>}
-    </Section>
+    </>
   );
 }
 
@@ -130,22 +124,18 @@ export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent, o
   const coming = desk.events.filter((e) => (e.repeat ? !e.until || e.until >= today : e.date >= today));
   return (
     <>
-      <Section title="Calendars">
-        {calendars.length > 0 && (
-          <ul className="sources">
-            {calendars.map((c) => (
-              <Source key={c.id} source={c} status={statuses.get(c.id)} api={api} desk={desk} />
-            ))}
-          </ul>
-        )}
-        <button type="button" className="btn" onClick={onConnect}>
+      <div>
+        <ul>
+          {calendars.map((c) => (
+            <Source key={c.id} source={c} status={statuses.get(c.id)} api={api} desk={desk} />
+          ))}
+        </ul>
+        <button type="button" className="btn quiet" onClick={onConnect}>
           <Icon glyph={GLYPH.add} />
           Connect a calendar
         </button>
-      </Section>
-      <Section title="Look">
-        <CalendarLook settings={open.item} onChange={(s, key) => desk.edit(withItem(desk.layout!, open.id, { ...s, kind: "calendar" }), key)} />
-      </Section>
+      </div>
+      <CalendarLook settings={open.item} onChange={(s, key) => desk.edit(withItem(desk.layout!, open.id, { ...s, kind: "calendar" }), key)} />
       {coming.length > 0 && (
         <details className="more">
           <summary>Your coming events ({coming.length})</summary>
@@ -161,17 +151,8 @@ export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent, o
           </ul>
         </details>
       )}
-      <Remove onRemove={onRemove}>Your calendars and events are kept, and events still remind you.</Remove>
+      <Remove onRemove={onRemove}>Your calendars and events are kept.</Remove>
     </>
-  );
-}
-
-function Name({ desk, open, autoFocus }: { desk: Desk; open: Of<"board"> | Of<"iconZone">; autoFocus?: boolean }) {
-  return (
-    <label>
-      Name
-      <input className="field" autoFocus={autoFocus} onFocus={(e) => autoFocus && e.target.select()} value={open.item.name} onChange={(e) => desk.edit(withItem(desk.layout!, open.id, { ...open.item, name: e.target.value }), `${open.id} name`)} />
-    </label>
   );
 }
 
@@ -180,24 +161,23 @@ export function BoardDetails({ desk, open, onSaid, onRemove }: { desk: Desk; ope
   const list = isList(open.item);
   const done = list ? 0 : open.item.columns.at(-1)!.cards.length;
   const theDone = done === 1 ? "the card that is done" : `the ${done} cards that are done`;
+  const turn = (into: typeof asList) => {
+    desk.edit(withItem(desk.layout!, open.id, { ...into(open.item), kind: "board" }));
+    if (done > 0) onSaid(`“${itemName(open)}” is one list now, without ${theDone}.`);
+  };
   return (
     <>
-      <Name desk={desk} open={open} />
-      <Section title="Look">
-        <Looks
-          label="Look"
-          looks={[
-            { value: "list", label: "One list", drawing: ListDrawing },
-            { value: "columns", label: "Columns", drawing: BoardDrawing },
-          ]}
-          value={list ? "list" : "columns"}
-          onChange={(look) => {
-            desk.edit(withItem(desk.layout!, open.id, { ...(look === "list" ? asList : asColumns)(open.item), kind: "board" }));
-            if (done > 0) onSaid(`“${itemName(open)}” is one list now, without ${theDone}.`);
-          }}
-        />
+      <div>
+        <div className="segmented" role="group" aria-label="How the board looks">
+          <button type="button" aria-pressed={list} onClick={() => list || turn(asList)}>
+            One list
+          </button>
+          <button type="button" aria-pressed={!list} onClick={() => list && turn(asColumns)}>
+            Columns
+          </button>
+        </div>
         {done > 0 && <p className="caption">One list shows only what's to do, so {theDone} would go.</p>}
-      </Section>
+      </div>
       <Remove onRemove={onRemove}>{cards === 0 ? undefined : cards === 1 ? "Its card goes with it." : `Its ${cards} cards go with it.`}</Remove>
     </>
   );
@@ -217,7 +197,10 @@ export function ZoneDetails({ desk, open, isNew, onRemove }: { desk: Desk; open:
   const [placing, setPlacing] = useState(false);
   return (
     <>
-      <Name desk={desk} open={open} autoFocus={isNew} />
+      <label>
+        Name
+        <input className="field" autoFocus={isNew} onFocus={(e) => isNew && e.target.select()} value={open.item.name} onChange={(e) => desk.edit(withItem(layout, open.id, { ...open.item, name: e.target.value }), `${open.id} name`)} />
+      </label>
       {!desk.iconsFollow ? (
         <div className="ask">
           <p>Your icons are still where Windows keeps them. Backlith can place them in this zone and move them along with it. You can put them back in Settings.</p>
@@ -233,10 +216,10 @@ export function ZoneDetails({ desk, open, isNew, onRemove }: { desk: Desk; open:
             Place my icons here
           </button>
         </div>
-      ) : open.item.takesNewIcons ? (
-        <p className="caption">New icons on your desktop go into this zone.</p>
+      ) : others.length === 0 ? null : open.item.takesNewIcons ? (
+        <p className="caption">New icons go into this zone.</p>
       ) : (
-        <button type="button" className="btn" onClick={() => desk.edit({ ...layout, items: layout.items.map((i) => (i.item.kind === "iconZone" ? { ...i, item: { ...i.item, takesNewIcons: i.id === open.id } } : i)) })}>
+        <button type="button" className="btn quiet" onClick={() => desk.edit({ ...layout, items: layout.items.map((i) => (i.item.kind === "iconZone" ? { ...i, item: { ...i.item, takesNewIcons: i.id === open.id } } : i)) })}>
           Put new icons here
         </button>
       )}
@@ -249,7 +232,9 @@ export function ZoneDetails({ desk, open, isNew, onRemove }: { desk: Desk; open:
                 <li key={id}>
                   <span>{name}</span>
                   <Select aria-label={`Move ${name} to`} value="" onChange={(e) => e.target.value && moveTo(id, e.target.value)}>
-                    <option value="">Move to…</option>
+                    <option value="" hidden>
+                      Move to
+                    </option>
                     {others.map((z) => (
                       <option key={z.id} value={z.id}>
                         {itemName(z)}
@@ -267,7 +252,7 @@ export function ZoneDetails({ desk, open, isNew, onRemove }: { desk: Desk; open:
   );
 }
 
-export function BackgroundDetails({ desk, api }: { desk: Desk; api: Api }) {
+function Background({ desk, api }: { desk: Desk; api: Api }) {
   const { base } = desk.layout!;
   const [problem, setProblem] = useState<string | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
@@ -289,8 +274,7 @@ export function BackgroundDetails({ desk, api }: { desk: Desk; api: Api }) {
   // The one in use may be older than the recent ones.
   const pictures = base.kind === "image" && !recent.includes(base.path) ? [base.path, ...recent] : recent;
   return (
-    <>
-      <Section title="A picture">
+    <Section title="Background">
         {pictures.length > 0 && (
           <div className="pictures">
             {pictures.map((path) => {
@@ -303,20 +287,17 @@ export function BackgroundDetails({ desk, api }: { desk: Desk; api: Api }) {
             })}
           </div>
         )}
-        <button type="button" className="btn" onClick={() => input.current?.click()}>
+        <button type="button" className="btn quiet" onClick={() => input.current?.click()}>
           <Icon glyph={GLYPH.picture} />
           Choose a picture
         </button>
         <input ref={input} type="file" aria-label="Choose a picture" accept="image/png,image/jpeg,image/bmp,image/webp" onChange={(e) => void choose(e.target.files?.[0])} hidden />
         {problem && <Problem>{problem}</Problem>}
-      </Section>
-      <Section title="Or one colour">
         <label className="colour" data-on={base.kind === "color" || undefined}>
           <input type="color" value={base.kind === "color" ? base.hex : "#0D1117"} onClick={(e) => base.kind !== "color" && desk.edit({ ...desk.layout!, base: { kind: "color", hex: e.currentTarget.value } })} onChange={(e) => desk.edit({ ...desk.layout!, base: { kind: "color", hex: e.target.value } }, "colour")} />
-          {base.kind === "color" ? "Your colour. Click to change it" : "Use a colour instead"}
+          {base.kind === "color" ? "Your colour" : "Use a colour instead"}
         </label>
-      </Section>
-    </>
+    </Section>
   );
 }
 
@@ -336,17 +317,18 @@ export function SettingsDetails({ desk, api, onDone }: { desk: Desk; api: Api; o
   };
   return (
     <>
-      <Section title="Backlith">
-        <Toggle label="On my desktop" hint={paused ? "Off: your wallpaper stays as it is" : "Off, it leaves your wallpaper as it is"} checked={!paused} onChange={(on) => void run(on ? api.resume : api.pause)} />
-        <Toggle label="Start with Windows" hint="Your desktop is up to date when you sign in" checked={startAtSignIn} onChange={(on) => void run(() => api.setStartAtSignIn(on))} />
-      </Section>
-      <Section title="Put things back">
-        <button type="button" className="btn" onClick={() => void run(async () => (await api.putIconsBack(), "Your icons are back where they were before Backlith, and stay there."))}>
+      <div>
+        <Toggle label="Show on my desktop" checked={!paused} onChange={(on) => void run(on ? api.resume : api.pause)} />
+        <Toggle label="Start with Windows" checked={startAtSignIn} onChange={(on) => void run(() => api.setStartAtSignIn(on))} />
+      </div>
+      <Background desk={desk} api={api} />
+      <div>
+        <button type="button" className="btn quiet" onClick={() => void run(async () => (await api.putIconsBack(), "Your icons are back where they were before Backlith, and stay there."))}>
           Put my icons back
         </button>
         <button
           type="button"
-          className="btn"
+          className="btn quiet"
           onClick={() =>
             void run(async () =>
               (await api.restoreWallpaper()) === false
@@ -358,7 +340,7 @@ export function SettingsDetails({ desk, api, onDone }: { desk: Desk; api: Api; o
           Put my old wallpaper back
         </button>
         {problem && <Problem>{problem}</Problem>}
-      </Section>
+      </div>
     </>
   );
 }

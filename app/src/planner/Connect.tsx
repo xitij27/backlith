@@ -11,12 +11,12 @@ import { GLYPH, Icon, Problem } from "./ui";
 
 /** Where a calendar can come from. The steps were checked against each service's help pages on 28 December 2026 (see docs/decisions.md). */
 const PLACES = [
-  { id: "google", name: "Google Calendar", hint: "In your Google account", glyph: GLYPH.calendar },
-  { id: "outlook", name: "Outlook", hint: "On outlook.com, or for work or school", glyph: GLYPH.calendar },
-  { id: "icloud", name: "iCloud", hint: "On your iPhone or Mac", glyph: GLYPH.calendar },
-  { id: "timetable", name: "A photo, PDF or web page", hint: "An AI chatbot turns it into your calendar", glyph: GLYPH.camera },
-  { id: "file", name: "A calendar file", hint: "An .ics file on this PC", glyph: GLYPH.file },
-  { id: "other", name: "Somewhere else", hint: "Any calendar that gives you a link", glyph: GLYPH.link },
+  { id: "google", name: "Google Calendar" },
+  { id: "outlook", name: "Outlook" },
+  { id: "icloud", name: "iCloud" },
+  { id: "timetable", name: "A photo, PDF or web page", hint: "An AI chatbot reads it, with a prompt" },
+  { id: "file", name: "A calendar file" },
+  { id: "other", name: "Another calendar with a link" },
 ] as const;
 type Place = (typeof PLACES)[number]["id"];
 
@@ -63,7 +63,7 @@ export function Connect(props: Props) {
     <div className="connect">
       {chosen ? (
         <>
-          <button type="button" className="btn quiet back" onClick={() => setPlace(null)}>
+          <button type="button" className="btn quiet" onClick={() => setPlace(null)}>
             <Icon glyph={GLYPH.chevronLeft} />
             Other calendars
           </button>
@@ -77,20 +77,20 @@ export function Connect(props: Props) {
           <h2 tabIndex={-1} ref={focusHeading}>
             Where is your calendar?
           </h2>
-          <p>{props.first ? "Connect it once, and your events are on your desktop from then on. Backlith only reads them." : "You can have as many as you like. Backlith only reads them."}</p>
+          <p>Backlith only reads it.</p>
           <div className="places">
             {PLACES.map((p) => (
               <button key={p.id} type="button" onClick={() => setPlace(p.id)}>
-                <Icon glyph={p.glyph} />
                 <span>
                   {p.name}
-                  <span className="caption">{p.hint}</span>
+                  {"hint" in p && <span className="caption">{p.hint}</span>}
                 </span>
+                <Icon glyph={GLYPH.chevronRight} />
               </button>
             ))}
           </div>
           <button type="button" className="btn quiet" onClick={props.onSkip}>
-            {props.first ? "Not now, I'll add my own events" : "Back to the calendar"}
+            {props.first ? "Not now" : "Cancel"}
           </button>
         </>
       )}
@@ -317,7 +317,6 @@ function PickFile(props: Props) {
         void take(e.dataTransfer.files[0]);
       }}
     >
-      <Icon glyph={GLYPH.file} />
       <p>Drop the file here, or</p>
       <button type="button" className="btn main" onClick={() => input.current?.click()}>
         Choose a file

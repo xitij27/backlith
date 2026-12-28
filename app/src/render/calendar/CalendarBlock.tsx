@@ -11,11 +11,12 @@ import { WeekRows } from "./WeekRows";
 
 const PAD = 24;
 
-export function CalendarBlock(props: { settings: CalendarToolSettings; week: WeekView; calendars: CalendarSource[]; box: Box; locale?: string }) {
-  const { settings, week, calendars, box, locale } = props;
+/** `plain`: with less on it, for the planner, where the calendar is worked on rather than glanced at. */
+export function CalendarBlock(props: { settings: CalendarToolSettings; week: WeekView; calendars: CalendarSource[]; box: Box; locale?: string; plain?: boolean }) {
+  const { settings, week, calendars, box, locale, plain } = props;
   const colors = new Map(calendars.map((c) => [c.id, c.color]));
   const height = Math.max(0, box.height - 2 * PAD);
-  const body = { week, settings, colors, height, locale };
+  const body = { week, settings, colors, height, locale, plain };
   return (
     <div
       data-testid="calendar"
@@ -28,8 +29,8 @@ export function CalendarBlock(props: { settings: CalendarToolSettings; week: Wee
         boxSizing: "border-box",
         padding: PAD,
         borderRadius: 20,
-        background: theme.panel,
-        border: `1px solid ${theme.panelBorder}`,
+        background: plain ? undefined : theme.panel,
+        border: plain ? undefined : `1px solid ${theme.panelBorder}`,
         overflow: "hidden",
       }}
     >
@@ -53,4 +54,6 @@ export type StyleProps = {
   /** CSS px available inside the panel. */
   height: number;
   locale?: string;
+  /** The Time grid without how full each day is, and with every second hour. The other two are about how full days are. */
+  plain?: boolean;
 };

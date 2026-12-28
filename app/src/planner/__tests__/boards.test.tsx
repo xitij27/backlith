@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import type { BoardColumn } from "../../generated/BoardColumn";
 import { asColumns, asList } from "../cards";
 import { Planner } from "../Planner";
-import { columns, fakeCore, open, plannerState, withBoards } from "./fixture";
+import { columns, fakeCore, open, options, plannerState, withBoards } from "./fixture";
 
 /** The planner with two boards on the desktop, one of them open. */
 async function setup(name: string, house?: BoardColumn[]) {
@@ -122,7 +122,7 @@ describe("dragging", () => {
     await setup("Internship");
     for (const [x, y] of [[900, 20], [20, 60], [12, 11]]) drop("Report", x, y);
     expect(cards("To do")).toEqual(["Report", "Email Sam"]);
-    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 });
 
@@ -149,13 +149,10 @@ test("ticked off or deleted by keyboard, a card hands the focus to the one that 
   expect(within(column("To do")).getByRole("button", { name: "Add a card" })).toHaveFocus();
 });
 
-test("the board and its columns are renamed where their names are, and in the sidebar", async () => {
+test("the board and its columns are renamed where their names are", async () => {
   const { saved, core } = await setup("House");
-  fireEvent.change(screen.getByLabelText("Board name"), { target: { value: "Home" } });
-  expect(screen.getByLabelText("Name")).toHaveValue("Home");
-  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Flat" } });
-  expect(screen.getByLabelText("Board name")).toHaveValue("Flat");
-  expect(screen.getByRole("button", { name: "Flat 1" })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Board name"), { target: { value: "Flat" } });
+  expect(screen.getByRole("button", { name: "Flat" })).toBeInTheDocument();
   fireEvent.change(screen.getAllByLabelText("Column name")[1], { target: { value: "This week" } });
   await waitFor(() => expect(saved("home")!.map((c) => c.name)).toEqual(["To do", "This week", "Done"]));
   expect(core.item("home")!.item).toMatchObject({ name: "Flat" });
@@ -182,11 +179,12 @@ test("an open board shows every card, also those the wallpaper has no room for",
 });
 
 describe("as one list", () => {
-  const look = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
+  const look = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
   test("a board keeps what's to do, without a heading, and Undo brings the rest back", async () => {
     const { saved } = await setup("Internship");
-    expect(screen.getByRole("radio", { name: "Columns" })).toBeChecked();
+    options();
+    expect(screen.getByRole("button", { name: "Columns" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("One list shows only what's to do, so the card that is done would go.")).toBeInTheDocument();
     look("One list");
     expect(screen.queryByLabelText("Column name")).toBeNull();
@@ -200,6 +198,7 @@ describe("as one list", () => {
 
   test("a card that is ticked off goes, and can come back", async () => {
     await setup("Internship");
+    options();
     look("One list");
     fireEvent.click(screen.getByRole("checkbox", { name: "Report" }));
     expect(cards("Cards")).toEqual(["Email Sam", "Slides"]);
@@ -207,8 +206,9 @@ describe("as one list", () => {
     expect(cards("Cards")).toEqual(["Report", "Email Sam", "Slides"]);
   });
 
-  test("cards are added at its end, and the sidebar counts them all", async () => {
+  test("cards are added at its end", async () => {
     await setup("House");
+    options();
     look("One list");
     // Nothing was done, so nothing is lost and there is nothing to say.
     expect(screen.queryByText(/is one list now/)).toBeNull();
@@ -216,7 +216,6 @@ describe("as one list", () => {
     expect(screen.getByLabelText("New card")).toHaveFocus();
     type("Vacuum");
     expect(cards("Cards")).toEqual(["Laundry", "Vacuum"]);
-    expect(screen.getByRole("button", { name: "House 2" })).toBeInTheDocument();
   });
 
   test("back in columns, its cards are what's to do", () => {

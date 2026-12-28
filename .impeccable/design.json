@@ -1,39 +1,39 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-28T21:36:23+00:00",
+  "generatedAt": "2026-12-28T23:52:21+00:00",
   "title": "Design System: Backlith",
   "extensions": {
     "colorMeta": {
-      "side": {
+      "ground": {
         "role": "neutral",
-        "displayName": "Side",
-        "cssVar": "--side",
-        "canonical": "#ffffff",
+        "displayName": "Ground",
+        "cssVar": "--ground",
+        "canonical": "#f4f5f7",
         "tonalRamp": [
-          "#0b0b0b",
-          "#252525",
-          "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
-          "#eeeeee"
+          "#0b0b0c",
+          "#252526",
+          "#414243",
+          "#606163",
+          "#818284",
+          "#a4a5a6",
+          "#c8c9ca",
+          "#eeeeef"
         ]
       },
-      "side-dark": {
+      "ground-dark": {
         "role": "neutral",
-        "displayName": "Side (dark)",
-        "cssVar": "--side",
-        "canonical": "#141a24",
+        "displayName": "Ground (dark)",
+        "cssVar": "--ground",
+        "canonical": "#171c25",
         "tonalRamp": [
           "#090b0f",
           "#22252b",
-          "#3d424b",
-          "#5b626c",
-          "#7b8390",
-          "#9ea5b1",
-          "#c3c9d3",
-          "#eaeff7"
+          "#3e424a",
+          "#5c616b",
+          "#7c838e",
+          "#a0a5b0",
+          "#c4c9d2",
+          "#ebeff6"
         ]
       },
       "raised": {
@@ -56,15 +56,15 @@
         "role": "neutral",
         "displayName": "Raised (dark)",
         "cssVar": "--raised",
-        "canonical": "#1f2734",
+        "canonical": "#222936",
         "tonalRamp": [
-          "#080b10",
+          "#090b10",
           "#21252d",
-          "#3c424d",
-          "#5a626f",
-          "#798393",
-          "#9da6b4",
-          "#c2cad6",
+          "#3d424c",
+          "#5a616e",
+          "#7a8392",
+          "#9ea5b3",
+          "#c3c9d6",
           "#e9eff9"
         ]
       },
@@ -104,15 +104,15 @@
         "role": "neutral",
         "displayName": "Text",
         "cssVar": "--text",
-        "canonical": "#141a24",
+        "canonical": "#1b212c",
         "tonalRamp": [
           "#090b0f",
-          "#22252b",
+          "#22252c",
           "#3d424b",
-          "#5b626c",
+          "#5b616d",
           "#7b8390",
-          "#9ea5b1",
-          "#c3c9d3",
+          "#9fa5b2",
+          "#c4c9d4",
           "#eaeff7"
         ]
       },
@@ -120,23 +120,23 @@
         "role": "neutral",
         "displayName": "Text (dark)",
         "cssVar": "--text",
-        "canonical": "#f3f1f0",
+        "canonical": "#e9ecf1",
         "tonalRamp": [
-          "#0c0b0b",
-          "#262524",
-          "#434241",
-          "#626160",
-          "#848281",
-          "#a6a5a4",
-          "#cac9c8",
-          "#efeeed"
+          "#0a0b0d",
+          "#242527",
+          "#404245",
+          "#5f6165",
+          "#808287",
+          "#a3a5a9",
+          "#c7c9cd",
+          "#edeef1"
         ]
       },
       "text-2": {
         "role": "neutral",
         "displayName": "Text 2",
         "cssVar": "--text-2",
-        "canonical": "#505968",
+        "canonical": "#565f6e",
         "tonalRamp": [
           "#080b10",
           "#21252d",
@@ -152,16 +152,16 @@
         "role": "neutral",
         "displayName": "Text 2 (dark)",
         "cssVar": "--text-2",
-        "canonical": "#aab2c0",
+        "canonical": "#a0a9b8",
         "tonalRamp": [
-          "#090b0f",
-          "#22252b",
+          "#090b10",
+          "#21252c",
           "#3d424b",
-          "#5b626c",
-          "#7b8390",
-          "#9fa5b1",
-          "#c4c9d4",
-          "#eaeff7"
+          "#5b626d",
+          "#7a8391",
+          "#9ea5b2",
+          "#c3cad4",
+          "#e9eff8"
         ]
       },
       "line": {
@@ -184,7 +184,7 @@
         "role": "neutral",
         "displayName": "Line (dark)",
         "cssVar": "--line",
-        "canonical": "rgba(255, 255, 255, 0.11)",
+        "canonical": "rgba(255, 255, 255, 0.1)",
         "tonalRamp": [
           "#0b0b0b",
           "#252525",
@@ -200,7 +200,7 @@
         "role": "neutral",
         "displayName": "Edge",
         "cssVar": "--edge",
-        "canonical": "#868e9c",
+        "canonical": "#848c9a",
         "tonalRamp": [
           "#090b0f",
           "#21252c",
@@ -216,23 +216,23 @@
         "role": "neutral",
         "displayName": "Edge (dark)",
         "cssVar": "--edge",
-        "canonical": "#78839a",
+        "canonical": "#737e92",
         "tonalRamp": [
-          "#080b12",
-          "#202530",
-          "#3b4251",
-          "#586174",
-          "#788299",
-          "#9ba5ba",
-          "#c1c9db",
-          "#e8effd"
+          "#080b11",
+          "#20252f",
+          "#3b424f",
+          "#586272",
+          "#788397",
+          "#9ca5b7",
+          "#c1cad9",
+          "#e8effc"
         ]
       },
       "fill": {
         "role": "neutral",
         "displayName": "Fill",
         "cssVar": "--fill",
-        "canonical": "rgba(20, 26, 36, 0.06)",
+        "canonical": "rgba(20, 26, 36, 0.05)",
         "tonalRamp": [
           "#090b0f",
           "#22252b",
@@ -248,7 +248,7 @@
         "role": "neutral",
         "displayName": "Fill (dark)",
         "cssVar": "--fill",
-        "canonical": "rgba(255, 255, 255, 0.07)",
+        "canonical": "rgba(255, 255, 255, 0.05)",
         "tonalRamp": [
           "#0b0b0b",
           "#252525",
@@ -264,7 +264,7 @@
         "role": "neutral",
         "displayName": "Fill hover",
         "cssVar": "--fill-hover",
-        "canonical": "rgba(20, 26, 36, 0.1)",
+        "canonical": "rgba(20, 26, 36, 0.08)",
         "tonalRamp": [
           "#090b0f",
           "#22252b",
@@ -280,7 +280,7 @@
         "role": "neutral",
         "displayName": "Fill hover (dark)",
         "cssVar": "--fill-hover",
-        "canonical": "rgba(255, 255, 255, 0.12)",
+        "canonical": "rgba(255, 255, 255, 0.09)",
         "tonalRamp": [
           "#0b0b0b",
           "#252525",
@@ -296,7 +296,7 @@
         "role": "neutral",
         "displayName": "Fill press",
         "cssVar": "--fill-press",
-        "canonical": "rgba(20, 26, 36, 0.15)",
+        "canonical": "rgba(20, 26, 36, 0.13)",
         "tonalRamp": [
           "#090b0f",
           "#22252b",
@@ -312,7 +312,7 @@
         "role": "neutral",
         "displayName": "Fill press (dark)",
         "cssVar": "--fill-press",
-        "canonical": "rgba(255, 255, 255, 0.17)",
+        "canonical": "rgba(255, 255, 255, 0.14)",
         "tonalRamp": [
           "#0b0b0b",
           "#252525",
@@ -388,70 +388,6 @@
           "#fee9e4"
         ]
       },
-      "coral-text": {
-        "role": "primary",
-        "displayName": "Coral text",
-        "cssVar": "--coral-text",
-        "canonical": "#ad3524",
-        "tonalRamp": [
-          "#200000",
-          "#480b04",
-          "#732317",
-          "#a13b2c",
-          "#d05643",
-          "#ed8270",
-          "#ffb3a5",
-          "#fee9e5"
-        ]
-      },
-      "coral-text-dark": {
-        "role": "primary",
-        "displayName": "Coral text (dark)",
-        "cssVar": "--coral-text",
-        "canonical": "#ff9f8a",
-        "tonalRamp": [
-          "#1c0200",
-          "#40160d",
-          "#682e22",
-          "#924939",
-          "#be6553",
-          "#dd8d7c",
-          "#fbb6a6",
-          "#ffe9e4"
-        ]
-      },
-      "lit": {
-        "role": "primary",
-        "displayName": "Lit",
-        "cssVar": "--lit",
-        "canonical": "#ffe3db",
-        "tonalRamp": [
-          "#110907",
-          "#2e221f",
-          "#4e3e39",
-          "#705c56",
-          "#957c75",
-          "#b69f99",
-          "#d8c4bf",
-          "#faebe6"
-        ]
-      },
-      "lit-dark": {
-        "role": "primary",
-        "displayName": "Lit (dark)",
-        "cssVar": "--lit",
-        "canonical": "#46292c",
-        "tonalRamp": [
-          "#120809",
-          "#302021",
-          "#513b3d",
-          "#75595b",
-          "#9b787b",
-          "#bb9c9e",
-          "#dcc1c3",
-          "#ffe8ea"
-        ]
-      },
       "bad": {
         "role": "status",
         "displayName": "Bad",
@@ -488,64 +424,32 @@
         "role": "status",
         "displayName": "Bad fill",
         "cssVar": "--bad-fill",
-        "canonical": "#fde8e6",
+        "canonical": "#fbe4e1",
         "tonalRamp": [
-          "#0f0a09",
-          "#2b2322",
-          "#4b3f3e",
-          "#6c5d5c",
-          "#907d7c",
-          "#b1a19f",
-          "#d4c5c4",
-          "#f7ebea"
+          "#100909",
+          "#2c2221",
+          "#4b3e3d",
+          "#6d5d5b",
+          "#917d7a",
+          "#b2a09e",
+          "#d5c5c3",
+          "#f8ebe9"
         ]
       },
       "bad-fill-dark": {
         "role": "status",
         "displayName": "Bad fill (dark)",
         "cssVar": "--bad-fill",
-        "canonical": "#45201f",
+        "canonical": "#3c2224",
         "tonalRamp": [
-          "#140707",
-          "#341f1d",
-          "#563938",
-          "#7b5654",
-          "#a27573",
-          "#c29a97",
-          "#e2c0bd",
-          "#fee9e7"
-        ]
-      },
-      "floor-line": {
-        "role": "neutral",
-        "displayName": "Floor line",
-        "cssVar": "--floor-line",
-        "canonical": "#f08a76",
-        "tonalRamp": [
-          "#1d0100",
-          "#42130b",
-          "#6b2c20",
-          "#964637",
-          "#c36250",
-          "#e18b79",
-          "#ffb4a4",
-          "#fee9e4"
-        ]
-      },
-      "floor-line-dark": {
-        "role": "neutral",
-        "displayName": "Floor line (dark)",
-        "cssVar": "--floor-line",
-        "canonical": "#c4604f",
-        "tonalRamp": [
-          "#1e0100",
-          "#43130b",
-          "#6c2b20",
-          "#974537",
-          "#c46150",
-          "#e28a79",
-          "#feb4a5",
-          "#fee9e5"
+          "#120809",
+          "#2f2021",
+          "#503c3d",
+          "#74595b",
+          "#99797b",
+          "#ba9d9e",
+          "#dbc2c3",
+          "#fde9ea"
         ]
       },
       "slab": {
@@ -564,68 +468,52 @@
           "#ebeff4"
         ]
       },
-      "slab-column": {
-        "role": "slab",
-        "displayName": "Slab column",
-        "cssVar": "--slab-column",
-        "canonical": "rgba(255, 255, 255, 0.045)",
-        "tonalRamp": [
-          "#0b0b0b",
-          "#252525",
-          "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
-          "#eeeeee"
-        ]
-      },
       "slab-card": {
         "role": "slab",
         "displayName": "Slab card",
         "cssVar": "--slab-card",
-        "canonical": "#1f2632",
+        "canonical": "#1c222d",
         "tonalRamp": [
-          "#090b10",
-          "#21252c",
-          "#3d424c",
-          "#5a626e",
-          "#7a8391",
-          "#9ea5b3",
-          "#c3cad5",
-          "#e9eff8"
+          "#090b0f",
+          "#22252c",
+          "#3d424b",
+          "#5b616d",
+          "#7b8390",
+          "#9fa5b2",
+          "#c4c9d4",
+          "#eaeff7"
         ]
       },
       "slab-card-hover": {
         "role": "slab",
         "displayName": "Slab card hover",
         "cssVar": "--slab-card-hover",
-        "canonical": "#283040",
+        "canonical": "#262d3a",
         "tonalRamp": [
-          "#080b11",
-          "#21252e",
-          "#3c424e",
-          "#596171",
-          "#798395",
-          "#9da5b6",
-          "#c2c9d8",
-          "#e9effb"
+          "#090b10",
+          "#21252d",
+          "#3d424c",
+          "#5a616e",
+          "#7a8392",
+          "#9ea5b3",
+          "#c3c9d5",
+          "#e9eff9"
         ]
       },
       "slab-card-press": {
         "role": "slab",
         "displayName": "Slab card press",
         "cssVar": "--slab-card-press",
-        "canonical": "#3a4458",
+        "canonical": "#37404f",
         "tonalRamp": [
-          "#080b12",
-          "#202530",
-          "#3b4250",
-          "#586174",
-          "#778399",
-          "#9ba5b9",
-          "#c1c9db",
-          "#e7effd"
+          "#080b10",
+          "#20252d",
+          "#3c424d",
+          "#596270",
+          "#798394",
+          "#9ca6b5",
+          "#c2cad7",
+          "#e8effa"
         ]
       },
       "note": {
@@ -648,32 +536,32 @@
         "role": "slab",
         "displayName": "On slab",
         "cssVar": "--on-slab",
-        "canonical": "#f3f5f8",
+        "canonical": "#eceff4",
         "tonalRamp": [
-          "#0b0b0c",
-          "#242526",
-          "#414244",
-          "#606163",
-          "#818285",
-          "#a3a5a7",
-          "#c8c9cb",
-          "#edeef0"
+          "#0a0b0d",
+          "#242527",
+          "#404245",
+          "#5f6165",
+          "#808287",
+          "#a3a5a9",
+          "#c7c9cd",
+          "#edeef1"
         ]
       },
       "on-slab-2": {
         "role": "slab",
         "displayName": "On slab 2",
         "cssVar": "--on-slab-2",
-        "canonical": "#b4bccb",
+        "canonical": "#a4adbc",
         "tonalRamp": [
-          "#090b0f",
-          "#22252c",
+          "#090b10",
+          "#21252c",
           "#3d424b",
-          "#5b616d",
-          "#7b8390",
-          "#9fa5b2",
-          "#c4c9d4",
-          "#eaeff7"
+          "#5b626d",
+          "#7a8391",
+          "#9ea5b2",
+          "#c3cad4",
+          "#e9eff8"
         ]
       },
       "mark": {
@@ -726,41 +614,27 @@
       }
     },
     "typographyMeta": {
-      "question": {
-        "displayName": "Question",
-        "purpose": "The one question of a page."
-      },
-      "board-name": {
-        "displayName": "Board name",
-        "purpose": "A board's name, and the field to change it."
-      },
-      "group": {
-        "displayName": "Group",
-        "purpose": "A group of options in the sidebar."
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "One at most: a question, or a board's name."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "All other text."
+        "purpose": "Nearly all text."
       },
       "strong": {
         "displayName": "Strong",
-        "purpose": "What can be pressed or is chosen."
+        "purpose": "The coral button, and the chosen one of two."
       },
       "caption": {
         "displayName": "Caption",
-        "purpose": "What a control does, or what goes with a thing that is removed."
+        "purpose": "What goes with a thing that is removed, or what a name alone does not say."
       }
     },
     "shadows": [
       {
-        "name": "slab-shadow",
-        "value": "0 24px 40px -16px rgba(94, 28, 16, 0.55)",
-        "valueDark": "0 24px 40px -16px rgba(0, 0, 0, 0.8)",
-        "purpose": "Under the slab, on the floor."
-      },
-      {
         "name": "shadow",
-        "value": "0 1px 2px rgba(94, 28, 16, 0.12), 0 16px 40px -8px rgba(60, 20, 12, 0.32)",
+        "value": "0 1px 2px rgba(20, 26, 36, 0.12), 0 16px 40px -8px rgba(20, 26, 36, 0.28)",
         "valueDark": "0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 40px -8px rgba(0, 0, 0, 0.6)",
         "purpose": "Under what floats and will go again: the event box and the notes."
       }
@@ -782,22 +656,16 @@
         "purpose": "Switches, notes, the event box, and the screen growing into what is opened."
       },
       {
-        "name": "swell",
-        "value": "1.4s",
-        "purpose": "The light, once a change has reached the desktop."
+        "name": "news",
+        "value": "2.3s",
+        "purpose": "\"On your desktop\", before it goes again."
       }
     ],
-    "breakpoints": [
-      {
-        "name": "narrow-stage",
-        "value": "720px",
-        "purpose": "Of the stage, not the window: the status is its sign alone."
-      }
-    ],
+    "breakpoints": [],
     "window": {
       "default": "1280x820",
       "minimum": "900x600",
-      "sidebar": "320px",
+      "sidebar": "248px",
       "bar": "64px"
     }
   },
@@ -807,32 +675,32 @@
       "kind": "button",
       "refersTo": "button-main",
       "description": "The one thing to press next.",
-      "html": "<button class=\"ds-main\">Put it on my desktop</button>",
+      "html": "<button class=\"ds-main\">New event</button>",
       "css": ".ds-main { font: 600 14px/20px var(--font); border: 0; border-radius: 10px; min-height: 36px; padding: 0 14px; background: var(--coral); color: var(--on-coral); transition: background-color 120ms linear; } .ds-main:hover { background: var(--coral-hover); } .ds-main:active { background: var(--coral-press); } .ds-main:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }"
     },
     {
-      "name": "Button",
+      "name": "Quiet Button",
       "kind": "button",
-      "refersTo": "button",
-      "description": "Every other action.",
-      "html": "<button class=\"ds-btn\">Connect a calendar</button>",
-      "css": ".ds-btn { font: 600 14px/20px var(--font); border: 0; border-radius: 10px; min-height: 36px; padding: 0 14px; background: var(--fill); color: var(--text); transition: background-color 120ms linear; } .ds-btn:hover { background: var(--fill-hover); } .ds-btn:active { background: var(--fill-press); } .ds-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }"
+      "refersTo": "button-quiet",
+      "description": "Nearly every other action.",
+      "html": "<button class=\"ds-quiet\">Connect a calendar</button>",
+      "css": ".ds-quiet { min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: var(--text); font: 14px/20px var(--font); transition: background-color 120ms linear; } .ds-quiet:hover { background: var(--fill); } .ds-quiet:active { background: var(--fill-press); } .ds-quiet:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }"
     },
     {
       "name": "Field",
       "kind": "input",
       "refersTo": "field",
-      "description": "Text, dates and numbers.",
-      "html": "<input class=\"ds-field\" value=\"Internship\" aria-label=\"Name\">",
+      "description": "Text, dates, times and lists to pick from.",
+      "html": "<input class=\"ds-field\" value=\"Shortcuts\" aria-label=\"Name\">",
       "css": ".ds-field { min-height: 36px; padding: 7px 10px; border: 1px solid var(--edge); border-radius: 10px; background: var(--raised); color: var(--text); font: 14px/20px var(--font); caret-color: var(--coral); } .ds-field:focus-visible { outline: 2px solid var(--text); outline-offset: -1px; }"
     },
     {
       "name": "Sidebar Row",
       "kind": "nav",
       "refersTo": "nav-row-open",
-      "description": "One place in the sidebar; the open one lies in the light.",
-      "html": "<button class=\"ds-row\" aria-current=\"page\"><span>Internship</span><b>3</b></button>",
-      "css": ".ds-row { display: flex; justify-content: space-between; width: 280px; min-height: 40px; padding: 0 10px; align-items: center; border: 0; border-radius: 10px; background: none; color: var(--text); font: 14px/20px var(--font); } .ds-row:hover { background: var(--fill); } .ds-row[aria-current] { background: var(--lit); font-weight: 600; } .ds-row:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }"
+      "description": "One place in the sidebar; the open one has a grey ground and the way to its options.",
+      "html": "<div class=\"ds-row\"><button aria-current=\"page\">Calendar</button><button class=\"ds-opt\">Options</button></div>",
+      "css": ".ds-row { display: flex; width: 224px; min-height: 40px; border-radius: 10px; background: var(--fill-hover); } .ds-row button { padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--text); font: 14px/20px var(--font); text-align: left; } .ds-row button:first-child { flex: 1; } .ds-row .ds-opt { color: var(--text-2); } .ds-row .ds-opt:hover { color: var(--text); } .ds-row button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }"
     },
     {
       "name": "Switch",
@@ -840,15 +708,15 @@
       "refersTo": "switch-on",
       "description": "On or off, at once.",
       "html": "<input class=\"ds-switch\" type=\"checkbox\" role=\"switch\" checked aria-label=\"Show Work\">",
-      "css": ".ds-switch { appearance: none; position: relative; width: 42px; height: 24px; margin: 0; border: 1.5px solid var(--edge); border-radius: 12px; } .ds-switch::before { content: \"\"; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 8px; background: var(--edge); transition: transform 220ms var(--ease); } .ds-switch:checked { border-color: var(--coral); background: var(--coral); } .ds-switch:checked::before { background: var(--on-coral); transform: translateX(18px); } .ds-switch:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }"
+      "css": ".ds-switch { appearance: none; position: relative; width: 42px; height: 24px; margin: 0; border: 1.5px solid var(--edge); border-radius: 12px; } .ds-switch::before { content: \"\"; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 8px; background: var(--edge); transition: transform 220ms var(--ease); } .ds-switch:checked { border-color: var(--text); background: var(--text); } .ds-switch:checked::before { background: var(--ground); transform: translateX(18px); } .ds-switch:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }"
     },
     {
       "name": "Card",
       "kind": "card",
       "refersTo": "card",
       "description": "A thing to do, on a board.",
-      "html": "<div class=\"ds-card\"><i></i>Write the report</div>",
-      "css": ".ds-card { display: flex; align-items: center; gap: 12px; width: 256px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--slab-card); color: var(--on-slab); font: 14px/20px var(--font); } .ds-card:hover { background: var(--slab-card-hover); } .ds-card i { width: 20px; height: 20px; border: 1.5px solid #8792a8; border-radius: 10px; }"
+      "html": "<div class=\"ds-board\"><div class=\"ds-card\"><i></i>Write the report</div><div class=\"ds-card\"><i></i>Book the room</div></div>",
+      "css": ".ds-board { width: 280px; padding: 12px; border-radius: 16px; background: var(--slab); } .ds-card { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; color: var(--on-slab); font: 14px/20px var(--font); } .ds-card:hover { background: var(--slab-card-hover); } .ds-card i { width: 20px; height: 20px; border: 1.5px solid #7f8a9f; border-radius: 10px; }"
     },
     {
       "name": "Note",
@@ -856,26 +724,17 @@
       "refersTo": "note",
       "description": "What just happened, with a way back.",
       "html": "<div class=\"ds-note\">Removed “House”. <button>Undo</button></div>",
-      "css": ".ds-note { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 4px 4px 18px; border-radius: 14px; background: var(--note); color: var(--on-slab); font: 14px/20px var(--font); box-shadow: var(--shadow); } .ds-note button { font: 600 14px/20px var(--font); border: 0; border-radius: 10px; min-height: 36px; padding: 0 14px; background: none; color: var(--mark); } .ds-note button:hover { background: rgba(255, 255, 255, 0.07); }"
-    },
-    {
-      "name": "The Slab",
-      "kind": "custom",
-      "refersTo": "slab",
-      "description": "What stands on the stage: dark, on a floor, lit from behind.",
-      "html": "<div class=\"ds-stage\"><div class=\"ds-slab\">Internship</div></div>",
-      "css": ".ds-stage { display: grid; place-items: end center; width: 420px; height: 240px; border-bottom: 1px solid var(--floor-line); background: var(--sky); overflow: hidden; } .ds-slab { width: 300px; height: 170px; padding: 18px 22px; border-radius: 14px; background: var(--slab); color: var(--on-slab); font: 600 20px/26px var(--font-display); box-shadow: 0 0 0 1px var(--rim), var(--slab-shadow); }"
+      "css": ".ds-note { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 4px 4px 18px; border-radius: 14px; background: var(--note); color: var(--on-slab); font: 14px/20px var(--font); box-shadow: var(--shadow); } .ds-note button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: var(--mark); font: inherit; } .ds-note button:hover { background: rgba(255, 255, 255, 0.06); }"
     }
   ],
   "narrative": {
-    "northStar": "The Slab",
-    "overview": "Backlith's logo is a dark slab standing on a floor, lit from behind by coral light. The planner is that picture at full size. The user's own screen is the slab: it stands on a line across the window, and the light behind it fills the stage. A component opened from it takes its place and stands on the same floor. By day the light is a pale coral sky, by night embers. Everything else keeps quiet: a plain sidebar, one text size, no boxes in boxes.\n\nIt replaced a planner that followed Windows 11's Fluent design (2 to 28 December 2026). The author had asked for that first, and then: \"make the app easy and intuitive to use. You are following the windows design theme at the moment but youre free to make it better and change it.\" The window still behaves as a Windows app does: it follows the system's light or dark mode and its contrast themes, uses Windows' icon font, and asks for nothing Windows users don't know.\n\nThe light is not only decoration. It swells once each time a change has reached the desktop, so that something is seen to happen when the real wallpaper, hidden behind the window, changes.",
+    "northStar": "A Quiet Room",
+    "overview": "The user's screen, or the one thing opened from it, on an empty wall. A short list on the left, and nothing else until it is needed.\n\nIt replaced \"The Slab\" after one day in use (28 to 29 December 2026): a red light behind the screen, a frame, a floor, a line of help, and every option of what was open always in sight. The author, looking at it on their own PC: \"theres a lot of stuff on the screen and it is overwhelming for the eyes. Can you make it simpler\". Before that the window had followed Windows 11's Fluent design (2 to 28 December). What stays from both: it behaves as a Windows app does, with the system's light or dark mode, its contrast themes and its icon font.\n\nThe measure is how much there is to take in. The open calendar had 20 things to press, 28 separate texts and 63 words around it; it has 11, 11 and 19. New things have to be worth making that number go up.",
     "keyCharacteristics": [
-      "One dark slab on a floor, light behind it, in both modes.",
-      "A sidebar that lists everything there is, always in the same place.",
-      "Things are changed where they are seen: a name in its heading, a card on its board, a day on the calendar.",
-      "One accent, the logo's coral.",
-      "The wallpaper's own two typefaces, so the window and the wallpaper read as one product.",
+      "One flat ground for the whole window. No gradients, frames, dividers or shadows, except under what floats and will go again.",
+      "What isn't needed right now isn't there: options until they are asked for, Undo until there is something to undo, a message while it is news.",
+      "One coral button at most. Everything else is grey on grey.",
+      "Things are changed where they are seen, at once.",
       "Every colour is a custom property, so a theme is an override block."
     ],
     "rules": [
@@ -885,54 +744,54 @@
         "section": "colors"
       },
       {
-        "name": "The One Light Rule",
-        "body": "Coral marks one next step on a screen and what is on or chosen, never a second button beside the first, a heading or a decoration. The rest of the light is behind the slab.",
+        "name": "The One Coral Rule",
+        "body": "At most one coral button on a screen. If there is no next step, there is no coral.",
         "section": "colors"
       },
       {
         "name": "The Product's Colours Rule",
-        "body": "Calendar colours belong to the user's calendars. The window never borrows them, and they never follow the coral.",
+        "body": "Calendar colours belong to the user's calendars. The window never borrows them.",
         "section": "colors"
       },
       {
         "name": "The Say It Once Rule",
-        "body": "Nothing repeats what a heading beside it already says. A board that is one list has no \"To do\" over it: \"just the title internship is enough to tell me that the list below it is for the stuff I need to do\" (the author, 28 December 2026).",
+        "body": "Nothing repeats what is already said or seen: not by a label over it, a caption under it or a line of help beside it. \"Just the title internship is enough to tell me that the list below it is for the stuff I need to do\" (the author, 28 December 2026). The window has no logo, as the title bar has it, and no heading that names the open row.",
         "section": "typography"
       },
       {
         "name": "The One Way Around Rule",
-        "body": "The sidebar's list is how you get anywhere, and what is open there decides what the stage shows. No second set of tabs, modes or menus to switch what the window does (the author's decision, 28 December 2026).",
+        "body": "The sidebar's list is how you get anywhere. No second set of tabs, modes or menus to switch what the window does (the author's decision, 28 December 2026).",
         "section": "layout"
       },
       {
         "name": "The Equals Rule",
-        "body": "Every component gets the same row, opens the same way and is added and removed in the same way. None has a place of its own outside the list.",
+        "body": "Every component gets the same row, opens the same way and is added and removed in the same way.",
+        "section": "layout"
+      },
+      {
+        "name": "The Asked For Rule",
+        "body": "What is changed once in a season is one press away, not in sight: how things look, which calendars show, repeats and reminders. What goes wrong is the exception and shows by itself: a calendar that can't be reached is marked in its row, also while its options are closed.",
         "section": "layout"
       },
       {
         "name": "The 44 Pixel Rule",
         "body": "Buttons look 36 px high and rows 40 px, and take at least 44 px to a finger: by an unseen edge where there is room for it, and by growing on a touchscreen where controls stand close together (`any-pointer: coarse`).",
         "section": "layout"
-      },
-      {
-        "name": "The Light Is Not A Glow Rule",
-        "body": "The light is a field behind the slab. Nothing in the window glows by itself: no coloured halos, no blur.",
-        "section": "elevation"
       }
     ],
     "dos": [
+      "Do count what is on the screen before and after a change, and take something away for what is added.",
       "Do let a change happen where it is seen, at once, and offer Undo. Nothing waits for an Apply.",
-      "Do say what is true of the real desktop: \"Your desktop is up to date\" appears once the wallpaper has been drawn, not once it was sent.",
+      "Do say what is true of the real desktop: \"On your desktop\" comes once the wallpaper has been drawn, not once it was sent.",
       "Do reference a custom property for every colour, and give a new one a value for both modes.",
-      "Do keep text at 4.5:1 or more, also over the sky, and check it on a picture of the window.",
-      "Do keep motion short and on `--ease`: 120 ms for grounds, about 250 ms for things that move, one swell of the light; and drop all of it under `prefers-reduced-motion`.",
-      "Do look at it in a Windows contrast theme: fills go away there."
+      "Do keep text at 4.5:1 or more, and look at the window in a Windows contrast theme: fills go away there.",
+      "Do keep motion short and on `--ease`, and drop all of it under `prefers-reduced-motion`."
     ],
     "donts": [
+      "Don't show an option, a status or a line of help all the time because it is useful sometimes.",
       "Don't add navigation outside the sidebar's list, or give one component a place the others don't have.",
       "Don't open a dialog over the window. A question goes where it was raised.",
-      "Don't put a label where a heading already says it.",
-      "Don't use calendar colours in the window, or coral for decoration.",
+      "Don't bring decoration back: no light, no frame, no pictures in the options, no second accent.",
       "Don't use blur or `backdrop-filter`: the web view runs without the GPU.",
       "Don't load remote fonts, icons or images; the content security policy allows none.",
       "Don't restyle the wallpaper from the planner; its look belongs to the renderer."

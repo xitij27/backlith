@@ -4,6 +4,7 @@ import type { CalendarStyle } from "../../generated/CalendarStyle";
 import type { CalendarToolSettings } from "../../generated/CalendarToolSettings";
 import type { RenderInput } from "../../generated/RenderInput";
 import type { WeekView } from "../../generated/WeekView";
+import { CalendarBlock } from "../calendar/CalendarBlock";
 import { DAY_STACK_HEAD_PX, DayStacks, ITEM_PX } from "../calendar/DayStacks";
 import { boardFit, eventText, fitCount, labelFontPx, lanes, skylineFillPx, visibleHours } from "../fit";
 import { formatHours, formatTime } from "../format";
@@ -231,6 +232,18 @@ test("more than seven days are rows of weeks in any style, and fewer are the sty
   render(<Wallpaper input={withDays(1, "timeGrid")} locale="en-GB" />);
   expect(screen.getAllByTestId("day-column")).toHaveLength(1);
   expect(screen.queryByTestId("day-cell")).toBeNull();
+});
+
+test("drawn plainly for the planner, the Time grid leaves out how full the days are and every second hour", () => {
+  const settings = mockup.layout.items.flatMap((i) => (i.item.kind === "calendar" ? [i.item] : []))[0];
+  const box = { left: 0, top: 0, width: 1400, height: 900 };
+  const { rerender } = render(<CalendarBlock settings={{ ...settings, style: "timeGrid" }} week={mockup.week} calendars={mockup.calendars} box={box} locale="en-GB" />);
+  const hours = () => screen.getAllByText(/^\d\d:00$/).map((h) => h.textContent);
+  expect(screen.getAllByText(/ · (Light|Steady|Busy|Packed)$/).length).toBe(7);
+  expect(hours().slice(0, 3)).toEqual(["07:00", "08:00", "09:00"]);
+  rerender(<CalendarBlock settings={{ ...settings, style: "timeGrid" }} week={mockup.week} calendars={mockup.calendars} box={box} locale="en-GB" plain />);
+  expect(screen.queryByText(/ · (Light|Steady|Busy|Packed)$/)).toBeNull();
+  expect(hours().slice(0, 3)).toEqual(["08:00", "10:00", "12:00"]);
 });
 
 test("a month's cells cut off with +N more", () => {

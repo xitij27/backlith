@@ -9,6 +9,8 @@ import type { StyleProps } from "./CalendarBlock";
 import { AllDayChips, DayName, eventData, FullnessBar, hiddenTitle, isDeadline, LEVEL_LABEL, levelColor, oneLine, whenText } from "./parts";
 
 const DAY_HEAD_PX = 92;
+/** Without the bar and the hours booked. */
+const PLAIN_HEAD_PX = 64;
 
 /** Up to `lines` lines, ending in "…" only if the text needs more; a word too long for the width breaks. */
 const clamp = (lines: number) => ({ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines, overflow: "hidden", overflowWrap: "break-word", hyphens: "auto" }) as const;
@@ -62,22 +64,23 @@ function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: Da
   );
 }
 
-export function TimeGrid({ week, settings, colors, height, locale }: StyleProps) {
+export function TimeGrid({ week, settings, colors, height, locale, plain }: StyleProps) {
   const [from, to] = visibleHours(week, settings.dayStartHour, settings.dayEndHour);
-  const bodyHeight = Math.max(0, height - DAY_HEAD_PX);
+  const headPx = plain ? PLAIN_HEAD_PX : DAY_HEAD_PX;
+  const bodyHeight = Math.max(0, height - headPx);
   const hourPx = bodyHeight / Math.max(1, to - from);
   const columns = `repeat(${week.days.length}, minmax(0, 1fr))`;
   const y = (minute: number) => (minute / 60 - from) * hourPx;
-  const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((h) => !plain || h % 2 === 0);
   return (
     <div>
-      <div style={{ display: "grid", gridTemplateColumns: `${GUTTER_PX}px ${columns}`, height: DAY_HEAD_PX }}>
+      <div style={{ display: "grid", gridTemplateColumns: `${GUTTER_PX}px ${columns}`, height: headPx }}>
         <div />
         {week.days.map((day) => (
           <div key={day.date} style={{ padding: "0 10px", display: "flex", flexDirection: "column", gap: 6, opacity: day.isPast ? dim(0.55) : 1, minWidth: 0 }}>
             <DayName day={day} locale={locale} />
-            <FullnessBar day={day} fullDay={settings.week.fullDayMinutes} />
-            <div style={{ ...oneLine, fontSize: 12, color: levelColor(day) }}>{`${formatHours(day.bookedMinutes)} · ${LEVEL_LABEL[day.level]}`}</div>
+            {!plain && <FullnessBar day={day} fullDay={settings.week.fullDayMinutes} />}
+            {!plain && <div style={{ ...oneLine, fontSize: 12, color: levelColor(day) }}>{`${formatHours(day.bookedMinutes)} · ${LEVEL_LABEL[day.level]}`}</div>}
             <AllDayChips day={day} colors={colors} showTitles={settings.showTitles} />
           </div>
         ))}
