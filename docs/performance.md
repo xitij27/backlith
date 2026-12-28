@@ -24,6 +24,19 @@ How to read the redraw peak:
 - So the 34–64 MB is a lower bound.
 - The 1.0.0 run sampled the whole process tree and saw about 107 MB; treat that as the realistic peak.
 
+## AI agents (28 December 2026)
+
+What it costs that an AI agent can be connected, idle for 20 s on the same PC, before 1.4.0's release:
+
+| What | Private memory | CPU |
+|---|---|---|
+| The helper an agent's app starts (`backlith.exe --mcp`, release build) | 1.6 MB | 0 ms |
+| Backlith waiting for agents (the pipe) | no measurable difference | 0 ms |
+
+- The pipe was measured in a small test process with a pretend desktop (2.7 MB with it, 2.8 MB without), not yet in the running app.
+- Each connected agent app or session starts a helper of its own, which ends with it. Without a connected agent there is none.
+- A change an agent makes costs one redraw, like any other change.
+
 ## Earlier measurements
 
 **1.0.0** (2 December 2026), installed release build:
