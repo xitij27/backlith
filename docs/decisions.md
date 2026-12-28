@@ -1273,7 +1273,7 @@ The cause was the structure. Of the pane's four tabs, Calendars and Style were a
 
 Claude's first version made the calendar, boards and icon zones equal in a list, but kept the switch above the preview (Widgets, Add events, Edit boards). The author, seeing a screenshot: "I dont like another set of menus being created here to navigate through. Why cant we rename widgets to components and click on the component in the side bar to go further to edit it?"
 
-Built on the branch `components`, not merged or released:
+Built on the branch `components`, and merged and tagged as 1.5.0 the same day (below):
 - **The sidebar is the only way around.** It lists everything on the desktop as equals: the calendar, each board, each icon zone, and the background. "Add a component" below offers each kind with a small picture.
 - **Clicking one opens it.** The left side then shows that one alone, large enough to read: drag on the calendar to add events, or add and drag a board's cards. The sidebar has the rest about it: your events, your calendars and the style, or a board's name, and "Remove from desktop". Back returns to the whole screen, where components are moved and resized. An icon zone and the background keep the screen, since that is where they show.
 - **Gone:** the four tabs, the switch above the preview, "Hide settings", and the "Your events" and "Your cards" menus. Your events are listed on the calendar's page, and the cards themselves take keyboard focus.
@@ -1339,7 +1339,7 @@ Claude first counted what the main tasks cost on the branch as it was (commit 35
 
 While this was built, the author looked at a picture of a board: "The boards should also have the flexibility to have only 1 To Do board. Instead of all 3 like doing and done too. And just the title internship is enough to tell me that the list below it is for the stuff I need to do. I dont need another text saying To Do to tell me the tasks which are supposed to be done. It unnecessarily occupies space on the screen."
 
-Built on the branch `components`, not merged or released:
+Built on the branch `components`, and merged and tagged as 1.5.0 the same day (below):
 - **No Apply.** A change is saved 0.6 s after the last one and drawn at once (`desk.ts`). The window says "Updating your desktop", and "Your desktop is up to date" only once the core reports that the picture is set (`drawing` and `drawn`, from `timers.rs`). If it can't be saved or drawn, a note says why and offers to try again. Closing waits for the last change.
 - **One Undo for everything,** also events and cards. The letters of a name are one step. A note's own Undo goes once something else was changed.
 - **Things are changed where they are.** Cards, column names and board names are typed on the board. The event box opens beside its day. No dialog is left over the window.
@@ -1403,6 +1403,8 @@ Found and fixed: a link that doesn't work said only "the calendar server answere
 **Not tried:** dropping a file from Explorer, the tray's menu on a right click, touch, 125% and 150% scaling, a contrast theme, and a reminder on screen.
 
 For the next time: `Rename-Item` on the data folder gives a first start without deleting anything. The tray icon's window has the class `tray_icon_app` and takes message 6002 with the mouse message as `lParam`, so a click can be sent without moving the author's mouse.
+
+**Merged into `main`, pushed and tagged as 1.5.0** at the author's word: "yes, merge it, push it and prepare the 1.5.0 draft" (28 December 2026). The tag makes a draft release. It stays a draft until the author publishes it, since that updates every installed copy.
 
 ## Sources
 

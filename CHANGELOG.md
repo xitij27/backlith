@@ -2,7 +2,7 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
-## Not released yet — components, no more Apply, and a look of its own
+## 1.5.0 — components, no more Apply, and a look of its own (28 December 2026)
 
 - **There is no Apply any more.** Whatever you change is on your desktop about a second later, and the planner says when it is. If something can't get there, it says why. Undo and Redo go back and forth through everything, also events and cards.
 - **A new look.** Your screen stands on a floor, lit from behind like the slab in Backlith's logo: by day in pale coral, by night in embers. It replaces the Windows 11 look, and still follows Windows' light or dark mode and its contrast themes.
