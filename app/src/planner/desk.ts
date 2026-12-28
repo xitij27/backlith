@@ -35,6 +35,8 @@ export class Desk {
   private version = 0;
   private listeners = new Set<() => void>();
   private saved: Layout | null = null;
+  /** Zones have moved and their icons haven't yet, also after a try that failed. */
+  private iconsDue = false;
   private past: Step[] = [];
   private future: Step[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -179,12 +181,13 @@ export class Desk {
   }
 
   private put(layout: Layout) {
-    const zonesMoved = !same(zonesOf(layout), zonesOf(this.saved));
+    this.iconsDue ||= !same(zonesOf(layout), zonesOf(this.saved));
     return this.attempt(async () => {
       await this.api.saveLayout(layout);
       this.saved = layout;
       // Icons go along with their zones. Not while paused, as applying resumes.
-      if (zonesMoved && this.iconsFollow && !this.state!.settings.paused) await this.api.applyLayout();
+      if (this.iconsDue && this.iconsFollow && !this.state!.settings.paused) await this.api.applyLayout();
+      this.iconsDue = false;
     });
   }
 

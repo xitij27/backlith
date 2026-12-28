@@ -165,7 +165,7 @@ test("a new board is named first, and then gets its first card", async () => {
   const { core } = await setup("House");
   fireEvent.click(await screen.findByRole("button", { name: "Add a component" }));
   fireEvent.click(screen.getByRole("button", { name: /^Board/ }));
-  expect(screen.getByText(/^Your new board is on your desktop\./)).toBeInTheDocument();
+  expect(screen.getByText(/^Added a board\./)).toBeInTheDocument();
   expect(screen.getByLabelText("Board name")).toHaveFocus();
   type("Studies");
   expect(screen.getByLabelText("New card in To do")).toHaveFocus();

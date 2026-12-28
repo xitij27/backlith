@@ -208,7 +208,7 @@ describe("icon zones", () => {
     const core = setup();
     await row("My desktop");
     click(/^Icon zone/);
-    expect(screen.getByText("Your new icon zone is on your desktop. The calendar made room for it.")).toBeInTheDocument();
+    expect(screen.getByText("Added an icon zone. The calendar made room for it.")).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveFocus();
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Games" } });
     expect(await row("Games")).toBeInTheDocument();

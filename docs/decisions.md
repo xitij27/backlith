@@ -1377,7 +1377,7 @@ Found on the way, and fixed:
 - The keyboard's focus fell back to the start of the window when the button that had it went away with what it did: after Escape in a new card, Delete on the screen, or Undo in a note. It now goes on to what is open.
 
 Checked:
-- 198 Rust tests on Linux (1 new), 205 on Windows with the 5 that change the real desktop left out, and 157 interface tests, rewritten for the new window. Fourteen deliberate faults: thirteen were caught, and the last showed a condition that wasn't needed.
+- 198 Rust tests on Linux (1 new), 205 on Windows with the 5 that change the real desktop left out, and 159 interface tests, rewritten for the new window. Fourteen deliberate faults: thirteen were caught, and the last showed a condition that wasn't needed.
 - On a page with a stand-in for the core, made-up data and Windows' own fonts, in Chromium: 25 tasks with a real mouse, keyboard and finger, each checked against what reached the core; every card of a list dragged to every place; the whole window by keyboard alone; pictures in light, dark and a contrast theme at 1280×820, 900×600, 1280×670 and 2560×1392.
 - axe-core found nothing in 19 states, in both modes. 1,920 texts measured against what is really drawn behind them have a contrast of 4.5:1 or more (3:1 for large ones). All 316 controls are at least 44 px high to a finger.
 - The wallpaper is pixel for pixel the same as before, but for boards that are one list.

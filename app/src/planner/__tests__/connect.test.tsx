@@ -63,6 +63,12 @@ test("a typed link waits for Connect, and what is wrong with one is told where i
   expect(screen.getByLabelText("Paste the link here")).toHaveValue("https://example.com/work.ics");
 });
 
+test("a browser that doesn't open is told", async () => {
+  await connect("Outlook", { openCalendarPage: vi.fn(async () => Promise.reject("Windows could not open your browser.")) });
+  click("Open Outlook's calendar");
+  expect(await screen.findByText("Windows could not open your browser.")).toBeInTheDocument();
+});
+
 test("each service has its own steps, and one can go back to the others", async () => {
   await connect("Outlook");
   expect(screen.getByText("Settings › Calendar › Shared calendars")).toBeInTheDocument();

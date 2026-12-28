@@ -175,11 +175,15 @@ function Steps({ place, ...props }: Props & { place: Place }) {
 }
 
 function OpenPage({ api, page, children }: Props & { page: "google" | "outlook"; children: ReactNode }) {
+  const [problem, setProblem] = useState<string | null>(null);
   return (
-    <button type="button" className="btn main" onClick={() => void api.openCalendarPage(page)}>
-      <Icon glyph={GLYPH.open} />
-      {children}
-    </button>
+    <>
+      <button type="button" className="btn main" onClick={() => void api.openCalendarPage(page).catch((e) => setProblem(errorText(e)))}>
+        <Icon glyph={GLYPH.open} />
+        {children}
+      </button>
+      {problem && <Problem>{problem}</Problem>}
+    </>
   );
 }
 

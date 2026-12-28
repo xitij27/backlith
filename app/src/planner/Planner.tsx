@@ -197,7 +197,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     if (!made) return setNoRoom(kind);
     desk.edit(made.layout);
     show(made.id, true);
-    say(`Your new ${kind === "iconZone" ? "icon zone" : kind} is on your desktop.${made.narrowed ? " The calendar made room for it." : ""}`, true);
+    say(`Added ${kind === "iconZone" ? "an icon zone" : `a ${kind}`}.${made.narrowed ? " The calendar made room for it." : ""}`, true);
   };
   const remove = (gone: LayoutItem) => {
     desk.edit(without(layout, gone));
@@ -382,7 +382,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       )}
       <span className="spring" />
       {state.settings.paused ? (
-        <button type="button" className="btn" onClick={() => void api.resume().then(() => desk.reload())}>
+        <button type="button" className="btn" onClick={() => void api.resume().catch((e) => say(errorText(e))).then(() => desk.reload())}>
           Backlith is off. Switch it on
         </button>
       ) : (
@@ -410,7 +410,11 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     ) : openCalendar ? (
       <CalendarStage settings={openCalendar.item} week={shown} calendars={calendars} width={room.w} height={Math.max(320, room.h)} locale={locale} slot={draft && typed && typed.start && typed.end ? { date: typed.date, start: toMinute(typed.start), end: toMinute(typed.end) } : null} onSlot={onSlot} />
     ) : openBoard ? (
-      <BoardEditor key={openBoard.id} board={openBoard.item} isNew={fresh === openBoard.id} onChange={(board, key, said) => {
+      <BoardEditor
+        key={openBoard.id}
+        board={openBoard.item}
+        isNew={fresh === openBoard.id}
+        onChange={(board, key, said) => {
           desk.edit(withItem(desk.layout!, openBoard.id, { ...board, kind: "board" }), key && `${openBoard.id} ${key}`);
           if (said) say(said, true);
         }}

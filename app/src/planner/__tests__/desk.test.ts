@@ -113,6 +113,17 @@ test("a change that can't be saved stays on screen, says why, and can be tried a
   expect([desk.status, desk.problem, desk.dirty]).toEqual(["shown", null, false]);
 });
 
+test("icons that couldn't be moved are moved by the next try", async () => {
+  const { core, desk, first } = await setup();
+  core.api.applyLayout.mockRejectedValueOnce("The desktop doesn't answer.");
+  desk.edit(shorter(first));
+  await settle();
+  expect([desk.status, desk.problem]).toEqual(["failed", "The desktop doesn't answer."]);
+  expect(core.calls).toEqual(["save"]);
+  await desk.flush();
+  expect(core.calls).toEqual(["save", "save", "place icons"]);
+});
+
 test("a wallpaper that can't be drawn is told, and trying again draws it once more", async () => {
   const { core, desk } = await setup();
   desk.drawn("drawing the picture took longer than 30 s");
