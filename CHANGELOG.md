@@ -9,7 +9,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - **The first start is one question and one button.** Pick what you'd like on your desktop, see it on your own screen, and put it there. It used to take four steps.
 - **Boards can be one plain list.** Under Look, choose One list or Columns. As one list a board has no "To do" heading over it, on the wallpaper either, so its cards get the room. A card you tick off goes; Undo brings it back.
 - **Cards are typed and changed on the board itself.** Type, press Enter, and type the next. Click a card to change it, tick its circle when it's done, or drag it to where a gap opens. With the keyboard, Alt and the arrow keys move it. A board's and its columns' names are changed in place too.
-- **Connecting a calendar goes step by step.** Say where it is, and Backlith opens Google's or Outlook's page for you and says what to click there. A link you paste is tried at once.
+- **Connecting a calendar goes step by step.** Say where it is, and Backlith opens Google's or Outlook's page for you and says what to click there. A link you paste is tried at once. A photo, a PDF or a web page can go in over an AI chatbot, as before: copy the prompt, and paste the answer.
 - **Events:** the box opens beside the day with the title ready to type, and Enter or a click anywhere else keeps it.
 - **A click on a component opens it,** in the sidebar and on the picture of your screen.
 - **Backlith can be switched off and on in Settings,** where "Put my icons back" and "Put my old wallpaper back" are now, too.

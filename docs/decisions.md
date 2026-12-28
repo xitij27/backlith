@@ -1406,7 +1406,7 @@ For the next time: `Rename-Item` on the data folder gives a first start without 
 
 **Merged into `main`, pushed and tagged as 1.5.0** at the author's word: "yes, merge it, push it and prepare the 1.5.0 draft" (28 December 2026). The tag makes a draft release. It stays a draft until the author publishes it, since that updates every installed copy.
 
-**The way over an AI chatbot was there but hidden.** The author, looking at "Where is your calendar?" while the draft was being built: "btw for adding a calender, is it not possible to use that prompt method which was there before?" It was under "A timetable", which said nothing about a chatbot. It is now "A photo, PDF or web page: An AI chatbot turns it into your calendar", with "Copy the prompt", in the author's word for it. Lesson: whoever looks for a way that existed before looks for its old words.
+**The way over an AI chatbot was there but hidden.** The author, looking at "Where is your calendar?" while the draft was being built: "btw for adding a calender, is it not possible to use that prompt method which was there before?" It was under "A timetable", which said nothing about a chatbot. It is now "A photo, PDF or web page: An AI chatbot turns it into your calendar", with "Copy the prompt", in the author's word for it. Lesson: whoever looks for a way that existed before looks for its old words. At the author's word ("yes, put the new label into 1.5.0") the first tag, whose build was stopped before it made a draft, was replaced by one with this change.
 
 ## Sources
 
