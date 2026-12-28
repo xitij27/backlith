@@ -1404,9 +1404,13 @@ Found and fixed: a link that doesn't work said only "the calendar server answere
 
 For the next time: `Rename-Item` on the data folder gives a first start without deleting anything. The tray icon's window has the class `tray_icon_app` and takes message 6002 with the mouse message as `lParam`, so a click can be sent without moving the author's mouse.
 
-**Merged into `main`, pushed and tagged as 1.5.0** at the author's word: "yes, merge it, push it and prepare the 1.5.0 draft" (28 December 2026). The tag makes a draft release. It stays a draft until the author publishes it, since that updates every installed copy.
+**Merged into `main`, pushed and tagged as 1.5.0** at the author's word: "yes, merge it, push it and prepare the 1.5.0 draft" (28 December 2026). The tag makes a draft release, since publishing updates every installed copy.
 
 **The way over an AI chatbot was there but hidden.** The author, looking at "Where is your calendar?" while the draft was being built: "btw for adding a calender, is it not possible to use that prompt method which was there before?" It was under "A timetable", which said nothing about a chatbot. It is now "A photo, PDF or web page: An AI chatbot turns it into your calendar", with "Copy the prompt", in the author's word for it. Lesson: whoever looks for a way that existed before looks for its old words. At the author's word ("yes, put the new label into 1.5.0") the first tag, whose build was stopped before it made a draft, was replaced by one with this change.
+
+**Published at the author's word** ("publish it once the draft is ready", 29 December 2026, 00:22). Checked first, on the draft's own files: GitHub's tests and both installers built from the tagged commit, the checksums, both update signatures against the key in `tauri.conf.json` (a changed file is refused), the version and signatures in `latest.json`, and the program inside the x64 installer, which is 1.5.0 with the same window as the build here. Afterwards `releases/latest/download/latest.json` served 1.5.0, and both installers downloaded from the addresses in it had the checked sums. The release checklist was not run on these installers: a debug build of the same version, but for two wordings, had run on the author's PC the evening before (above). The notes say what is still untried.
+
+**Still to see on the author's PC:** the automatic update from 1.4.0 to 1.5.0, and the rest of `docs/windows-checklist.md`.
 
 ## Sources
 
