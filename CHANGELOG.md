@@ -2,7 +2,7 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
-## 1.4.0 — boards, repeating events, reminders, any number of days (not released yet)
+## 1.4.0 — a planner: boards, repeating events, reminders, AI agents (28 December 2026)
 
 - **Boards.** A board keeps the cards of one part of your life, such as an internship, the house or your studies, in three columns: To do, Doing and Done. Add boards on the Layout tab, name them, place and resize them like the calendar, and press Apply. Then **Edit boards**, above the preview, shows them at full size: click a column to add a card, click a card to change it, drag a card to move it. Cards go on the wallpaper straight away, without an Apply, and each change can be undone. A board shows as many cards as fit, then "+3 more".
 - **Repeating events.** In Add events, an event or deadline can repeat every day, week or month, for good or until a day. A monthly one on the 31st falls on the last day of shorter months. Changing or deleting it is for every repeat.

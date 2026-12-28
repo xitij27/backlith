@@ -1258,6 +1258,8 @@ Found out:
 
 Checked: 196 Rust tests on Linux and 203 on Windows, among them the whole way there: the real exe started with `--mcp`, the pipe, and a Backlith on the pretend desktop, with six agents calling at once. Claude Code, with a scratch configuration, connected from WSL to the debug and the release exe and listed the tools.
 
+**Tagged as 1.4.0** at the author's request ("okay create a new release. I install it and then we try", 28 December 2026). The tag makes a draft release; the author installs it from there, and it is tried on their PC before it is published, since publishing updates every installed copy.
+
 ## Sources
 
 - MCP, read 28 December 2026: https://modelcontextprotocol.io/specification/2026-07-28/changelog, https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning, https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio, https://modelcontextprotocol.io/specification/2026-07-28/server/tools. Connecting it: https://code.claude.com/docs/en/mcp-quickstart, https://modelcontextprotocol.io/docs/develop/connect-local-servers
