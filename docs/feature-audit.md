@@ -132,7 +132,7 @@ Each new tool is a new `ItemKind` beside `calendar` and `iconZone` (`crates/back
 
 - Live or animated widgets, clocks with seconds, music visualisers, live CPU graphs: they need a running engine, which breaks the 8 MB and 0% CPU promise, and Lively, Wallpaper Engine and Seelen already do them.
 - News feeds: the Windows widget board is mostly that already.
-- Clickable wallpaper: nothing drawn as the wallpaper can sit above the icons or take clicks safely; the "Show my week" window gives the same thing.
+- Clickable wallpaper: nothing drawn as the wallpaper can sit above the icons or take clicks safely; the "Show my week" window gives the same thing. (Asked about again on 28 December 2026. A window that opens in place when a block is clicked avoids both problems: see the open questions in `docs/decisions.md`.)
 
 ## Claude's recommendation
 
