@@ -66,7 +66,7 @@ Each CI run also builds both installers, which you can download from the run's a
 
 1. **Start Backlith.** On first run the planner opens and asks one thing: what you'd like on your desktop. It shows the answer on your own screen, with your taskbar where it really is.
 2. **Press "Put it on my desktop".** Your icons move into their zone, and the new wallpaper appears within about a second.
-3. **Connect your calendar.** Choose where it is (Google, Outlook, iCloud, a file, or a timetable an AI chatbot reads for you), follow the steps, and paste its link. Or skip this and add your own events.
+3. **Connect your calendar.** Choose where it is (Google, Outlook, iCloud, a file, or a photo or PDF that an AI chatbot reads for you), follow the steps, and paste its link. Or skip this and add your own events.
 
 From then on, the planner's sidebar lists everything on your desktop. Click something to open it:
 
@@ -121,7 +121,7 @@ Connect it once, from version 1.4.0 on. The command is Backlith's own program wi
 
 The agent can read what's on in all your calendars, add and remove your own events, add boards, change their cards, change how the calendar looks, and add a timetable. It can't move your icons, remove a board or a calendar, or see your calendar links. Backlith has to be running, with its planner closed: while the planner is open, an agent can only read. If the agent loses Backlith after an update, restart the agent's app.
 
-A chatbot on a website can't reach programs on your PC. For a timetable, it can still write one for you to paste: planner › Calendar › Connect a calendar › "A timetable".
+A chatbot on a website can't reach programs on your PC. For a timetable, it can still write one for you to paste: planner › Calendar › Connect a calendar › "A photo, PDF or web page".
 
 ### Uninstalling
 

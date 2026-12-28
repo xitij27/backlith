@@ -28,7 +28,7 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 - There is no Apply. Every change goes onto the desktop by itself, within about a second, and Undo takes it back. The window says when the wallpaper has really been redrawn, and why if it couldn't be. Only the first start has a button, "Put it on my desktop", and nothing is touched before it.
 - An icon zone at the first start turns off Windows' "Auto arrange icons" and "Align icons to grid", and the welcome says so. If the icons were left alone or put back, Backlith moves none until the user asks on a zone's page.
 - Putting things back is always offered, in Settings: "Put my icons back" and "Put my old wallpaper back". While Backlith is off, the window says so and switches it on again, so nobody needs the tray for it.
-- Timetables can be turned into Backlith's JSON schedule format by any AI chatbot, using the planner's "Copy the request" button. The planner calls it an AI chatbot, not an LLM, for this audience.
+- Timetables can be turned into Backlith's JSON schedule format by any AI chatbot, using the planner's "Copy the prompt" button. The planner calls it an AI chatbot, not an LLM, for this audience.
 - The planner window opens centred on a typical 1920×1080 screen at 100–150% scaling.
 
 ## Capabilities and Constraints

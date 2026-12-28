@@ -35,7 +35,7 @@ test("without a calendar yet, opening the calendar asks where it is, and can be 
   render(<Planner api={fakeCore(state).api} locale="en-GB" />);
   await open("Calendar");
   expect(screen.getByRole("heading", { name: "Where is your calendar?" })).toBeInTheDocument();
-  expect(["Google Calendar", "Outlook", "iCloud", "A timetable", "A calendar file", "Somewhere else"].map((n) => button(new RegExp(`^${n}`)))).toHaveLength(6);
+  expect(["Google Calendar", "Outlook", "iCloud", "A photo, PDF or web page", "A calendar file", "Somewhere else"].map((n) => button(new RegExp(`^${n}`)))).toHaveLength(6);
   click("Not now, I'll add my own events");
   expect(screen.getByTestId("calendar-stage")).toBeInTheDocument();
 });
@@ -84,8 +84,8 @@ test("a link's calendar is named after its service", () => {
 });
 
 test("a timetable goes to a chatbot and back, and its answer is tried as soon as it is pasted", async () => {
-  const core = await connect("A timetable");
-  click("Copy the request");
+  const core = await connect("A photo, PDF or web page");
+  click("Copy the prompt");
   expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
   expect(writeText).toHaveBeenCalledWith("PROMPT");
   // Chatbots wrap the JSON in a sentence and ``` fences.
@@ -97,7 +97,7 @@ test("a timetable goes to a chatbot and back, and its answer is tried as soon as
 
 test("what is wrong with an answer can be copied for the chatbot", async () => {
   const errors = ['Event 1 (Gym): `start` "10am" is not a time like 09:30.', "Event 2 (Lab): unknown field `room`."];
-  await connect("A timetable", { upload: vi.fn(async () => Promise.reject({ kind: "invalid", errors })) });
+  await connect("A photo, PDF or web page", { upload: vi.fn(async () => Promise.reject({ kind: "invalid", errors })) });
   paste("Copy its answer, and paste it here", "{}");
   expect(await screen.findByText("2 things are wrong")).toBeInTheDocument();
   click("Copy what is wrong");

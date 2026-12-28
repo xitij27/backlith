@@ -14,7 +14,7 @@ const PLACES = [
   { id: "google", name: "Google Calendar", hint: "In your Google account", glyph: GLYPH.calendar },
   { id: "outlook", name: "Outlook", hint: "On outlook.com, or for work or school", glyph: GLYPH.calendar },
   { id: "icloud", name: "iCloud", hint: "On your iPhone or Mac", glyph: GLYPH.calendar },
-  { id: "timetable", name: "A timetable", hint: "From a photo, a PDF or a web page", glyph: GLYPH.camera },
+  { id: "timetable", name: "A photo, PDF or web page", hint: "An AI chatbot turns it into your calendar", glyph: GLYPH.camera },
   { id: "file", name: "A calendar file", hint: "An .ics file on this PC", glyph: GLYPH.file },
   { id: "other", name: "Somewhere else", hint: "Any calendar that gives you a link", glyph: GLYPH.link },
 ] as const;
@@ -68,7 +68,7 @@ export function Connect(props: Props) {
             Other calendars
           </button>
           <h2 tabIndex={-1} ref={focusHeading}>
-            {chosen.id === "timetable" ? "Add a timetable" : chosen.id === "file" ? "Add a calendar file" : `Connect ${chosen.id === "other" ? "a calendar" : chosen.name}`}
+            {chosen.id === "timetable" ? "Let an AI chatbot read it" : chosen.id === "file" ? "Add a calendar file" : `Connect ${chosen.id === "other" ? "a calendar" : chosen.name}`}
           </h2>
           <Steps key={chosen.id} place={chosen.id} {...props} />
         </>
@@ -358,10 +358,10 @@ function Timetable(props: Props) {
       <li>
         <button type="button" className="btn main" onClick={() => void api.llmPrompt().then((p) => copy("request", p))}>
           <Icon glyph={copied === "request" ? GLYPH.check : GLYPH.copy} />
-          {copied === "request" ? "Copied" : "Copy the request"}
+          {copied === "request" ? "Copied" : "Copy the prompt"}
         </button>
       </li>
-      <li>Paste it into an AI chatbot such as Copilot or ChatGPT, together with your timetable.</li>
+      <li>Paste it into an AI chatbot such as ChatGPT or Copilot, and add your photo, your PDF or the page's address.</li>
       <li>
         <label htmlFor="answer">Copy its answer, and paste it here</label>
         <textarea
