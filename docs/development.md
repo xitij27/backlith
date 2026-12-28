@@ -92,7 +92,20 @@ Small tools in `app/src-tauri/examples/`, built the same way (`--example <name>`
 | `backlith-sources` | yes | yes (the secret store is Credential Manager there) |
 | `backlith-app` unit tests | yes | yes |
 | `backlith-app` `tests/windows_desktop.rs` (the real desktop) | — | on a real PC only; the changing ones are `#[ignore]`d |
+| `backlith-app` `tests/agents.rs` (the exe with `--mcp`, the pipe, and a pretend desktop) | — | yes, in CI too |
 | Interface (`pnpm test`) | yes | — |
+
+## Trying the agent tools
+
+`backlith.exe --mcp` is an MCP server on standard input and output (`app/src-tauri/src/agents.rs`). It passes each tool call to the Backlith in the tray through a named pipe. To see whether a real agent app connects, without touching your own settings:
+
+```bash
+export CLAUDE_CONFIG_DIR=$(mktemp -d)
+claude mcp add --scope user backlith -- "$PWD/target/x86_64-pc-windows-msvc/debug/backlith.exe" --mcp
+claude mcp get backlith        # "Connected"
+```
+
+Connected means that it answers and lists its tools. The tools themselves need a Backlith of this version running; without one they say so.
 
 ## Continuous integration
 
@@ -132,7 +145,7 @@ Windows' Edge supplies the real Segoe UI and Segoe Fluent Icons fonts the taskba
 |---|---|
 | `crates/backlith-core` | Pure logic with no I/O: the week and busy sums, reading ICS, the schedule format, layouts, icon zones, settings and redraw timing. |
 | `crates/backlith-sources` | Fetching calendar links with a cache, and the secret store that keeps links out of every file. |
-| `app/src-tauri` | The Tauri app: `AppCore` (all command logic), the tray, the planner window, the timers, the wallpaper renderer (`render.rs`), and the `Desktop` trait with the real Windows desktop (`desktop/windows.rs`) and a pretend one for Linux. `examples/` holds the Windows probes, `tests/` the real-desktop tests, `windows/hooks.nsh` the installer's hooks. |
+| `app/src-tauri` | The Tauri app: `AppCore` (all command logic), the tray, the planner window, the timers, the wallpaper renderer (`render.rs`), the tools for AI agents (`agents.rs`), and the `Desktop` trait with the real Windows desktop (`desktop/windows.rs`) and a pretend one for Linux. `examples/` holds the Windows probes, `tests/` the real-desktop tests, `windows/hooks.nsh` the installer's hooks. |
 | `app/src/render` | The wallpaper in React: base, zone panels, boards, and the three calendar styles. |
 | `app/src/planner` | The planner window. |
 | `app/src/generated` | TypeScript types generated from the Rust types by `ts-rs`. Don't edit by hand. |

@@ -77,6 +77,7 @@ test("a full layout gets room for a zone by narrowing the calendar, but not past
   expect(makeRoom(narrow, WA, GRID)).toBeNull();
 });
 
+// The 100 px grid gives the same places as boards_get_the_places_the_planner_would_give_them in crates/backlith-core/src/layout.rs.
 test("three boards fit under each other beside the calendar on a 1080p screen", () => {
   let layout = plannerState().settings.layout;
   // The author's desktop has 76 px wide cells; the fixture's are 100 px.
@@ -93,5 +94,6 @@ test("three boards fit under each other beside the calendar on a 1080p screen", 
     // Both edges line up, and the right one is the screen's.
     expect(new Set(boards.map((b) => b.x)).size).toBe(1);
     expect(boards.map((b) => b.x + b.w)).toEqual([WA.w, WA.w, WA.w]);
+    if (grid === GRID) expect(boards).toEqual([0, 300, 600].map((y) => ({ x: 1400, y, w: 520, h: 300 })));
   }
 });

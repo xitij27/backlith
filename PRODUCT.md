@@ -35,6 +35,7 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 
 - Tools: the calendar (styles Time grid, Day stacks, Load skyline; this week, or 1 to 31 days from today; show the weekend; length of a full day; event titles on or off). Boards: any number, each with a name and cards in To do, Doing and Done. Icon zones: add, rename, remove, choose the one that takes new icons, drag icons between zones, "Make bigger" when icons don't fit.
 - The user's own events and deadlines: once or every day, week or month, with an optional reminder as a Windows notification.
+- AI agents the user connects (Claude, Cursor and others, over MCP) can read the calendars and change events, boards, cards and the calendar's look. They can't touch icons, remove boards or calendars, or see calendar links.
 - Calendars: secret ICS links (kept in Windows Credential Manager, never in files) and uploaded `.json` / `.ics` schedules, each with a colour and an on/off switch.
 - Background: a picture or a solid colour behind the tools.
 - Settings: start at sign-in.

@@ -2,6 +2,7 @@
 //! The Backlith app: the tray, the planner window and the timers, around
 //! [`core::AppCore`].
 
+pub mod agents;
 pub mod commands;
 pub mod core;
 pub mod desktop;
@@ -172,6 +173,10 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
 }
 
 pub fn run() {
+    // An AI agent's app starts `backlith.exe --mcp` to talk to the Backlith in the tray.
+    if std::env::args().any(|a| a == "--mcp") {
+        return agents::serve_stdio();
+    }
     let data_dir = dirs::data_dir().unwrap_or_else(std::env::temp_dir).join("Backlith");
     #[cfg(windows)]
     let desktop: Arc<dyn Desktop> = match crate::desktop::windows::WindowsDesktop::new() {
@@ -277,6 +282,16 @@ pub fn run() {
             }
             timers::spawn(app.handle().clone(), for_setup.clone());
             updates::spawn(app.handle().clone());
+            #[cfg(windows)]
+            {
+                let (handle, core) = (app.handle().clone(), for_setup.clone());
+                tauri::async_runtime::spawn(async move {
+                    let planner_open = || handle.get_webview_window("planner").is_some();
+                    if let Err(e) = agents::listen(&agents::pipe_name(), core, planner_open).await {
+                        eprintln!("Backlith can't be reached by AI agents: {e}");
+                    }
+                });
+            }
             Ok(())
         })
         .build(tauri::generate_context!())

@@ -36,6 +36,7 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 - **Any calendar.** Add a calendar's secret ICS link (Google, Outlook and others), or upload a timetable in Backlith's [schedule format](schemas/).
 - **Your own events.** Switch the planner's preview to **Add events** and drag across the hours on your calendar, as in Teams or Outlook. The event goes on the wallpaper straight away. Deadlines too: they show as a line at the due time. Both can repeat every day, week or month.
 - **Reminders.** Your own events and deadlines can remind you with a Windows notification that stays until you snooze or dismiss it.
+- **Set it up by talking to an AI agent.** Connect Claude, Cursor or another agent, and tell it what you have going on: it adds the events, reminders and boards ([how](#set-it-up-by-talking-to-an-ai-agent)).
 - **Tidy icons.** Draw zones for your desktop icons. Backlith keeps icons inside them, moves new files into a zone within seconds, and puts them back after Explorer restarts or the display scaling changes.
 - **A plain wallpaper, not a running page.** Backlith draws the layout as a picture and sets it as the normal Windows wallpaper. No web engine stays running between redraws, so it idles at about 8 MB and 0% CPU ([measurements](docs/performance.md)).
 - **Easy to undo.** One click puts your icons and your old wallpaper back, and so does uninstalling.
@@ -85,6 +86,33 @@ Backlith then runs in the tray. It redraws the wallpaper every 5 minutes, or str
 
 Backlith starts when you sign in to Windows. You can turn that off in the planner, under **More options** (**⋯**).
 
+### Set it up by talking to an AI agent
+
+An AI agent that can use local tools (MCP servers), such as Claude Code, Claude Desktop, VS Code or Cursor, can set Backlith up while you talk to it. "Laundry every Saturday at 10, remind me an hour before." "Make a board for my internship with these tasks." "Here's my timetable as a PDF, add it." "Show the next two weeks."
+
+Connect it once, from version 1.4.0 on. The command is Backlith's own program with `--mcp`; put your Windows user name in the path.
+
+- **Claude Code on Windows:**
+  ```
+  claude mcp add --scope user backlith -- "C:\Users\YOU\AppData\Local\Backlith\backlith.exe" --mcp
+  ```
+- **Claude Code in WSL:**
+  ```
+  claude mcp add --scope user backlith -- /mnt/c/Users/YOU/AppData/Local/Backlith/backlith.exe --mcp
+  ```
+- **Claude Desktop:** open Settings › Developer › Edit Config, add this, and restart Claude Desktop. Most other agents take the same lines in their own settings.
+  ```json
+  {
+    "mcpServers": {
+      "backlith": { "command": "C:\\Users\\YOU\\AppData\\Local\\Backlith\\backlith.exe", "args": ["--mcp"] }
+    }
+  }
+  ```
+
+The agent can read what's on in all your calendars, add and remove your own events, add boards, change their cards, change how the calendar looks, and add a timetable. It can't move your icons, remove a board or a calendar, or see your calendar links. Backlith has to be running, with its planner closed: while the planner is open, an agent can only read. If the agent loses Backlith after an update, restart the agent's app.
+
+A chatbot on a website can't reach programs on your PC. For a timetable, it can still write one for you to paste: planner › Calendars › "A timetable, with an AI chatbot".
+
 ### Uninstalling
 
 Uninstall Backlith from **Settings › Apps**. The uninstaller offers to put your icons and wallpaper back, and can delete Backlith's own data too.
@@ -102,6 +130,8 @@ If you change the wallpaper yourself, Backlith notices and pauses instead of fig
 ## Privacy and secrets
 
 A secret ICS link gives full read access to a calendar, so Backlith treats it like a password. Links are kept only in the system's secret store: Windows Credential Manager, or the Secret Service on Linux. They are never written to Backlith's files or logs, and never drawn on the wallpaper.
+
+An AI agent reaches Backlith only if you connect one. What it then reads, such as the titles and times of your events, goes to the company that runs the agent. It never gets a calendar link.
 
 ## FAQ
 

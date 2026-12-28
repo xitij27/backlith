@@ -40,6 +40,7 @@ pub const MY_EVENTS_FILE: &str = "my-events.json";
 /// A deadline has `end` equal to `start`, its due time, as zero-length events
 /// have everywhere else; the file writes it as `due`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(deny_unknown_fields)]
 #[ts(export)]
 pub struct PlannedEvent {
     pub title: String,
@@ -59,6 +60,19 @@ pub struct PlannedEvent {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub remind: Option<u32>,
+}
+
+impl PlannedEvent {
+    /// The event as the schedule format writes it: `due` for a deadline.
+    pub fn as_written(&self) -> serde_json::Value {
+        let mut event = serde_json::json!(self);
+        if let (true, Some(fields)) = (self.start == self.end, event.as_object_mut()) {
+            fields.remove("end");
+            fields.remove("start");
+            fields.insert("due".into(), self.start.clone().into());
+        }
+        event
+    }
 }
 
 fn is_my_events(source: &CalendarSource) -> bool {
@@ -160,7 +174,7 @@ fn local_now() -> NaiveDateTime {
     chrono::Local::now().naive_local()
 }
 
-fn calendar_settings(layout: &Layout) -> CalendarToolSettings {
+pub fn calendar_settings(layout: &Layout) -> CalendarToolSettings {
     layout
         .items
         .iter()
@@ -267,6 +281,16 @@ impl AppCore {
         self.lock().first_run
     }
 
+    pub fn settings(&self) -> Settings {
+        self.lock().settings.clone()
+    }
+
+    /// Whether the user has pressed Apply. Nothing is drawn before that, so
+    /// the undo record holds their own wallpaper, never one Backlith drew.
+    pub fn is_applied(&self) -> bool {
+        self.undo_path().exists()
+    }
+
     fn calendars_dir(&self) -> PathBuf {
         self.data_dir.join("calendars")
     }
@@ -350,18 +374,7 @@ impl AppCore {
             }
         } else {
             events.sort_by(|a, b| (&a.date, &a.start, &a.end).cmp(&(&b.date, &b.start, &b.end)));
-            let events: Vec<_> = events
-                .iter()
-                .map(|e| {
-                    let mut event = serde_json::json!(e);
-                    if let (true, Some(fields)) = (e.start == e.end, event.as_object_mut()) {
-                        fields.remove("end");
-                        fields.remove("start");
-                        fields.insert("due".into(), e.start.clone().into());
-                    }
-                    event
-                })
-                .collect();
+            let events: Vec<_> = events.iter().map(PlannedEvent::as_written).collect();
             let file = serde_json::json!({ "backlith": 1, "name": "My events", "events": events });
             check_schedule(file.to_string().as_bytes()).map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"))?;
             save_json(&path, &file).map_err(|e| e.to_string())?;
@@ -989,9 +1002,7 @@ impl AppCore {
     /// A timed redraw that would draw the picture already shown is skipped, so
     /// no web engine is started for it.
     pub fn tick(&self, now: NaiveDateTime) -> Option<RenderInput> {
-        // Nothing is drawn before the first Apply, so the undo record holds
-        // the user's own wallpaper, never one Backlith drew.
-        if !self.undo_path().exists() {
+        if !self.is_applied() {
             return None;
         }
         let dirty = {

@@ -31,7 +31,7 @@ serde_json.workspace = true
 tauri = { version = "2.12", features = ["tray-icon", "protocol-asset"] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
-tokio = { version = "1", features = ["time", "sync"] }
+tokio = { version = "1", features = ["time", "sync", "net", "io-util"] }
 ts-rs.workspace = true
 
 [target.'cfg(windows)'.dependencies]

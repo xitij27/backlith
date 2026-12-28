@@ -8,6 +8,8 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - **Repeating events.** In Add events, an event or deadline can repeat every day, week or month, for good or until a day. A monthly one on the 31st falls on the last day of shorter months. Changing or deleting it is for every repeat.
 - **Reminders.** An event or deadline can remind you: at its time, or 10 minutes, 1 hour or 1 day before. It's a Windows notification that stays until you snooze or dismiss it. One that came due while the PC was off or asleep shows when it's back, up to a day late. Reminders go on while Backlith is paused, and stop while "My events" is switched off.
 - **Any number of days.** Style › "Days shown" is this week, today, or up to the next 31 days. More than 7 are drawn as rows of weeks, like a month view, whatever the style. With the weekend hidden, "Next 7 days" now shows seven days without it; it used to show five.
+- **Set Backlith up by talking to an AI agent.** Connect an agent such as Claude Code, Claude Desktop or Cursor to Backlith (the README says how), and it can add your events, reminders, boards, cards and timetables, and change how the calendar looks. Backlith opens no network port for it, and the agent never sees your calendar links.
+- **Fixed: the planner could keep saying "Not applied yet" after Apply,** with some block sizes.
 - Timetable files can use `"repeat"` (daily, weekly or monthly, from a `date`) and `"remind"` (minutes before).
 
 ## 1.3.1 — deadlines, a cleaner week, less memory (20 December 2026)

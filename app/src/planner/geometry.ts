@@ -158,7 +158,11 @@ type Size = { w: number; h: number };
 /** A new zone: 3 cells wide and 3 rows tall plus its label. */
 const zoneSize = (grid: IconGrid): Size => ({ w: 3 * grid.cellW, h: labelPx(grid) + 3 * grid.cellH });
 
-/** A new board: at least 440 × 300 CSS px, in whole cells. Three fit under each other on a 1080p screen. */
+/**
+ * A new board: at least 440 × 300 CSS px, in whole cells. Three fit under each
+ * other on a 1080p screen. An AI agent's boards are placed by room_for_board in
+ * crates/backlith-core/src/layout.rs, by the same rule as here and below.
+ */
 export const boardSize = (grid: IconGrid): Size => ({
   w: Math.ceil((440 * grid.scale) / grid.cellW) * grid.cellW,
   h: Math.ceil((300 * grid.scale) / grid.cellH) * grid.cellH,

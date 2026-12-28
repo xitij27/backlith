@@ -28,6 +28,8 @@ Before you start: note the Windows version and system type (Settings › System 
 - [ ] On the Layout tab, add three boards and name them, and press Apply. **Expect:** they sit under each other beside the calendar, on the wallpaper too, and the icons stay out of them.
 - [ ] In Edit boards, add a card, and drag it to Done by mouse and, on a touchscreen, by finger. **Expect:** the wallpaper follows within seconds, without an Apply.
 
+- [ ] Connect an AI agent as the README says, with the planner closed, and ask it for a board with three cards and an event with a reminder. **Expect:** the wallpaper shows them within seconds. With the planner open, the agent says to close it first; with Backlith quit, that it isn't running.
+
 ## Apply and the wallpaper
 
 - [ ] Press Apply. **Expect:** if Auto arrange or "Align icons to grid" is on, a dialog names the ones it will turn off. After Continue, icons move into their zones (below each zone's name, not on it), and the wallpaper changes within about a second.

@@ -1235,8 +1235,32 @@ Checked: 182 Rust tests on Linux and 187 on Windows (new: repeats, reminders sho
 
 **Not yet tried:** a real notification on screen, the app itself on Windows, and touch. The steps are in `docs/windows-checklist.md`.
 
+## Setting it up by talking to an AI agent (28 December 2026)
+
+The author: "how to let AI agents interact with this so I can setup stuff while talking to an AI agent". Built the same day on the same branch, for 1.4.0, as earlier "how to …" questions were. Not yet tried with a real agent against the real app.
+
+- **MCP** (modelcontextprotocol.io), because it is what agents speak: Claude Code, Claude Desktop, VS Code, Cursor and others. The agent's app starts `backlith.exe --mcp` and talks to it over standard input and output. That process answers the protocol itself and passes each tool call to the Backlith in the tray (`app/src-tauri/src/agents.rs`).
+- **Six tools:** `get_overview`, `change_events`, `add_board`, `change_cards`, `change_calendar`, `add_timetable`. They use the planner's own `AppCore` functions, so the same checks apply, and an error says what to do about it.
+
+Rulings (Claude):
+- **A named pipe between the two processes, not a port.** Only programs of the same Windows user can write to it, and those can read Backlith's files anyway; web pages and other PCs can't reach it. It costs nothing while no agent is connected. The pipe's name holds the user's name, as pipe names are shared by everyone signed in to a PC.
+- **No changes while the planner is open,** as for updates: a layout being edited there would overwrite the agent's change at Apply, or the other way round. The agent is told to ask the user to close it. Cost if wrong: letting events and cards change under an open planner, which then has to follow.
+- **An agent's board goes on the wallpaper at once,** without an Apply. It is placed where "Add board" would put it (`room_for_board`, in step with `geometry.ts`), which never moves an icon.
+- **Not offered to agents:** removing boards and calendars, moving icons, the background, and adding a calendar by its link, since the link would go to the agent's company. The overview does include the titles and times of all calendars' events, as an agent can't plan around what it can't see. The README says where that goes.
+- **All or nothing, and the same call twice does no harm:** agents make mistakes and send calls again. Events have no ids, so an agent removes one by copying it whole.
+- **The protocol is written by hand,** about 50 lines, instead of adding the Rust SDK. It speaks both eras: the 2026-07-28 revision, where each request names its version, and `initialize` before it.
+- **No screen for it in the planner:** the README has the steps. A "Connect an AI agent" page would suit people who don't use a terminal.
+
+Found out:
+- **"Not applied yet" could stay after Apply (fixed; in every version up to 1.3.1).** `serde_json` reads about 1 in 10 of the layout's fractions back one step off (2 of 25 widths with 76 px cells), and the planner compares them exactly. The feature `float_roundtrip` makes them exact. `cargo test --workspace` hid it, because another crate's tests turn the feature on; `-p backlith-app`, as CI's Windows job runs, shows it.
+- Backlith's installer closes every process of its exe through Windows' Restart Manager, so an agent's `--mcp` process doesn't block an update. The agent's app may need a restart afterwards.
+- Claude Code 2.1.314 opens with `server/discover` and speaks 2026-07-28 from then on.
+
+Checked: 196 Rust tests on Linux and 203 on Windows, among them the whole way there: the real exe started with `--mcp`, the pipe, and a Backlith on the pretend desktop, with six agents calling at once. Claude Code, with a scratch configuration, connected from WSL to the debug and the release exe and listed the tools.
+
 ## Sources
 
+- MCP, read 28 December 2026: https://modelcontextprotocol.io/specification/2026-07-28/changelog, https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning, https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio, https://modelcontextprotocol.io/specification/2026-07-28/server/tools. Connecting it: https://code.claude.com/docs/en/mcp-quickstart, https://modelcontextprotocol.io/docs/develop/connect-local-servers
 - Lively: https://github.com/rocksdanister/lively and https://rocksdanister.com/lively/changelog
 - DeskCal: https://github.com/avataru/DeskCal
 - gcalcli and Conky: https://raw.githubusercontent.com/insanum/gcalcli/master/docs/README.md

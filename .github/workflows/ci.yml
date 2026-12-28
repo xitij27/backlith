@@ -43,7 +43,7 @@ jobs:
       - name: Rust tests
         run: |
           cargo test --workspace --locked --exclude backlith-app
-          cargo test -p backlith-app --lib --locked
+          cargo test -p backlith-app --lib --test agents --locked
       - uses: pnpm/action-setup@v4
         with:
           version: 10

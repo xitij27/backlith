@@ -222,6 +222,37 @@ fn snap_span(start: i32, end: i32, cell: i32, lo: i32, hi: i32) -> (i32, i32) {
     (a, b)
 }
 
+/// Room for a new board, for when the planner isn't there to place it: the
+/// first free spot, row by row on the icon grid, or else the calendar's right
+/// end, with the calendar narrowed for it. None when that would leave the
+/// calendar under 8 cells wide, or it is too short. Keep in step with
+/// boardSize, findFreeSpot and makeRoom in app/src/planner/geometry.ts.
+pub fn room_for_board(layout: &Layout, work_area: &RectPx, grid: &IconGrid) -> Option<(Layout, RectPx)> {
+    let cells = |css: f64, cell: i32| (css * grid.scale / f64::from(cell)).ceil() as i32 * cell;
+    let (cw, ch) = (grid.cell_w.max(1), grid.cell_h.max(1));
+    let (w, h) = (cells(440.0, cw), cells(300.0, ch));
+    let (right, bottom) = (work_area.x + work_area.w, work_area.y + work_area.h);
+    let taken: Vec<RectPx> = layout.items.iter().map(|i| to_px(&i.rect, work_area)).collect();
+    for y in (work_area.y..=bottom - h).step_by(ch as usize) {
+        for x in (work_area.x..=right - w).step_by(cw as usize) {
+            let w = if right - (x + w) < cw { right - x } else { w };
+            if !taken.iter().any(|o| x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h) {
+                return Some((layout.clone(), RectPx { x, y, w, h }));
+            }
+        }
+    }
+    let at = layout.items.iter().position(|i| matches!(i.item, ItemKind::Calendar(_)))?;
+    let calendar = taken[at];
+    let edge = calendar.x + calendar.w;
+    let x = work_area.x + (edge - w - work_area.x).div_euclid(cw) * cw;
+    if x - calendar.x < 8 * cw || h > calendar.h {
+        return None;
+    }
+    let mut layout = layout.clone();
+    layout.items[at].rect = to_fraction(&RectPx { w: x - calendar.x, ..calendar }, work_area);
+    Some((layout, RectPx { x, y: calendar.y, w: edge - x, h }))
+}
+
 fn overlaps(a: &RectF, b: &RectF) -> bool {
     a.x < b.x + b.w - EPS && b.x < a.x + a.w - EPS && a.y < b.y + b.h - EPS && b.y < a.y + a.h - EPS
 }
@@ -356,6 +387,25 @@ pub(crate) mod tests {
         let fine = layout(vec![zone("z", f(0.0, 0.0, 0.2, 1.0), true, &[]), calendar("cal", f(0.25, 0.0, 0.75, 1.0))]);
         assert_eq!(validate_layout(&fine), Ok(()));
         assert_eq!(validate_layout(&layout(vec![])), Ok(()));
+    }
+
+    /// The same places as in "three boards fit under each other" in app/src/planner/__tests__/geometry.test.ts.
+    #[test]
+    fn boards_get_the_places_the_planner_would_give_them() {
+        let px = |x, w| f(f64::from(x) / 1920.0, 0.0, f64::from(w) / 1920.0, 1.0);
+        let mut l = layout(vec![zone("zone", px(0, 100), true, &[]), calendar("cal", px(200, 1720))]);
+        let mut spots = Vec::new();
+        for n in 0..3 {
+            let (next, spot) = room_for_board(&l, &WA, &GRID).unwrap();
+            l = next;
+            l.items.push(LayoutItem { id: format!("b{n}"), rect: to_fraction(&spot, &WA), item: ItemKind::Board(BoardSettings { name: String::new(), columns: Vec::new() }) });
+            spots.push(spot);
+        }
+        assert_eq!(spots, [0, 300, 600].map(|y| RectPx { x: 1400, y, w: 520, h: 300 }));
+        assert_eq!(to_px(&l.items[1].rect, &WA), RectPx { x: 200, y: 0, w: 1200, h: 1032 });
+        assert_eq!(validate_layout(&l), Ok(()));
+        // A fourth would leave the calendar 700 px, under 8 cells.
+        assert_eq!(room_for_board(&l, &WA, &GRID), None);
     }
 
     #[test]
