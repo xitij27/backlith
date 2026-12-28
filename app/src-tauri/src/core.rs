@@ -2,23 +2,23 @@
 //! Everything the planner's commands, the tray and the timers do, kept out
 //! of Tauri so it can be tested on its own.
 //!
-//! Files in the data folder: `settings.json`, `undo.json`, `base/` (a copy
-//! of the wallpaper from before Backlith), `calendars/` (uploaded files)
-//! and `cache/` (fetched calendar links). Calendar links themselves are in
-//! the secret store only.
+//! Files in the data folder: `settings.json`, `undo.json`, `reminded.json`
+//! (when reminders were last shown), `base/` (a copy of the wallpaper from
+//! before Backlith), `calendars/` (uploaded files) and `cache/` (fetched
+//! calendar links). Calendar links themselves are in the secret store only.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use backlith_core::{
-    build_week, build_week_from, check_schedule, decide_redraw, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
-    save_json, secret_key, validate_layout, week_dates, Base, CalendarSource, CalendarToolSettings, DateRange, DesktopIcon, IcsError,
-    IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, same_picture, Settings, SettingsError, SourceKind, Times, UndoRecord,
-    WeekView, When, ZoneOverflow, SETTINGS_VERSION,
+    build_week, check_schedule, decide_redraw, due_reminders, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
+    save_json, secret_key, settings_version, shown_days, validate_layout, Base, BoardColumn, CalendarSource, CalendarToolSettings, DateRange, DesktopIcon, IcsError,
+    IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Repeat, same_picture, Settings, SettingsError, SourceKind, Times, UndoRecord,
+    WeekView, When, ZoneOverflow,
 };
 use backlith_sources::{normalize_link, FetchOutcome, Fetcher, SecretStore, MAX_CALENDAR_BYTES};
-use chrono::{Duration, NaiveDate, NaiveDateTime};
+use chrono::{Duration, NaiveDate, NaiveDateTime, NaiveTime};
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -48,6 +48,17 @@ pub struct PlannedEvent {
     /// `HH:MM`, 24-hour.
     pub start: String,
     pub end: String,
+    /// Repeats from `date`, up to `until` if it's given.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub repeat: Option<Repeat>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub until: Option<String>,
+    /// Minutes before the start to show a notification.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub remind: Option<u32>,
 }
 
 fn is_my_events(source: &CalendarSource) -> bool {
@@ -108,6 +119,8 @@ struct CoreState {
     redraw: RedrawState,
     /// The picture Backlith last set as the wallpaper.
     last_wallpaper: Option<Shown>,
+    /// Every reminder that came due up to here has been shown.
+    reminded: NaiveDateTime,
 }
 
 /// A picture Backlith set as the wallpaper: its file, its bytes and what it was drawn from.
@@ -153,9 +166,32 @@ fn calendar_settings(layout: &Layout) -> CalendarToolSettings {
         .iter()
         .find_map(|i| match &i.item {
             ItemKind::Calendar(c) => Some(c.clone()),
-            ItemKind::IconZone(_) => None,
+            _ => None,
         })
         .unwrap_or_default()
+}
+
+/// When a reminded event is, for its notification: "In 10 minutes", "Due now", "35 minutes ago".
+fn reminder_text(event: &Occurrence, now: NaiveDateTime) -> String {
+    // To the nearest minute: the check runs just after each minute starts.
+    let minutes = ((event.start - now).num_seconds() + 30).div_euclid(60);
+    let span = match minutes.abs() {
+        1 => "1 minute".to_string(),
+        60 => "1 hour".to_string(),
+        m @ 0..120 => format!("{m} minutes"),
+        m @ 120..1440 => format!("{} hours", m / 60),
+        1440..2880 => "1 day".to_string(),
+        m => format!("{} days", m / 1440),
+    };
+    let deadline = event.start == event.end;
+    match minutes {
+        0 if deadline => "Due now".into(),
+        0 => "Now".into(),
+        1.. if deadline => format!("Due in {span}"),
+        1.. => format!("In {span}"),
+        _ if deadline => format!("Was due {span} ago"),
+        _ => format!("{span} ago"),
+    }
 }
 
 fn extension(file_name: &str) -> String {
@@ -189,13 +225,14 @@ impl AppCore {
                 (Settings::new(layout), true)
             }
         };
+        let reminded = load_json(&data_dir.join("reminded.json")).ok().flatten().unwrap_or_else(local_now);
         Ok(Self {
             fetcher: Fetcher::new(data_dir.join("cache")),
             desktop,
             secrets,
             data_dir,
             tz: system_zone(),
-            state: Mutex::new(CoreState { settings, first_run, failures: HashMap::new(), redraw: RedrawState::default(), last_wallpaper: None }),
+            state: Mutex::new(CoreState { settings, first_run, failures: HashMap::new(), redraw: RedrawState::default(), last_wallpaper: None, reminded }),
             changed: tokio::sync::Notify::new(),
         })
     }
@@ -251,60 +288,50 @@ impl AppCore {
     }
 
     fn week(&self, settings: &Settings, now: NaiveDateTime) -> WeekView {
-        self.week_with(settings, &calendar_settings(&settings.layout), now)
+        self.week_with(settings, &calendar_settings(&settings.layout), now, 0)
     }
 
     /// The week as the calendar tool would show it with `tool`'s settings,
-    /// for the planner's preview before anything is saved; `weeks_ahead`
-    /// moves it later, for adding events to the coming weeks.
-    pub fn preview_week(&self, now: NaiveDateTime, tool: CalendarToolSettings, weeks_ahead: u32) -> WeekView {
-        let state = self.lock();
-        if weeks_ahead == 0 {
-            return self.week_with(&state.settings, &tool, now);
-        }
-        let start = week_dates(now, tool.week.mode).0 + Duration::weeks(i64::from(weeks_ahead.min(52)));
-        let range = DateRange { from: start - Duration::days(1), to: start + Duration::days(8) };
-        let occurrences: Vec<Occurrence> = state
-            .settings
-            .calendars
-            .iter()
-            .filter(|s| s.enabled && (tool.calendar_ids.is_empty() || tool.calendar_ids.contains(&s.id)))
-            .flat_map(|s| self.occurrences(s, &range))
-            .collect();
-        build_week_from(start, &occurrences, now, &tool.week)
+    /// for the planner's preview before anything is saved; `ahead` moves it
+    /// that many screens later, for adding events to the coming weeks.
+    pub fn preview_week(&self, now: NaiveDateTime, tool: CalendarToolSettings, ahead: u32) -> WeekView {
+        self.week_with(&self.lock().settings, &tool, now, ahead)
     }
 
-    fn week_with(&self, settings: &Settings, tool: &CalendarToolSettings, now: NaiveDateTime) -> WeekView {
-        let (from, to) = week_dates(now, tool.week.mode);
-        let range = DateRange { from: from - Duration::days(1), to: to + Duration::days(1) };
+    fn week_with(&self, settings: &Settings, tool: &CalendarToolSettings, now: NaiveDateTime, ahead: u32) -> WeekView {
+        let days = shown_days(now, &tool.week, ahead);
+        // A day either side, for events that run past midnight.
+        let range = DateRange { from: days[0] - Duration::days(1), to: days[days.len() - 1] + Duration::days(2) };
         let occurrences: Vec<Occurrence> = settings
             .calendars
             .iter()
             .filter(|s| s.enabled && (tool.calendar_ids.is_empty() || tool.calendar_ids.contains(&s.id)))
             .flat_map(|s| self.occurrences(s, &range))
             .collect();
-        build_week(&occurrences, now, &tool.week)
+        build_week(&occurrences, now, &tool.week, ahead)
     }
 
     /// The events added on the planner's preview, by date and time.
     pub fn planned_events(&self) -> Vec<PlannedEvent> {
         let Ok(bytes) = std::fs::read(self.calendars_dir().join(MY_EVENTS_FILE)) else { return Vec::new() };
         let Ok(file) = check_schedule(&bytes) else { return Vec::new() };
+        let day = |d: NaiveDate| d.format("%Y-%m-%d").to_string();
+        let time = |t: NaiveTime| t.format("%H:%M").to_string();
         file.events
             .into_iter()
-            .filter_map(|e| match (e.when, e.times) {
-                (When::Once { date }, Times::Span { start, end }) => Some(PlannedEvent {
-                    title: e.title,
-                    date: date.format("%Y-%m-%d").to_string(),
-                    start: start.format("%H:%M").to_string(),
-                    end: end.format("%H:%M").to_string(),
-                }),
-                (When::Once { date }, Times::Due(due)) => {
-                    let due = due.format("%H:%M").to_string();
-                    Some(PlannedEvent { title: e.title, date: date.format("%Y-%m-%d").to_string(), start: due.clone(), end: due })
-                }
+            .filter_map(|e| {
                 // Only the planner writes this file, and it writes only these.
-                _ => None,
+                let (date, repeat, until) = match e.when {
+                    When::Once { date } => (date, None, None),
+                    When::Every { repeat, first, until } => (first, Some(repeat), until.map(day)),
+                    When::Weekly { .. } => return None,
+                };
+                let (start, end) = match e.times {
+                    Times::Span { start, end } => (start, end),
+                    Times::Due(due) => (due, due),
+                    Times::AllDay => return None,
+                };
+                Some(PlannedEvent { title: e.title, date: day(date), start: time(start), end: time(end), repeat, until, remind: e.remind })
             })
             .collect()
     }
@@ -325,15 +352,22 @@ impl AppCore {
             events.sort_by(|a, b| (&a.date, &a.start, &a.end).cmp(&(&b.date, &b.start, &b.end)));
             let events: Vec<_> = events
                 .iter()
-                .map(|e| match e.start == e.end {
-                    true => serde_json::json!({ "title": e.title, "date": e.date, "due": e.start }),
-                    false => serde_json::json!(e),
+                .map(|e| {
+                    let mut event = serde_json::json!(e);
+                    if let (true, Some(fields)) = (e.start == e.end, event.as_object_mut()) {
+                        fields.remove("end");
+                        fields.remove("start");
+                        fields.insert("due".into(), e.start.clone().into());
+                    }
+                    event
                 })
                 .collect();
             let file = serde_json::json!({ "backlith": 1, "name": "My events", "events": events });
             check_schedule(file.to_string().as_bytes()).map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"))?;
             save_json(&path, &file).map_err(|e| e.to_string())?;
         }
+        // So a restart doesn't show reminders from before these events were written.
+        self.keep_reminded(&state);
         if !state.settings.calendars.iter().any(is_my_events) {
             let id = Self::new_id(&state);
             let color = Self::free_color(&state);
@@ -346,6 +380,45 @@ impl AppCore {
         state.redraw.dirty = true;
         self.changed.notify_one();
         Ok(())
+    }
+
+    fn keep_reminded(&self, state: &CoreState) {
+        if let Err(e) = save_json(&self.data_dir.join("reminded.json"), &state.reminded) {
+            eprintln!("Backlith could not note which reminders it has shown: {e}");
+        }
+    }
+
+    /// Shows a notification for every event whose reminder came due since the
+    /// last call. One that came due while the PC slept or was off shows late,
+    /// up to a day, and none shows twice. Pausing is about the wallpaper, so
+    /// reminders go on.
+    pub fn remind(&self, now: NaiveDateTime) {
+        let due: Vec<Occurrence> = {
+            let mut state = self.lock();
+            // After the clock went back (a change of time zone), start again from now.
+            let after = state.reminded.clamp(now - Duration::days(1), now);
+            state.reminded = now;
+            let due: Vec<Occurrence> = state
+                .settings
+                .calendars
+                .iter()
+                .filter(|s| s.enabled)
+                .filter_map(|s| match &s.kind {
+                    SourceKind::Schedule { file } => check_schedule(&std::fs::read(self.calendars_dir().join(file)).ok()?).ok(),
+                    _ => None,
+                })
+                .flat_map(|file| due_reminders(&file, self.tz, after, now))
+                .collect();
+            if !due.is_empty() {
+                self.keep_reminded(&state);
+            }
+            due
+        };
+        for event in due {
+            if let Err(e) = self.desktop.notify(&event.title, &reminder_text(&event, now)) {
+                eprintln!("Backlith could not show a reminder: {e}");
+            }
+        }
     }
 
     fn status(&self, state: &CoreState, source: &CalendarSource, today: NaiveDate) -> SourceStatus {
@@ -379,10 +452,29 @@ impl AppCore {
     pub fn save_layout(&self, layout: Layout) -> Result<(), String> {
         validate_layout(&layout).map_err(|e| e.to_string())?;
         let mut state = self.lock();
+        state.settings.version = settings_version(&layout);
         state.settings.layout = layout;
-        state.settings.version = SETTINGS_VERSION;
         self.save(&state)?;
         state.first_run = false;
+        state.redraw.dirty = true;
+        self.changed.notify_one();
+        Ok(())
+    }
+
+    /// Saves the boards' cards at once, as events are, without an Apply.
+    /// `cards` holds each board's columns by its item id.
+    pub fn save_cards(&self, mut cards: HashMap<String, Vec<BoardColumn>>) -> Result<(), String> {
+        let mut state = self.lock();
+        let before = state.settings.layout.clone();
+        for item in &mut state.settings.layout.items {
+            if let (ItemKind::Board(board), Some(columns)) = (&mut item.item, cards.remove(&item.id)) {
+                board.columns = columns;
+            }
+        }
+        if let Err(e) = self.save(&state) {
+            state.settings.layout = before;
+            return Err(e);
+        }
         state.redraw.dirty = true;
         self.changed.notify_one();
         Ok(())
@@ -406,7 +498,7 @@ impl AppCore {
             }
             None => {
                 let record = UndoRecord {
-                    version: SETTINGS_VERSION,
+                    version: 1,
                     icons: self.desktop.list_icons().map_err(fail)?.iter().map(|i| (i.id.clone(), i.position)).collect(),
                     wallpaper: self.desktop.current_wallpaper().map_err(fail)?,
                     taken_at: local_now(),
@@ -794,6 +886,7 @@ impl AppCore {
             }
         }
         self.save(&state).map_err(|e| UploadError::Invalid { errors: vec![e] })?;
+        self.keep_reminded(&state);
         state.redraw.dirty = true;
         self.changed.notify_one();
         let source = state.settings.calendars.iter().find(|s| s.id == id).expect("just added").clone();

@@ -2,6 +2,8 @@
 
 Researched by Claude on 18 December 2026, at the author's request: "audit the features and compare it with other online offerings … I want to know what else we can add as features." Nothing here is decided. The author picks; record the picks in `docs/decisions.md`.
 
+Since then, on 28 December 2026, the author asked for a planner rather than a timetable, and these ideas below were built: tasks (as Kanban boards kept in Backlith), reminders as Windows notifications, a month view (any number of days up to 31), and repeating events. See "A planner, not only a timetable" in `docs/decisions.md`.
+
 ## What Backlith does today (1.1.0 and Unreleased)
 
 Calendar tool

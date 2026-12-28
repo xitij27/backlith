@@ -12,11 +12,18 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::layout::{Layout, PointPx, RectPx};
+use crate::layout::{ItemKind, Layout, PointPx, RectPx};
 use crate::week::WeekView;
 
-/// The settings format this build reads and writes.
-pub const SETTINGS_VERSION: u32 = 1;
+/// The newest settings format this build reads.
+pub const SETTINGS_VERSION: u32 = 2;
+
+/// The format settings with this layout are written in: 2 with a board, which
+/// Backlith before 1.4.0 can't read, so an older copy refuses the file
+/// instead of calling it damaged and starting over. Otherwise still 1.
+pub fn settings_version(layout: &Layout) -> u32 {
+    if layout.items.iter().any(|i| matches!(i.item, ItemKind::Board(_))) { 2 } else { 1 }
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -54,7 +61,7 @@ pub struct Settings {
 
 impl Settings {
     pub fn new(layout: Layout) -> Self {
-        Self { version: SETTINGS_VERSION, layout, calendars: Vec::new(), start_at_sign_in: true, paused: false }
+        Self { version: settings_version(&layout), layout, calendars: Vec::new(), start_at_sign_in: true, paused: false }
     }
 }
 
@@ -179,9 +186,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.json");
         let mut v = serde_json::to_value(settings()).unwrap();
-        v["version"] = 2.into();
+        v["version"] = 3.into();
         std::fs::write(&path, v.to_string()).unwrap();
-        assert_eq!(load_json::<Settings>(&path), Err(SettingsError::NewerVersion(2)));
+        assert_eq!(load_json::<Settings>(&path), Err(SettingsError::NewerVersion(3)));
     }
 
     #[test]

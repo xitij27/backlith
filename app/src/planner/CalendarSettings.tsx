@@ -3,7 +3,6 @@
 import type { ReactElement } from "react";
 import type { CalendarStyle } from "../generated/CalendarStyle";
 import type { CalendarToolSettings } from "../generated/CalendarToolSettings";
-import type { WeekMode } from "../generated/WeekMode";
 import { formatTime } from "../render/format";
 import { Select } from "./ui";
 
@@ -82,6 +81,9 @@ const STYLES: { value: CalendarStyle; label: string; drawing: () => ReactElement
   { value: "skyline", label: "Load skyline", drawing: SkylineDrawing },
 ];
 
+/** The most days the calendar shows: MAX_DAYS in crates/backlith-core/src/week.rs. */
+const MAX_DAYS = 31;
+
 /** One option per whole hour from `from` to `to`; 24 is midnight at the end of the day. */
 function hours(from: number, to: number) {
   return Array.from({ length: to - from + 1 }, (_, i) => from + i).map((h) => (
@@ -107,15 +109,24 @@ export function CalendarSettings({ settings, onChange }: { settings: CalendarToo
       <div className="card">
         <div className="row">
           <div className="grow">
-            <label htmlFor="cal-week">Week</label>
-            <p id="cal-week-help" className="caption">
-              Which seven days the calendar shows
+            <label htmlFor="cal-days">Days shown</label>
+            <p id="cal-days-help" className="caption">
+              More than 7 are drawn as rows of weeks, whatever the style
             </p>
           </div>
           <div style={{ width: 190 }}>
-            <Select id="cal-week" aria-describedby="cal-week-help" value={settings.week.mode} onChange={(e) => week({ mode: e.target.value as WeekMode })}>
-              <option value="thisWeek">This week (Mon–Sun)</option>
-              <option value="next7Days">Next 7 days</option>
+            <Select
+              id="cal-days"
+              aria-describedby="cal-days-help"
+              value={settings.week.mode === "thisWeek" ? "week" : settings.week.days}
+              onChange={(e) => week(e.target.value === "week" ? { mode: "thisWeek" } : { mode: "next7Days", days: Number(e.target.value) })}
+            >
+              <option value="week">This week (Mon–Sun)</option>
+              {Array.from({ length: MAX_DAYS }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  {i === 0 ? "Today" : `Next ${i + 1} days`}
+                </option>
+              ))}
             </Select>
           </div>
         </div>

@@ -32,8 +32,16 @@ pub struct Occurrence {
 pub enum WeekMode {
     /// Monday to Sunday of the current week.
     ThisWeek,
-    /// Today and the six days after it.
+    /// Today and the days after it, as many as `days` says. Named for the
+    /// seven it always was before 1.4.0, as settings files hold the name.
     Next7Days,
+}
+
+/// The most days the calendar shows: a month.
+pub const MAX_DAYS: u8 = 31;
+
+fn default_days() -> u8 {
+    7
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -41,13 +49,16 @@ pub enum WeekMode {
 #[ts(export)]
 pub struct WeekOptions {
     pub mode: WeekMode,
+    /// How many days `Next7Days` shows. `ThisWeek` is always the whole week.
+    #[serde(default = "default_days")]
+    pub days: u8,
     pub show_weekend: bool,
     pub full_day_minutes: u32,
 }
 
 impl Default for WeekOptions {
     fn default() -> Self {
-        Self { mode: WeekMode::ThisWeek, show_weekend: true, full_day_minutes: 480 }
+        Self { mode: WeekMode::ThisWeek, days: default_days(), show_weekend: true, full_day_minutes: 480 }
     }
 }
 
@@ -137,14 +148,25 @@ pub fn level_for(booked_minutes: u32, full_day_minutes: u32) -> Level {
     }
 }
 
-/// The days shown, as `[start, end)`.
-pub fn week_dates(now: NaiveDateTime, mode: WeekMode) -> (NaiveDate, NaiveDate) {
+/// The dates shown, or with `ahead` those that many screens later, for Add
+/// events in the planner. Never empty. Hidden weekend days don't count
+/// towards `days`, so three days are three columns on a Friday too.
+pub fn shown_days(now: NaiveDateTime, options: &WeekOptions, ahead: u32) -> Vec<NaiveDate> {
     let today = now.date();
-    let start = match mode {
-        WeekMode::ThisWeek => today - Duration::days(i64::from(today.weekday().num_days_from_monday())),
-        WeekMode::Next7Days => today,
-    };
-    (start, start + Duration::days(7))
+    // As far as the planner looks: MAX_DAYS_AHEAD in Planner.tsx, a day at a time.
+    let ahead = ahead.min(56);
+    let shown = |d: &NaiveDate| options.show_weekend || !matches!(d.weekday(), Weekday::Sat | Weekday::Sun);
+    match options.mode {
+        WeekMode::ThisWeek => {
+            let monday = today - Duration::days(today.weekday().num_days_from_monday().into()) + Duration::weeks(ahead.into());
+            monday.iter_days().take(7).filter(shown).collect()
+        }
+        WeekMode::Next7Days => {
+            // Clamped, as a settings file edited by hand can hold any number.
+            let n = usize::from(options.days.clamp(1, MAX_DAYS));
+            today.iter_days().filter(shown).skip(n * ahead as usize).take(n).collect()
+        }
+    }
 }
 
 fn weekday_code(d: Weekday) -> &'static str {
@@ -234,23 +256,10 @@ fn build_day(date: NaiveDate, occurrences: &[Occurrence], now: NaiveDateTime, fu
     }
 }
 
-pub fn build_week(occurrences: &[Occurrence], now: NaiveDateTime, options: &WeekOptions) -> WeekView {
-    build_week_from(week_dates(now, options.mode).0, occurrences, now, options)
-}
-
-/// The seven days from `start`, which may be a later week: Add events in the
-/// planner can look ahead. `now` still decides today and the past.
-pub fn build_week_from(start: NaiveDate, occurrences: &[Occurrence], now: NaiveDateTime, options: &WeekOptions) -> WeekView {
-    let end = start + Duration::days(7);
-    let days: Vec<DayView> = start
-        .iter_days()
-        .take_while(|d| *d < end)
-        .filter(|d| options.show_weekend || !matches!(d.weekday(), Weekday::Sat | Weekday::Sun))
-        .map(|d| build_day(d, occurrences, now, options.full_day_minutes))
-        .collect();
-
+/// The [`shown_days`], each with its events. `now` decides today and the past, also when looking `ahead`.
+pub fn build_week(occurrences: &[Occurrence], now: NaiveDateTime, options: &WeekOptions, ahead: u32) -> WeekView {
     WeekView {
-        days,
+        days: shown_days(now, options, ahead).into_iter().map(|d| build_day(d, occurrences, now, options.full_day_minutes)).collect(),
         now_minute: (now.hour() * 60 + now.minute()) as u16,
     }
 }
@@ -280,7 +289,7 @@ mod tests {
         }
     }
     fn week(occs: &[Occurrence]) -> WeekView {
-        build_week(occs, now(), &WeekOptions::default())
+        build_week(occs, now(), &WeekOptions::default(), 0)
     }
     fn on<'a>(w: &'a WeekView, date: &str) -> &'a DayView {
         w.days.iter().find(|d| d.date == date).expect("day shown")
@@ -298,12 +307,29 @@ mod tests {
 
     #[test]
     fn this_week_runs_monday_to_sunday() {
-        assert_eq!(week_dates(now(), WeekMode::ThisWeek), (day("2026-11-23"), day("2026-11-30")));
+        let days = shown_days(now(), &WeekOptions::default(), 0);
+        assert_eq!((days[0], days[6], days.len()), (day("2026-11-23"), day("2026-11-29"), 7));
     }
 
     #[test]
-    fn next_seven_days_starts_today() {
-        assert_eq!(week_dates(now(), WeekMode::Next7Days), (day("2026-11-25"), day("2026-12-02")));
+    fn any_number_of_days_from_today() {
+        let from_today = |days, show_weekend| WeekOptions { mode: WeekMode::Next7Days, days, show_weekend, ..WeekOptions::default() };
+        let dates = |options: &WeekOptions, ahead| shown_days(now(), options, ahead).iter().map(|d| d.format("%d").to_string()).collect::<Vec<_>>().join(" ");
+        assert_eq!(dates(&from_today(7, true), 0), "25 26 27 28 29 30 01");
+        assert_eq!(dates(&from_today(1, true), 0), "25");
+        assert_eq!(dates(&from_today(3, true), 1), "28 29 30", "the next screen follows on");
+        // Hidden weekend days don't count, so there are always as many columns as asked for.
+        assert_eq!(dates(&from_today(4, false), 0), "25 26 27 30");
+        assert_eq!(shown_days(at("2026-11-28T10:00"), &from_today(1, false), 0), vec![day("2026-11-30")], "a Saturday");
+        // A number no planner would write still shows something.
+        assert_eq!(shown_days(now(), &from_today(0, true), 0).len(), 1);
+        assert_eq!(shown_days(now(), &from_today(255, true), 0).len(), 31);
+    }
+
+    #[test]
+    fn settings_from_before_the_day_count_show_seven() {
+        let old: WeekOptions = serde_json::from_str(r#"{"mode":"next7Days","showWeekend":true,"fullDayMinutes":480}"#).unwrap();
+        assert_eq!(shown_days(now(), &old, 0).len(), 7);
     }
 
     #[test]
@@ -353,7 +379,7 @@ mod tests {
     #[test]
     fn hiding_the_weekend_drops_sat_and_sun() {
         let opts = WeekOptions { show_weekend: false, ..WeekOptions::default() };
-        let w = build_week(&[], now(), &opts);
+        let w = build_week(&[], now(), &opts, 0);
         assert_eq!(w.days.len(), 5);
         assert_eq!(w.days.last().unwrap().weekday, "fri");
     }
@@ -391,7 +417,7 @@ mod tests {
 
     #[test]
     fn a_later_week_is_built_from_its_own_start() {
-        let w = build_week_from(day("2026-11-30"), &[ev("2026-12-01T10:00", "2026-12-01T11:00", "Next week")], now(), &WeekOptions::default());
+        let w = build_week(&[ev("2026-12-01T10:00", "2026-12-01T11:00", "Next week")], now(), &WeekOptions::default(), 1);
         assert_eq!(w.days.first().map(|d| d.date.as_str()), Some("2026-11-30"));
         assert_eq!(on(&w, "2026-12-01").events[0].title, "Next week");
         assert!(w.days.iter().all(|d| !d.is_today && !d.is_past));

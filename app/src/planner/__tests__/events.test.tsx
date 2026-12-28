@@ -4,7 +4,7 @@ import { vi } from "vitest";
 import type { Api } from "../../api";
 import type { PlannedEvent } from "../../generated/PlannedEvent";
 import type { PlannerState } from "../../generated/PlannerState";
-import { MY_EVENTS_FILE } from "../EventDialog";
+import { happensOn, MY_EVENTS_FILE } from "../EventDialog";
 import { Planner } from "../Planner";
 import { plannerState } from "./fixture";
 
@@ -250,4 +250,66 @@ test("in Add events, Ctrl+Z takes back the event just saved, not a hidden layout
   fireEvent.keyDown(window, { key: "z", ctrlKey: true });
   await waitFor(() => expect(api.savePlannedEvents).toHaveBeenLastCalledWith([CLIMBING]));
   expect(screen.getByText("Not applied yet")).toBeInTheDocument();
+});
+
+test("an event can repeat until a day, and remind you", async () => {
+  const api = setup();
+  await addEventsMode();
+  drag(column("2026-11-28"), 180, 240); // Saturday, 10:00 – 11:00
+  const dialog = screen.getByRole("dialog", { name: "New event" });
+  fireEvent.change(within(dialog).getByLabelText("Title"), { target: { value: "Laundry" } });
+  expect(within(dialog).queryByLabelText("Until (optional)")).toBeNull();
+  fireEvent.change(within(dialog).getByLabelText("Repeats"), { target: { value: "weekly" } });
+  expect(within(dialog).getByLabelText("First day")).toHaveValue("2026-11-28");
+  fireEvent.change(within(dialog).getByLabelText("Until (optional)"), { target: { value: "2027-02-27" } });
+  fireEvent.change(within(dialog).getByLabelText("Remind me"), { target: { value: "0" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(api.savePlannedEvents).toHaveBeenCalledWith([{ title: "Laundry", date: "2026-11-28", start: "10:00", end: "11:00", repeat: "weekly", until: "2027-02-27", remind: 0 }]));
+});
+
+test("clicking a repeat opens the event it belongs to, not its twin on another weekday", async () => {
+  const gym = (date: string): PlannedEvent => ({ title: "Gym", date, start: "18:00", end: "19:00", repeat: "weekly", remind: 10 });
+  const [monday, wednesday] = [gym("2026-11-02"), gym("2026-11-04")];
+  const state = withMine([{ ...wednesday, date: "2026-11-25" }]);
+  const api = setup([monday, wednesday], state);
+  await addEventsMode();
+  drag(within(column("2026-11-25") as HTMLElement).getByText("Gym"), 660, 660);
+  const dialog = screen.getByRole("dialog", { name: "Edit event" });
+  expect(within(dialog).getByLabelText("First day")).toHaveValue("2026-11-04");
+  expect(within(dialog).getByLabelText("Remind me")).toHaveDisplayValue("10 minutes before");
+  expect(within(dialog).getByText(/changes every repeat/)).toBeInTheDocument();
+  // Turned into a one-off, nothing of the repeat is left behind.
+  fireEvent.change(within(dialog).getByLabelText("Repeats"), { target: { value: "" } });
+  expect(within(dialog).getByRole("button", { name: "Delete every repeat" })).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(api.savePlannedEvents).toHaveBeenCalled());
+  expect(JSON.parse(JSON.stringify((api.savePlannedEvents as ReturnType<typeof vi.fn>).mock.lastCall![0][1]))).toEqual({ title: "Gym", date: "2026-11-04", start: "18:00", end: "19:00", remind: 10 });
+});
+
+// The same cases as repeats_every_day_week_or_month_from_its_date in crates/backlith-core/tests/schedule.rs.
+test("a repeat falls on the same days as in the core", () => {
+  const on = (date: string, repeat: PlannedEvent["repeat"], days: string[], until?: string) => days.filter((d) => happensOn({ title: "Laundry", date, start: "18:00", end: "19:00", repeat, until }, d));
+  expect(on("2026-11-25", "daily", ["2026-11-24", "2026-11-25", "2026-11-27"])).toEqual(["2026-11-25", "2026-11-27"]);
+  expect(on("2026-11-04", "weekly", ["2026-11-25", "2026-11-26", "2026-12-02"])).toEqual(["2026-11-25", "2026-12-02"]);
+  expect(on("2026-01-31", "monthly", ["2027-01-31", "2027-02-27", "2027-02-28", "2027-04-30"])).toEqual(["2027-01-31", "2027-02-28", "2027-04-30"]);
+  expect(on("2026-11-25", "daily", ["2026-11-26", "2026-11-27"], "2026-11-26")).toEqual(["2026-11-26"]);
+  expect(on("2026-11-25", undefined, ["2026-11-25", "2026-11-26"])).toEqual(["2026-11-25"]);
+});
+
+test("a repeating event stays in Your events after its first day, with how it repeats", async () => {
+  setup([{ title: "Rent", date: "2025-01-31", start: "12:00", end: "12:00", repeat: "monthly" }, { title: "Old course", date: "2025-01-07", start: "10:00", end: "11:00", repeat: "weekly", until: "2025-06-24" }]);
+  await addEventsMode();
+  fireEvent.click(screen.getByRole("button", { name: "Your events" }));
+  expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Rent · day 31 of every month, due 12:00"]);
+});
+
+test("with another number of days, looking ahead goes by those days", async () => {
+  const state = withMine([]);
+  for (const item of state.settings.layout.items) if (item.item.kind === "calendar") item.item.week = { ...item.item.week, mode: "next7Days", days: 3 };
+  state.week.days = state.week.days.slice(2, 5);
+  setup([], state);
+  await addEventsMode();
+  expect(screen.getByText("25 – 27 November")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Later days" }));
+  expect(screen.getByText(/Your wallpaper starts with today/)).toBeInTheDocument();
 });

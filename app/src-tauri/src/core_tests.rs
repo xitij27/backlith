@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 use std::sync::Arc;
 
-use backlith_core::{load_json, plan_icons, secret_key, Base, ItemKind, LayoutError, UndoRecord};
+use backlith_core::{load_json, plan_icons, secret_key, Base, BoardSettings, ItemKind, LayoutError, LayoutItem, RectF, UndoRecord};
 use backlith_sources::{MemoryStore, SecretStore};
 use chrono::{Duration, NaiveDateTime};
 use httpmock::prelude::*;
@@ -510,7 +510,125 @@ fn forget_links_deletes_every_link_from_the_password_store() {
 }
 
 fn planned(title: &str, date: &str, start: &str, end: &str) -> PlannedEvent {
-    PlannedEvent { title: title.into(), date: date.into(), start: start.into(), end: end.into() }
+    PlannedEvent { title: title.into(), date: date.into(), start: start.into(), end: end.into(), repeat: None, until: None, remind: None }
+}
+
+#[test]
+fn a_repeating_planned_event_is_kept_as_written_and_shows_on_each_of_its_days() {
+    let e = env();
+    let laundry = PlannedEvent { repeat: Some(Repeat::Daily), until: Some("2026-11-27".into()), remind: Some(10), ..planned("Laundry", "2026-11-25", "18:00", "19:00") };
+    let rent = PlannedEvent { repeat: Some(Repeat::Monthly), ..planned("Rent", "2026-11-26", "12:00", "12:00") };
+    e.core.save_planned_events(vec![laundry.clone(), rent.clone()]).unwrap();
+    assert_eq!(e.core.planned_events(), vec![laundry, rent]);
+    let week = e.core.planner_state(at("2026-11-25T13:40")).unwrap().week;
+    let days: Vec<&str> = week.days.iter().filter(|d| d.events.iter().any(|ev| ev.title == "Laundry")).map(|d| d.weekday.as_str()).collect();
+    assert_eq!(days, ["wed", "thu", "fri"]);
+}
+
+/// A daily reminder at 08:00, ten minutes before the event, saved the evening before.
+fn with_daily_reminder() -> Env {
+    let e = env();
+    e.core.remind(at("2026-11-24T20:00"));
+    let bins = PlannedEvent { repeat: Some(Repeat::Daily), remind: Some(10), ..planned("Bins", "2026-11-25", "08:10", "08:20") };
+    e.core.save_planned_events(vec![bins]).unwrap();
+    e
+}
+
+#[test]
+fn a_reminder_shows_once_and_goes_on_while_the_wallpaper_is_paused() {
+    let e = with_daily_reminder();
+    e.core.remind(at("2026-11-25T07:59"));
+    assert!(e.desktop.take_notified().is_empty(), "not early");
+    e.core.remind(at("2026-11-25T08:00"));
+    assert_eq!(e.desktop.take_notified(), ["Bins: In 10 minutes"]);
+    e.core.remind(at("2026-11-25T08:01"));
+    assert!(e.desktop.take_notified().is_empty(), "not twice");
+    e.core.pause().unwrap();
+    e.core.remind(at("2026-11-26T08:00"));
+    assert_eq!(e.desktop.take_notified(), ["Bins: In 10 minutes"]);
+    // Switched off, the calendar doesn't remind either.
+    let mine = e.core.planner_state(at("2026-11-26T09:00")).unwrap().settings.calendars[0].clone();
+    e.core.update_source(mine.id, mine.name, mine.color, false).unwrap();
+    e.core.remind(at("2026-11-27T08:00"));
+    assert!(e.desktop.take_notified().is_empty());
+}
+
+#[test]
+fn a_reminder_missed_while_the_pc_was_off_shows_at_the_next_start_and_only_then() {
+    let e = with_daily_reminder();
+    let restart = || AppCore::new(e.desktop.clone(), e.secrets.clone(), e.dir.path().join("data")).unwrap().with_time_zone(chrono_tz::Europe::Berlin);
+    restart().remind(at("2026-11-25T08:45"));
+    assert_eq!(e.desktop.take_notified(), ["Bins: 35 minutes ago"]);
+    restart().remind(at("2026-11-25T09:00"));
+    assert!(e.desktop.take_notified().is_empty(), "not again after another restart");
+    // Two weeks away: the last day's reminder, not fourteen of them.
+    restart().remind(at("2026-12-09T10:00"));
+    assert_eq!(e.desktop.take_notified(), ["Bins: 110 minutes ago"]);
+}
+
+#[test]
+fn after_the_clock_goes_back_reminders_start_again_from_now() {
+    let e = with_daily_reminder();
+    e.core.remind(at("2026-11-25T12:00"));
+    e.desktop.take_notified();
+    // Flown west: it's early morning again, and 08:00 is still to come.
+    e.core.remind(at("2026-11-25T06:00"));
+    e.core.remind(at("2026-11-25T08:00"));
+    assert_eq!(e.desktop.take_notified(), ["Bins: In 10 minutes"]);
+}
+
+#[test]
+fn reminders_say_when_in_plain_words() {
+    let event = |start: &str, end: &str| Occurrence { calendar_id: String::new(), title: String::new(), location: None, start: at(start), end: at(end), all_day: false, counts_as_busy: true };
+    let says = |event: &Occurrence, now: &str| reminder_text(event, at(now));
+    let meeting = event("2026-11-25T10:00", "2026-11-25T11:00");
+    assert_eq!(says(&meeting, "2026-11-25T10:00"), "Now");
+    assert_eq!(says(&meeting, "2026-11-25T09:59"), "In 1 minute");
+    assert_eq!(says(&meeting, "2026-11-25T09:00"), "In 1 hour");
+    assert_eq!(says(&meeting, "2026-11-24T10:00"), "In 1 day");
+    assert_eq!(says(&meeting, "2026-11-25T15:30"), "5 hours ago");
+    // Asked just after the minute started, it's still the full ten.
+    assert_eq!(reminder_text(&meeting, at("2026-11-25T09:50") + Duration::seconds(1)), "In 10 minutes");
+    let essay = event("2026-11-25T17:00", "2026-11-25T17:00");
+    assert_eq!(says(&essay, "2026-11-25T17:00"), "Due now");
+    assert_eq!(says(&essay, "2026-11-25T16:00"), "Due in 1 hour");
+    assert_eq!(says(&essay, "2026-11-25T17:20"), "Was due 20 minutes ago");
+}
+
+fn column(name: &str, cards: &[&str]) -> BoardColumn {
+    BoardColumn { name: name.into(), cards: cards.iter().map(|c| c.to_string()).collect() }
+}
+
+#[test]
+fn cards_are_saved_at_once_and_change_nothing_else() {
+    let e = env();
+    let now = at("2026-11-25T13:40");
+    let mut layout = e.core.planner_state(now).unwrap().settings.layout;
+    // Room for a board: the calendar gives up its bottom half.
+    for item in &mut layout.items {
+        if matches!(item.item, ItemKind::Calendar(_)) {
+            item.rect.h = 0.5;
+        }
+    }
+    let rect = RectF { x: 0.5, y: 0.5, w: 0.5, h: 0.5 };
+    let board = BoardSettings { name: "Internship".into(), columns: vec![column("To do", &["Report"]), column("Done", &[])] };
+    layout.items.push(LayoutItem { id: "board-1".into(), rect, item: ItemKind::Board(board) });
+    e.core.save_layout(layout.clone()).unwrap();
+    e.core.apply_layout().unwrap();
+    e.core.tick(now).expect("the first picture");
+
+    let moved = vec![column("To do", &[]), column("Done", &["Report"])];
+    e.core.save_cards(HashMap::from([("board-1".to_string(), moved.clone()), ("never-applied".to_string(), Vec::new())])).unwrap();
+    let ItemKind::Board(expected) = &mut layout.items[2].item else { panic!("the board is last") };
+    expected.columns = moved;
+    let saved: Settings = load_json(&e.dir.path().join("data").join("settings.json")).unwrap().unwrap();
+    assert_eq!(saved.layout, layout);
+    assert!(e.core.tick(now + Duration::minutes(1)).is_some(), "the wallpaper is redrawn at once");
+    // Backlith before 1.4.0 can't read a board: the version keeps it from calling the file damaged.
+    assert_eq!(saved.version, 2);
+    layout.items.pop();
+    e.core.save_layout(layout).unwrap();
+    assert_eq!(load_json::<Settings>(&e.dir.path().join("data").join("settings.json")).unwrap().unwrap().version, 1);
 }
 
 #[test]
@@ -627,6 +745,11 @@ fn preview_week_can_look_ahead_for_adding_events() {
     assert_eq!(later.days[0].date, "2026-11-30");
     assert_eq!(later.days[1].events[0].title, "Next week");
     assert_eq!(e.core.preview_week(at("2026-11-28T18:00"), tool, 0).days[0].date, "2026-11-23");
+    // With another number of days, looking ahead goes on from the last one shown.
+    let three = backlith_core::CalendarToolSettings { week: backlith_core::WeekOptions { mode: backlith_core::WeekMode::Next7Days, days: 3, ..Default::default() }, ..Default::default() };
+    let next = e.core.preview_week(at("2026-11-28T18:00"), three, 1);
+    assert_eq!(next.days.iter().map(|d| d.date.as_str()).collect::<Vec<_>>(), ["2026-12-01", "2026-12-02", "2026-12-03"]);
+    assert_eq!(next.days[0].events[0].title, "Next week");
 }
 
 #[test]

@@ -2,6 +2,14 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
+## 1.4.0 — boards, repeating events, reminders, any number of days (not released yet)
+
+- **Boards.** A board keeps the cards of one part of your life, such as an internship, the house or your studies, in three columns: To do, Doing and Done. Add boards on the Layout tab, name them, place and resize them like the calendar, and press Apply. Then **Edit boards**, above the preview, shows them at full size: click a column to add a card, click a card to change it, drag a card to move it. Cards go on the wallpaper straight away, without an Apply, and each change can be undone. A board shows as many cards as fit, then "+3 more".
+- **Repeating events.** In Add events, an event or deadline can repeat every day, week or month, for good or until a day. A monthly one on the 31st falls on the last day of shorter months. Changing or deleting it is for every repeat.
+- **Reminders.** An event or deadline can remind you: at its time, or 10 minutes, 1 hour or 1 day before. It's a Windows notification that stays until you snooze or dismiss it. One that came due while the PC was off or asleep shows when it's back, up to a day late. Reminders go on while Backlith is paused, and stop while "My events" is switched off.
+- **Any number of days.** Style › "Days shown" is this week, today, or up to the next 31 days. More than 7 are drawn as rows of weeks, like a month view, whatever the style. With the weekend hidden, "Next 7 days" now shows seven days without it; it used to show five.
+- Timetable files can use `"repeat"` (daily, weekly or monthly, from a `date`) and `"remind"` (minutes before).
+
 ## 1.3.1 — deadlines, a cleaner week, less memory (20 December 2026)
 
 - Deadlines: in Add events, switch the event box to **Deadline** and give it a due time. On the wallpaper it's a line across the day at that time in the Time grid, a "Due 17:00" row in Day stacks and a diamond in Skyline. It books no time, so it doesn't make the day look busier. Deadlines from calendar feeds such as Moodle or Canvas show the same way, and a timetable file can give one with `"due": "17:00"`.

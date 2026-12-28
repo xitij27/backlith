@@ -4,6 +4,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { ApplyResult } from "./generated/ApplyResult";
+import type { BoardColumn } from "./generated/BoardColumn";
 import type { CalendarToolSettings } from "./generated/CalendarToolSettings";
 import type { Layout } from "./generated/Layout";
 import type { PlannedEvent } from "./generated/PlannedEvent";
@@ -43,12 +44,14 @@ export const api = {
   removeSource: (id: string) => invoke<void>("remove_source", { id }),
   llmPrompt: () => invoke<string>("llm_prompt"),
   renderInput: () => invoke<RenderInput>("render_input"),
-  /** The week with these calendar settings, without saving them. */
-  previewWeek: (settings: CalendarToolSettings, weeksAhead = 0) => invoke<WeekView>("preview_week", { settings, weeksAhead }),
+  /** The days shown with these calendar settings, without saving them, or those `ahead` screens later. */
+  previewWeek: (settings: CalendarToolSettings, ahead = 0) => invoke<WeekView>("preview_week", { settings, ahead }),
   /** The events added on the planner's preview. */
   plannedEvents: () => invoke<PlannedEvent[]>("planned_events"),
   /** Replaces them all; rejects with the schedule checker's errors, one per line. */
   savePlannedEvents: (events: PlannedEvent[]) => invoke<void>("save_planned_events", { events }),
+  /** Saves the cards of boards that are on the saved layout: each board's columns by its item id. */
+  saveCards: (cards: Record<string, BoardColumn[]>) => invoke<void>("save_cards", { cards }),
 };
 
 export type Api = typeof api;

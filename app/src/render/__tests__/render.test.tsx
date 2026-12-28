@@ -5,7 +5,7 @@ import type { CalendarToolSettings } from "../../generated/CalendarToolSettings"
 import type { RenderInput } from "../../generated/RenderInput";
 import type { WeekView } from "../../generated/WeekView";
 import { DAY_STACK_HEAD_PX, DayStacks, ITEM_PX } from "../calendar/DayStacks";
-import { eventText, fitCount, labelFontPx, lanes, skylineFillPx, visibleHours } from "../fit";
+import { boardFit, eventText, fitCount, labelFontPx, lanes, skylineFillPx, visibleHours } from "../fit";
 import { formatHours, formatTime } from "../format";
 import { Wallpaper } from "../Wallpaper";
 import fixture from "./mockup-week.json";
@@ -207,4 +207,62 @@ test("a deadline reads Due in day stacks and skyline, and Deadline with titles h
   render(<Wallpaper input={hidden} locale="en-GB" />);
   expect(screen.queryByText("Essay")).toBeNull();
   expect(screen.getByText("Deadline")).toBeInTheDocument();
+});
+
+/** The mockup with its week repeated to `n` days, from its Monday. */
+function withDays(n: number, style: CalendarStyle): RenderInput {
+  const input = withCalendar(style);
+  const days = input.week.days;
+  input.week.days = Array.from({ length: n }, (_, i) => ({ ...days[i % 7], date: `2026-11-${String(i + 1).padStart(2, "0")}`, isToday: i === 0 }));
+  return input;
+}
+
+test("more than seven days are rows of weeks in any style, and fewer are the style's own columns", () => {
+  for (const style of ["timeGrid", "dayStacks", "skyline"] as const) {
+    const { unmount } = render(<Wallpaper input={withDays(28, style)} locale="en-GB" />);
+    const cells = screen.getAllByTestId("day-cell");
+    expect(cells).toHaveLength(28);
+    expect(cells[0].parentElement!.style.gridTemplateColumns).toContain("repeat(7,");
+    // The planner finds the day and the event under a click by these.
+    expect(cells[2]).toHaveAttribute("data-date", "2026-11-03");
+    expect(within(cells[2]).getByText("Hackathon prep").closest("[data-calendar]")).toHaveAttribute("data-start", String(19 * 60));
+    unmount();
+  }
+  render(<Wallpaper input={withDays(1, "timeGrid")} locale="en-GB" />);
+  expect(screen.getAllByTestId("day-column")).toHaveLength(1);
+  expect(screen.queryByTestId("day-cell")).toBeNull();
+});
+
+test("a month's cells cut off with +N more", () => {
+  render(<Wallpaper input={withDays(31, "timeGrid")} locale="en-GB" />);
+  // Five rows leave each cell room for four lines; Wednesday has six events.
+  expect(within(screen.getAllByTestId("day-cell")[2]).getByText(/^\+\d more$/)).toBeInTheDocument();
+});
+
+/** The mockup with its calendar replaced by a board of `cards` in "To do" and one card done. */
+function withBoard(cards: string[], h = 300 / 1032): RenderInput {
+  const input: RenderInput = structuredClone(mockup);
+  input.layout.items = [{ id: "b", rect: { x: 0.5, y: 0, w: 500 / 1920, h }, item: { kind: "board", name: "Internship", columns: [{ name: "To do", cards }, { name: "Doing", cards: [] }, { name: "Done", cards: ["Contract"] }] } }];
+  return input;
+}
+
+test("a board shows its name, its columns and as many cards as fit", () => {
+  render(<Wallpaper input={withBoard(["a", "b", "c", "d", "e", "f"])} locale="en-GB" />);
+  const board = screen.getByTestId("board-b");
+  expect(within(board).getByText("Internship")).toBeInTheDocument();
+  const [todo, doing, done] = [...board.querySelectorAll<HTMLElement>("[data-column]")];
+  // 300 px: 210 left for cards of 48, so three and a line for the rest.
+  expect([...todo.querySelectorAll("[data-card]")].map((c) => c.textContent)).toEqual(["a", "b", "c"]);
+  expect(within(todo).getByText("+3 more")).toBeInTheDocument();
+  expect(within(todo).getByText("6")).toBeInTheDocument();
+  expect(doing.querySelector("[data-card]")).toBeNull();
+  // What's done is dimmed, like past events.
+  expect(done.querySelector<HTMLElement>("[data-card]")!.style.opacity).toBe("0.45");
+});
+
+test("a narrow, tall board stacks its columns", () => {
+  expect(boardFit(468, 218, 3, 12)).toEqual({ stacked: false, columnPx: 218 });
+  expect(boardFit(200, 900, 3, 12)).toEqual({ stacked: true, columnPx: 292 });
+  // Too short to stack: narrow columns still show more than one card each would.
+  expect(boardFit(200, 250, 3, 12)).toEqual({ stacked: false, columnPx: 250 });
 });

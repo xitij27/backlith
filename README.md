@@ -19,7 +19,7 @@ Your whole week, on your wallpaper.
 
 ---
 
-Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it useful: it turns your Windows wallpaper into a set of tools, laid out as one background, not as a pile of widgets, so nothing has to be placed by hand. The first tool shows the coming week from all of your calendars, and how busy each day is going to be.
+Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it useful: it turns your Windows wallpaper into a set of tools, laid out as one background, not as a pile of widgets, so nothing has to be placed by hand. One tool shows the coming days from all of your calendars, and how busy each is going to be. The other keeps your to-dos on Kanban boards.
 
 <p align="center">
   <img src="docs/images/wallpaper-time-grid.png" alt="A Windows 11 desktop with a Backlith wallpaper: a dusk mountain landscape behind the week of 23–29 November in the Time grid style, with events from a work and a personal calendar, a fullness bar for each day and a line marking now. Desktop icons sit in a zone named Desktop on the left, and the taskbar runs along the bottom." width="900">
@@ -31,8 +31,11 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 
 - **Your week on the desktop.** Every calendar in one view, with today highlighted, a line for "now", and a measure of how full each day is.
 - **Three calendar styles.** Day stacks, Skyline and Time grid.
+- **As many days as you want.** This week, just today, or up to the next 31 days, which are drawn as rows of weeks.
+- **Boards for what you have going on.** One for your internship, one for the house, one for your studies: each a Kanban board with To do, Doing and Done. Choose **Edit boards** in the planner to add cards and drag them along; the wallpaper follows straight away.
 - **Any calendar.** Add a calendar's secret ICS link (Google, Outlook and others), or upload a timetable in Backlith's [schedule format](schemas/).
-- **Your own events.** Switch the planner's preview to **Add events** and drag across the hours on your calendar, as in Teams or Outlook. The event goes on the wallpaper straight away. Deadlines too: they show as a line at the due time.
+- **Your own events.** Switch the planner's preview to **Add events** and drag across the hours on your calendar, as in Teams or Outlook. The event goes on the wallpaper straight away. Deadlines too: they show as a line at the due time. Both can repeat every day, week or month.
+- **Reminders.** Your own events and deadlines can remind you with a Windows notification that stays until you snooze or dismiss it.
 - **Tidy icons.** Draw zones for your desktop icons. Backlith keeps icons inside them, moves new files into a zone within seconds, and puts them back after Explorer restarts or the display scaling changes.
 - **A plain wallpaper, not a running page.** Backlith draws the layout as a picture and sets it as the normal Windows wallpaper. No web engine stays running between redraws, so it idles at about 8 MB and 0% CPU ([measurements](docs/performance.md)).
 - **Easy to undo.** One click puts your icons and your old wallpaper back, and so does uninstalling.
@@ -61,8 +64,8 @@ Each CI run also builds both installers, which you can download from the run's a
 
 1. **Start Backlith.** On first run the planner opens and leads you through four steps. It shows your screen, with your taskbar where it really is.
 2. **Add your calendars.** Paste your online calendar's private link (the planner says where to find it for Google, Outlook and iCloud), upload a calendar file, or paste a timetable an AI chatbot made for you.
-3. **Pick a style.** Time grid, Day stacks or Load skyline.
-4. **Place the blocks.** Drag and resize the calendar and the icon zones. They snap to the desktop's icon grid.
+3. **Pick a style.** Time grid, Day stacks or Load skyline, and how many days to show.
+4. **Place the blocks.** Drag and resize the calendar and the icon zones, and add boards if you want them. Blocks snap to the desktop's icon grid.
 5. **Pick a background and press Apply.** Choose a picture or a solid colour for behind the calendar. Your icons move into their zones and the new wallpaper appears within about a second.
 
 Backlith then runs in the tray. It redraws the wallpaper every 5 minutes, or straight away when something changes. Windows may hide the tray icon behind the **^** arrow.
@@ -72,9 +75,9 @@ Backlith then runs in the tray. It redraws the wallpaper every 5 minutes, or str
 | Item | What it does |
 |---|---|
 | **Backlith <version>** | Shows the version that's running (greyed out). The planner's title bar shows it too. |
-| **Open planner** | Change the layout, calendars or style, or add your own events. |
+| **Open planner** | Change the layout, calendars or style, add your own events, or edit your boards. |
 | **Redraw now** | Draw the wallpaper again straight away. |
-| **Pause** | Stop changing the wallpaper and moving icons. |
+| **Pause** | Stop changing the wallpaper and moving icons. Reminders go on. |
 | **Put my icons back** | Return every icon to where it was before Apply. |
 | **Restore my old wallpaper** | Bring back the wallpaper you had before Backlith. |
 | **Check for updates** | Look for a new version now and install it. The item's label then says how it went. |
@@ -90,7 +93,7 @@ Uninstall Backlith from **Settings › Apps**. The uninstaller offers to put you
 
 Backlith is one [Tauri](https://tauri.app) app with three parts:
 
-- **The tray part:** a small Rust program that starts at sign-in. It fetches calendars and keeps desktop icons inside their zones.
+- **The tray part:** a small Rust program that starts at sign-in. It fetches calendars, shows your reminders and keeps desktop icons inside their zones.
 - **The wallpaper:** the layout is drawn as a picture in a hidden WebView2 window, then set as the normal Windows wallpaper. An identical picture is not set again, and redraws slow down on battery saver and stop while the PC is locked.
 - **The planner:** the window where you place the calendar and the icon zones, pick the calendar's style and add calendars.
 
@@ -109,7 +112,10 @@ The installers aren't code-signed yet, so SmartScreen doesn't know them. Choose 
 A minute after Backlith starts, and then once a day, it checks this repository's latest release. If there's a newer version, it downloads it, checks that it's signed with the project's key, installs it for your user and starts again. It waits while the planner is open, so you don't lose changes. To update straight away, choose **Check for updates** in the tray.
 
 **Can I click the calendar?**
-No. It's part of the wallpaper, a plain picture. To change what it shows, or to add an event, open the planner from the tray and switch its preview to **Add events**.
+No, and neither can a board. They're part of the wallpaper, a plain picture. Open the planner from the tray and switch its preview to **Add events** or **Edit boards**.
+
+**When do reminders show?**
+At the time you chose, as a Windows notification, for events you added in Backlith. Backlith has to be running, which it is from when you sign in, unless you turned that off. If the PC was off or asleep, the reminder shows when it's back, up to a day late. Your notification settings in Windows apply to them. Google and Outlook send their own reminders for their events.
 
 **Do events I add in Backlith go to my Google or Outlook calendar?**
 No. Backlith only reads those calendars, through their links. Events you add go into Backlith's own "My events" calendar, on this computer.
@@ -130,6 +136,8 @@ Not yet. Windows comes first; Ubuntu may follow.
 
 - The main screen only.
 - Calendars come from ICS links or uploaded files; signing in with Google or Microsoft isn't there yet.
+- A repeating event is changed or deleted as a whole: a single repeat can't be moved or skipped.
+- A board's three columns can't be renamed, added to or removed in the planner.
 - The installers are unsigned.
 - The interface is in English.
 - Renaming a desktop file makes Backlith treat it as a new icon, so it moves to the zone for new icons.
@@ -137,7 +145,7 @@ Not yet. Windows comes first; Ubuntu may follow.
 ## Roadmap
 
 - Sign in with Google and Microsoft, instead of pasting calendar links.
-- More tools on the background, beside the calendar.
+- More tools on the background, beside the calendar and boards.
 - Ubuntu.
 
 Version 1.0.0 is the first Windows release; see the [changelog](CHANGELOG.md) for what each version brought.

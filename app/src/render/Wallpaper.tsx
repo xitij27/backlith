@@ -2,6 +2,7 @@
 // The whole background: the base, the icon zone panels and the tools. The
 // planner shows it as a live preview, and plan 2 draws it to the picture.
 import type { RenderInput } from "../generated/RenderInput";
+import { BoardBlock } from "./BoardBlock";
 import { CalendarBlock } from "./calendar/CalendarBlock";
 import { toPx, type Box } from "./geometry";
 import { theme } from "./theme";
@@ -34,11 +35,14 @@ export function Wallpaper({ input, baseImageUrl, locale }: { input: RenderInput;
       )}
       {input.layout.items.map((item) => {
         const b = box(toPx(item.rect, input.workArea));
-        return item.item.kind === "iconZone" ? (
-          <ZonePanel key={item.id} id={item.id} name={item.item.name} box={b} />
-        ) : (
-          <CalendarBlock key={item.id} settings={item.item} week={input.week} calendars={input.calendars} box={b} locale={locale} />
-        );
+        switch (item.item.kind) {
+          case "iconZone":
+            return <ZonePanel key={item.id} id={item.id} name={item.item.name} box={b} />;
+          case "board":
+            return <BoardBlock key={item.id} id={item.id} board={item.item} box={b} />;
+          case "calendar":
+            return <CalendarBlock key={item.id} settings={item.item} week={input.week} calendars={input.calendars} box={b} locale={locale} />;
+        }
       })}
     </div>
   );

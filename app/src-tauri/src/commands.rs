@@ -2,9 +2,10 @@
 //! The planner's commands: thin wrappers over [`AppCore`]. Their names are
 //! what `app/src/api.ts` invokes.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
-use backlith_core::{CalendarToolSettings, Layout, RenderInput, WeekView};
+use backlith_core::{BoardColumn, CalendarToolSettings, Layout, RenderInput, WeekView};
 use chrono::NaiveDateTime;
 use tauri::State;
 
@@ -120,10 +121,15 @@ pub fn render_input(core: Core<'_>) -> Result<RenderInput, String> {
     core.render_input(now()).map_err(|e| e.to_string())
 }
 
-/// `weeks_ahead` (0 when left out) shows a later week, for Add events.
+/// `ahead` (0 when left out) shows the days that many screens later, for Add events.
 #[tauri::command]
-pub fn preview_week(core: Core<'_>, settings: CalendarToolSettings, weeks_ahead: Option<u32>) -> WeekView {
-    core.preview_week(now(), settings, weeks_ahead.unwrap_or(0))
+pub fn preview_week(core: Core<'_>, settings: CalendarToolSettings, ahead: Option<u32>) -> WeekView {
+    core.preview_week(now(), settings, ahead.unwrap_or(0))
+}
+
+#[tauri::command]
+pub fn save_cards(core: Core<'_>, cards: HashMap<String, Vec<BoardColumn>>) -> Result<(), String> {
+    core.save_cards(cards)
 }
 
 #[tauri::command]

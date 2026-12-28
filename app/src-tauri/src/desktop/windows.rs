@@ -347,6 +347,30 @@ pub fn watch(on_change: impl Fn(DesktopChange) + Send + 'static) -> anyhow::Resu
     Ok(())
 }
 
+/// Backlith's app ID: `identifier` in tauri.conf.json. The installer puts it on
+/// the Start menu shortcut, and Windows shows notifications only from an ID it
+/// finds on one, so a build that was never installed shows none.
+const APP_ID: &str = "dev.backlith.app";
+
+/// Stays on screen until it's answered; Windows itself snoozes and dismisses it, and names the buttons.
+const REMINDER: &str = r#"<toast scenario="reminder"><visual><binding template="ToastGeneric"><text/><text/></binding></visual><actions><action activationType="system" arguments="snooze" content=""/><action activationType="system" arguments="dismiss" content=""/></actions></toast>"#;
+
+pub fn reminder(title: &str, text: &str) -> anyhow::Result<windows::Data::Xml::Dom::XmlDocument> {
+    let xml = windows::Data::Xml::Dom::XmlDocument::new()?;
+    xml.LoadXml(&HSTRING::from(REMINDER))?;
+    let lines = xml.GetElementsByTagName(&HSTRING::from("text"))?;
+    lines.Item(0)?.SetInnerText(&HSTRING::from(title))?;
+    lines.Item(1)?.SetInnerText(&HSTRING::from(text))?;
+    Ok(xml)
+}
+
+pub fn notify(title: &str, text: &str) -> anyhow::Result<()> {
+    use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
+    let toast = ToastNotification::CreateToastNotification(&reminder(title, text)?)?;
+    ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(APP_ID))?.Show(&toast)?;
+    Ok(())
+}
+
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 
 /// Sets or deletes a value under the current user's `Run` key: a program
@@ -489,6 +513,10 @@ impl super::Desktop for WindowsDesktop {
         }
         let command = on.then(|| std::env::current_exe().map(|exe| format!("\"{}\"", exe.display()))).transpose()?;
         set_run_entry("Backlith", command.as_deref())
+    }
+    fn notify(&self, title: &str, text: &str) -> anyhow::Result<()> {
+        let (title, text) = (title.to_string(), text.to_string());
+        self.on_com(move || notify(&title, &text))
     }
     fn battery_saver(&self) -> bool {
         battery_saver()

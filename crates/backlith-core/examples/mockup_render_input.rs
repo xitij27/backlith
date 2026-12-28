@@ -34,7 +34,7 @@ fn main() {
             })
         })
         .collect();
-    let week = build_week(&occurrences, at("2026-11-25T13:40"), &WeekOptions::default());
+    let week = build_week(&occurrences, at("2026-11-25T13:40"), &WeekOptions::default(), 0);
     let work_area = RectPx { x: 0, y: 0, w: 1920, h: 1032 };
     let grid = IconGrid { cell_w: 100, cell_h: 100, scale: 1.0 };
     let icons: Vec<DesktopIcon> = ["Recycle Bin", "Projects", "Downloads", "Notes.txt", "Report.pdf", "Photos", "Terminal", "Music"]

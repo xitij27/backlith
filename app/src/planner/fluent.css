@@ -608,6 +608,8 @@ label.row:hover {
   top: calc(100% + 4px);
   z-index: 20;
   min-width: 260px;
+  max-height: 60vh;
+  overflow-y: auto;
   padding: 4px;
   border-radius: 8px;
   border: 1px solid var(--stroke-surface);
@@ -664,6 +666,10 @@ label.row:hover {
   box-shadow: var(--shadow-dialog);
   overflow: hidden;
   animation: pop 250ms var(--ease);
+  /* In a small window the body scrolls, and the buttons stay in sight. */
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
 }
 .dialog h2 {
   text-wrap: balance;
@@ -673,6 +679,7 @@ label.row:hover {
   flex-direction: column;
   gap: 12px;
   padding: 24px;
+  overflow-y: auto;
 }
 .dialog > footer {
   display: flex;
@@ -773,7 +780,7 @@ label.row:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center; /* taller than the window, it starts at its top */
   gap: 12px;
   padding: 24px;
   min-width: 0;
@@ -1080,6 +1087,37 @@ label.row:hover {
   border-radius: 4px;
   background: rgba(76, 194, 255, 0.3);
   outline: 1px solid var(--preview-accent);
+  pointer-events: none;
+}
+
+/* Edit boards: the boards at full size, as many beside each other as fit. */
+.boards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  user-select: none;
+}
+.boards [data-board] {
+  cursor: pointer;
+}
+/* A finger on a card drags it; anywhere else it scrolls. */
+.boards [data-card] {
+  cursor: grab;
+  touch-action: none;
+}
+/* The card being dragged, just off the pointer. */
+.held-card {
+  position: fixed;
+  max-width: 220px;
+  margin: 8px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  outline: 1px solid var(--preview-accent);
+  background: rgba(32, 32, 32, 0.9);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 16px;
   pointer-events: none;
 }
 

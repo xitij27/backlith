@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/xitij27/backlith/blob/main/schemas/schedule-v1.json",
   "title": "Backlith schedule, version 1",
-  "description": "A timetable for Backlith's calendar. Repeating events use days, from and until; one-off events use date.",
+  "description": "A timetable for Backlith's calendar. Repeating events use days, from and until, or date and repeat; one-off events use date.",
   "type": "object",
   "additionalProperties": false,
   "required": ["backlith", "name", "events"],
@@ -25,27 +25,30 @@
         "title": { "type": "string", "minLength": 1 },
         "location": { "type": "string" },
         "notes": { "type": "string" },
-        "date": { "$ref": "#/$defs/date", "description": "The day of a one-off event." },
+        "date": { "$ref": "#/$defs/date", "description": "The day of a one-off event, or the first day of one with repeat." },
         "days": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/day" }, "description": "The weekdays a repeating event happens on." },
         "from": { "$ref": "#/$defs/date", "description": "The first day a repeating event can happen." },
-        "until": { "$ref": "#/$defs/date", "description": "The last day a repeating event can happen." },
+        "until": { "$ref": "#/$defs/date", "description": "The last day a repeating event can happen. With repeat it can be left out: the event then repeats for good." },
         "every": { "type": "integer", "minimum": 1, "description": "Weeks between repeats. 2 means every other week. Defaults to 1." },
         "skip": { "type": "array", "items": { "$ref": "#/$defs/skip" }, "description": "Dates or date ranges when a repeating event does not happen." },
+        "repeat": { "enum": ["daily", "weekly", "monthly"], "description": "Repeats the event every day, week or month from date. In a month too short for its day, it falls on the last day." },
         "start": { "$ref": "#/$defs/time" },
         "end": { "$ref": "#/$defs/time", "description": "Must be after start. An event past midnight is written as two events." },
         "due": { "$ref": "#/$defs/time", "description": "A deadline's time, instead of start and end. A deadline is a moment and books no time." },
-        "allDay": { "type": "boolean" }
+        "allDay": { "type": "boolean" },
+        "remind": { "type": "integer", "minimum": 0, "description": "Minutes before the start, or the due time, to show a notification. 0 means at that time." }
       },
       "allOf": [
         {
           "oneOf": [
             {
               "required": ["date"],
-              "not": { "anyOf": [{ "required": ["days"] }, { "required": ["from"] }, { "required": ["until"] }, { "required": ["every"] }, { "required": ["skip"] }] }
+              "dependentRequired": { "until": ["repeat"] },
+              "not": { "anyOf": [{ "required": ["days"] }, { "required": ["from"] }, { "required": ["every"] }, { "required": ["skip"] }] }
             },
             {
               "required": ["days", "from", "until"],
-              "not": { "required": ["date"] }
+              "not": { "anyOf": [{ "required": ["date"] }, { "required": ["repeat"] }] }
             }
           ]
         },

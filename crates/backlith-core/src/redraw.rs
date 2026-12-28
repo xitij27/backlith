@@ -30,10 +30,14 @@ fn drawn_minute(input: &RenderInput) -> u16 {
     // A layout holds at most one calendar.
     let Some(tool) = input.layout.items.iter().find_map(|i| match &i.item {
         ItemKind::Calendar(c) => Some(c),
-        ItemKind::IconZone(_) => None,
+        _ => None,
     }) else {
         return 0;
     };
+    // More than a week is drawn as rows of weeks (WeekRows.tsx), which show no clock.
+    if week.days.len() > 7 {
+        return 0;
+    }
     match tool.style {
         CalendarStyle::TimeGrid => {
             // As visibleHours in fit.ts: the chosen hours, widened to whole hours around any event.
@@ -106,6 +110,10 @@ mod tests {
     /// The picture at `now` for a day with events 09:00–09:30 and 14:00–15:00
     /// (a free gap 09:30–14:00), drawn in `style` with the hours 7 to 22.
     fn picture(style: crate::CalendarStyle, now: &str) -> RenderInput {
+        picture_of(style, now, crate::WeekOptions::default())
+    }
+
+    fn picture_of(style: crate::CalendarStyle, now: &str, options: crate::WeekOptions) -> RenderInput {
         use crate::*;
         let ev = |s: &str, e: &str| Occurrence { calendar_id: "c".into(), title: "x".into(), location: None, start: at(s), end: at(e), all_day: false, counts_as_busy: true };
         let occurrences = [ev("2026-11-25T09:00", "2026-11-25T09:30"), ev("2026-11-25T14:00", "2026-11-25T15:00")];
@@ -113,7 +121,7 @@ mod tests {
         let rect = RectF { x: 0.0, y: 0.0, w: 1.0, h: 1.0 };
         RenderInput {
             layout: Layout { version: 1, base: Base::Color { hex: "#000000".into() }, items: vec![LayoutItem { id: "cal".into(), rect, item: ItemKind::Calendar(tool) }] },
-            week: build_week(&occurrences, at(now), &WeekOptions::default()),
+            week: build_week(&occurrences, at(now), &options, 0),
             calendars: Vec::new(),
             screen: RectPx { x: 0, y: 0, w: 1920, h: 1080 },
             work_area: RectPx { x: 0, y: 0, w: 1920, h: 1032 },
@@ -136,6 +144,10 @@ mod tests {
         assert!(same(Skyline, "2026-11-25T09:35", "2026-11-25T13:55"));
         assert!(!same(Skyline, "2026-11-25T14:55", "2026-11-25T15:05"));
         assert!(!same(Skyline, "2026-11-25T23:55", "2026-11-26T00:05"));
+        // More than a week, in any style: rows of weeks, with no clock in them.
+        let month = |now| picture_of(TimeGrid, now, crate::WeekOptions { mode: crate::WeekMode::Next7Days, days: 28, ..Default::default() });
+        assert!(same_picture(&month("2026-11-25T10:00"), &month("2026-11-25T10:05")));
+        assert!(!same_picture(&month("2026-11-25T14:55"), &month("2026-11-25T15:05")));
     }
 
     #[test]

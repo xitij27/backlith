@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { collides, findFreeSpot, growToFit, makeRoomForZone, moveRect, placeIcons, resizeRect, snapMove, snapRect } from "../geometry";
+import { boardSize, collides, findFreeSpot, growToFit, makeRoom, moveRect, placeIcons, resizeRect, snapMove, snapRect } from "../geometry";
 import { toPx } from "../../render/geometry";
 import { icons, plannerState } from "./fixture";
 
@@ -67,12 +67,31 @@ test("moving keeps the size and can sit flush against an edge", () => {
 test("a full layout gets room for a zone by narrowing the calendar, but not past 8 columns", () => {
   const full = plannerState().settings.layout;
   expect(findFreeSpot(full, WA, GRID)).toBeNull();
-  const { layout: roomy, spot } = makeRoomForZone(full, WA, GRID)!;
+  const { layout: roomy, spot } = makeRoom(full, WA, GRID)!;
   expect(spot.x % GRID.cellW).toBe(0);
   expect(spot.w).toBeGreaterThanOrEqual(3 * GRID.cellW);
   expect(spot.x + spot.w).toBeLessThanOrEqual(WA.w);
   expect(collides(spot, roomy.items.map((i) => toPx(i.rect, WA)))).toBe(false);
   const narrow = structuredClone(full);
   for (const i of narrow.items) if (i.item.kind === "calendar") i.rect = { ...i.rect, w: 1000 / 1920 };
-  expect(makeRoomForZone(narrow, WA, GRID)).toBeNull();
+  expect(makeRoom(narrow, WA, GRID)).toBeNull();
+});
+
+test("three boards fit under each other beside the calendar on a 1080p screen", () => {
+  let layout = plannerState().settings.layout;
+  // The author's desktop has 76 px wide cells; the fixture's are 100 px.
+  for (const grid of [GRID, { cellW: 76, cellH: 77, scale: 1 }]) {
+    layout = plannerState().settings.layout;
+    for (const id of ["a", "b", "c"]) {
+      const free = findFreeSpot(layout, WA, grid, boardSize(grid));
+      const { layout: roomy, spot } = free ? { layout, spot: free } : makeRoom(layout, WA, grid, boardSize(grid))!;
+      const rect = { x: spot.x / WA.w, y: spot.y / WA.h, w: spot.w / WA.w, h: spot.h / WA.h };
+      layout = { ...roomy, items: [...roomy.items, { id, rect, item: { kind: "board", name: id, columns: [] } }] };
+    }
+    const boards = layout.items.filter((i) => i.item.kind === "board").map((i) => toPx(i.rect, WA));
+    expect(boards.every((b, i) => b.w >= 440 && b.h >= 300 && !collides(b, boards.filter((_, j) => j !== i)))).toBe(true);
+    // Both edges line up, and the right one is the screen's.
+    expect(new Set(boards.map((b) => b.x)).size).toBe(1);
+    expect(boards.map((b) => b.x + b.w)).toEqual([WA.w, WA.w, WA.w]);
+  }
 });

@@ -14,7 +14,7 @@ Non-technical Windows users, the public audience of the 1.0 release. They may no
 
 ## Product Purpose
 
-Backlith turns the Windows wallpaper into a set of tools laid out as one background: "a desktop background that's actually useful." The first tool shows the coming week from all of the user's calendars and how busy each day will be. Desktop icons are kept in zones so they never cover the tools.
+Backlith turns the Windows wallpaper into a set of tools laid out as one background: "a desktop background that's actually useful." One tool shows the coming days from all of the user's calendars and how busy each will be; the other keeps to-dos on Kanban boards. The author wants it to be an everyday planner, "not just a timetable of sorts". Desktop icons are kept in zones so they never cover the tools.
 
 The planner is the app's one window. In it the user places the calendar and icon zones on a small copy of their screen, adds calendars, picks a calendar style and a background, and presses Apply. Success: a new user gets from first launch to a wallpaper they like without help, and later finds the one thing they came to change at once.
 
@@ -24,8 +24,8 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 
 ## Operating Context
 
-- **Used once, then rarely.** The first run is the big moment: the planner opens by itself. Later visits are small tweaks from the tray's "Open planner": add a calendar, switch the style, move a zone.
-- Nothing in the layout changes the desktop until Apply. Calendar sources (add, remove, colour, on/off, uploads) take effect at once.
+- **Set up once, then opened for a moment.** The first run is the big moment: the planner opens by itself. Later visits come from the tray's "Open planner": most to add an event or move a card along, some to tweak (add a calendar, switch the style, move a zone). The daily ones have to be quick.
+- Nothing in the layout changes the desktop until Apply. Calendar sources (add, remove, colour, on/off, uploads), the user's own events and the cards on boards take effect at once.
 - The first Apply may ask to turn off Windows' "Auto arrange icons" and "Align icons to grid".
 - Putting things back is always offered, in the Restore menu: "Put my icons back" and "Restore my old wallpaper". While Backlith is paused, the planner says so and offers Resume, so nobody needs the tray to get the calendar back.
 - Timetables can be turned into Backlith's JSON schedule format by any AI chatbot, using the planner's "Copy the request for a chatbot" button. The planner calls it an AI chatbot, not an LLM, for this audience.
@@ -33,7 +33,8 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 
 ## Capabilities and Constraints
 
-- Tools: the calendar (styles Time grid, Day stacks, Load skyline; this week or next 7 days; show the weekend; length of a full day; event titles on or off). Icon zones: add, rename, remove, choose the one that takes new icons, drag icons between zones, "Make bigger" when icons don't fit.
+- Tools: the calendar (styles Time grid, Day stacks, Load skyline; this week, or 1 to 31 days from today; show the weekend; length of a full day; event titles on or off). Boards: any number, each with a name and cards in To do, Doing and Done. Icon zones: add, rename, remove, choose the one that takes new icons, drag icons between zones, "Make bigger" when icons don't fit.
+- The user's own events and deadlines: once or every day, week or month, with an optional reminder as a Windows notification.
 - Calendars: secret ICS links (kept in Windows Credential Manager, never in files) and uploaded `.json` / `.ics` schedules, each with a colour and an on/off switch.
 - Background: a picture or a solid colour behind the tools.
 - Settings: start at sign-in.

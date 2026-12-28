@@ -1,10 +1,10 @@
 # Backlith
 
-A Windows desktop background that's actually useful: it holds tools. The first one shows the coming week from all of the author's calendars and how busy each day will be. See `README.md` for how it is meant to work.
+A Windows desktop background that's actually useful: it holds tools. The first shows the coming days from all of the author's calendars and how busy each will be; the second is Kanban boards, one for each part of the author's life. See `README.md` for how it is meant to work.
 
 ## Read first
 
-`docs/decisions.md` holds the research, what the author has said, the decisions and the open questions. Read it before working on the project. The design is `docs/superpowers/specs/2026-11-22-backlith-v1-design.md`; the plans are in `docs/superpowers/plans/`. Plan 1 (everything testable on Ubuntu) and plan 2 (the Windows parts) are built; plan 3 (the feature audit's recommendations, see `docs/feature-audit.md`) is not started.
+`docs/decisions.md` holds the research, what the author has said, the decisions and the open questions. Read it before working on the project. The design is `docs/superpowers/specs/2026-11-22-backlith-v1-design.md`; the plans are in `docs/superpowers/plans/`. Plan 1 (everything testable on Ubuntu) and plan 2 (the Windows parts) are built; plan 3 (the feature audit's recommendations, see `docs/feature-audit.md`) is not started, but the author chose boards as its second tool, and those are built (see "A planner, not only a timetable" in `docs/decisions.md`).
 
 The author develops on Ubuntu and only wants the app run on Windows: don't launch it on Ubuntu to check it, use the tests and builds (see `README.md`).
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Pieces the three styles share.
+import type { DayEvent } from "../../generated/DayEvent";
 import type { DayView } from "../../generated/DayView";
 import { dayOfMonth, formatTime, LEVEL_LABEL, weekdayShort } from "../format";
 import { theme } from "../theme";
@@ -47,6 +48,22 @@ export const whenText = (start: number, end: number, locale?: string) => (start 
 export const hiddenTitle = (start: number, end: number) => (start === end ? "Deadline" : "Busy");
 
 export const oneLine = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const;
+
+/** An event on one line, with the gap under it. */
+export const ROW_PX = 24;
+
+/** An event on one line: its calendar's dot, its start and its title. A deadline's dot is a diamond. */
+export function EventRow({ e, color, showTitles, locale }: { e: DayEvent; color: string; showTitles: boolean; locale?: string }) {
+  return (
+    <div {...eventData(e.calendarId, e.title, e.startMinute, e.endMinute)} style={{ height: ROW_PX - 4, marginBottom: 4, display: "flex", alignItems: "center", gap: 8, opacity: e.done ? 0.45 : 1, minWidth: 0 }}>
+      <span style={{ flex: "none", width: 8, height: 8, borderRadius: isDeadline(e) ? 1 : 4, transform: isDeadline(e) ? "rotate(45deg) scale(0.9)" : undefined, background: color }} />
+      <span style={{ flex: "none", fontSize: 12, color: theme.muted }}>{isDeadline(e) ? `Due ${formatTime(e.startMinute, locale)}` : formatTime(e.startMinute, locale)}</span>
+      <span data-testid="event-title" style={{ ...oneLine, fontSize: 13, color: theme.text }}>
+        {showTitles ? e.title : hiddenTitle(e.startMinute, e.endMinute)}
+      </span>
+    </div>
+  );
+}
 
 /** All-day events. With titles hidden, each reads "All day": the switch is for people who share their screen. */
 export function AllDayChips({ day, colors, showTitles }: { day: DayView; colors: Map<string, string>; showTitles: boolean }) {

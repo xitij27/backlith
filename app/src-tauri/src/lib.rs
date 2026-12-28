@@ -235,6 +235,7 @@ pub fn run() {
             commands::preview_week,
             commands::planned_events,
             commands::save_planned_events,
+            commands::save_cards,
             commands::set_start_at_sign_in,
             commands::save_base_picture,
             commands::recent_pictures,

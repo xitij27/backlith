@@ -66,7 +66,7 @@ pub fn plan_icons(layout: &Layout, icons: &[DesktopIcon], work_area: &RectPx, gr
         .iter()
         .filter_map(|i| match &i.item {
             ItemKind::IconZone(z) => Some((i.id.as_str(), to_px(&i.rect, work_area), z)),
-            ItemKind::Calendar(_) => None,
+            _ => None,
         })
         .collect();
     if zones.is_empty() {

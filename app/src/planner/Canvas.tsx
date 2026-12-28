@@ -157,7 +157,7 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
           <ItemFrame
             key={item.id}
             id={item.id}
-            label={item.item.kind === "iconZone" ? item.item.name : "Calendar"}
+            label={item.item.kind === "calendar" ? "Calendar" : item.item.name}
             rect={shown}
             origin={origin}
             scale={k}

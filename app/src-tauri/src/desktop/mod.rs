@@ -30,6 +30,8 @@ pub trait Desktop: Send + Sync {
     fn clear_wallpaper(&self) -> anyhow::Result<()>;
     /// Starts Backlith when the user signs in, or stops doing so.
     fn set_start_at_sign_in(&self, on: bool) -> anyhow::Result<()>;
+    /// Shows a reminder that stays until it's dismissed or snoozed.
+    fn notify(&self, title: &str, text: &str) -> anyhow::Result<()>;
     fn battery_saver(&self) -> bool;
     fn session_locked(&self) -> bool;
 }

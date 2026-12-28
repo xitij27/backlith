@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import type { Api } from "../../api";
 import type { Layout } from "../../generated/Layout";
 import { findFreeSpot } from "../geometry";
+import { layoutIsValid } from "../Planner";
 import { SidePanel } from "../SidePanel";
 import { plannerState, twoZones } from "./fixture";
 
@@ -53,6 +54,29 @@ test("no room at all says how to make some", () => {
   fireEvent.click(screen.getByRole("button", { name: "Add icon zone" }));
   expect(screen.getByText(/Drag an edge of the calendar inward on the preview to make room/)).toBeInTheDocument();
   expect(setLayout).not.toHaveBeenCalled();
+});
+
+test("adding a board makes room for it, with the three columns", () => {
+  const setLayout = setup(plannerState().settings.layout);
+  fireEvent.click(screen.getByRole("button", { name: "Add board" }));
+  const next = setLayout.mock.calls[0][0];
+  const added = next.items.at(-1)!;
+  expect(added.item).toEqual({ kind: "board", name: "Board 1", columns: [{ name: "To do", cards: [] }, { name: "Doing", cards: [] }, { name: "Done", cards: [] }] });
+  expect(layoutIsValid(next, plannerState())).toBe(true);
+  expect(screen.getByText(/The calendar was made narrower to fit the new board/)).toBeInTheDocument();
+});
+
+test("a board can be renamed and removed, and says to apply it before adding cards", () => {
+  const layout = twoZones();
+  layout.items.push({ id: "board-a", rect: { x: 0.8, y: 0.5, w: 0.2, h: 0.5 }, item: { kind: "board", name: "House", columns: [] } });
+  const setLayout = setup(layout);
+  // `setup` gives the same layout as the saved one, so this board is on the wallpaper already.
+  expect(screen.getByText("Add and move cards with Edit boards, above the preview.")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Board name"), { target: { value: "Studies" } });
+  const renamed = zone(setLayout.mock.calls[0][0], "board-a").item;
+  expect(renamed.kind === "board" && renamed.name).toBe("Studies");
+  fireEvent.click(screen.getByRole("button", { name: "Remove House" }));
+  expect(setLayout.mock.lastCall![0].items.some((i) => i.id === "board-a")).toBe(false);
 });
 
 test("renaming a zone", () => {

@@ -105,12 +105,30 @@ pub struct ZoneSettings {
     pub icon_order: Vec<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BoardColumn {
+    pub name: String,
+    /// Each card's text, from the top down.
+    pub cards: Vec<String>,
+}
+
+/// A Kanban board for one part of the user's life, such as an internship or
+/// the house. The last column holds what's done.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BoardSettings {
+    pub name: String,
+    pub columns: Vec<BoardColumn>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
 pub enum ItemKind {
     Calendar(CalendarToolSettings),
     IconZone(ZoneSettings),
+    Board(BoardSettings),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -243,7 +261,7 @@ pub fn validate_layout(layout: &Layout) -> Result<(), LayoutError> {
         .iter()
         .filter_map(|i| match &i.item {
             ItemKind::IconZone(z) => Some(z),
-            ItemKind::Calendar(_) => None,
+            _ => None,
         })
         .collect();
     if !zones.is_empty() && zones.iter().filter(|z| z.takes_new_icons).count() != 1 {

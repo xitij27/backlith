@@ -47,6 +47,23 @@ fn wallpaper_is_readable_and_unlocked_session() {
     let _ = d.battery_saver();
 }
 
+/// Windows accepts the notification, with the texts as written, whatever they hold. Shows nothing.
+#[test]
+fn a_reminder_holds_its_texts() {
+    let _com = desktop();
+    let (title, text) = ("Essay <draft> & \"notes\" 📝", "Due in 1 hour");
+    let xml = backlith_app::desktop::windows::reminder(title, text).unwrap();
+    let lines = xml.GetElementsByTagName(&"text".into()).unwrap();
+    assert_eq!((lines.Item(0).unwrap().InnerText().unwrap(), lines.Item(1).unwrap().InnerText().unwrap()), (title.into(), text.into()));
+}
+
+/// Backlith has to be installed: Windows shows notifications only from an app it knows.
+#[test]
+#[ignore = "shows a real notification; run only with the author's yes"]
+fn shows_a_reminder() {
+    desktop().notify("Backlith test", "In 10 minutes").unwrap();
+}
+
 /// Moves the first icon one cell right and back. Needs Auto arrange off.
 #[test]
 #[ignore = "moves a real icon; run only with the author's yes"]

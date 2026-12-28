@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The planner's pane: one of four tabs (or setup steps) at a time. The
-// calendars Backlith reads, the calendar's style, the icon zones, and the
-// background.
+// calendars Backlith reads, the calendar's style, the icon zones and boards,
+// and the background.
 import { useEffect, useRef, useState } from "react";
 import type { Api } from "../api";
 import type { Layout } from "../generated/Layout";
@@ -10,7 +10,7 @@ import type { PlannerState } from "../generated/PlannerState";
 import type { ZoneSettings } from "../generated/ZoneSettings";
 import { toFraction } from "../render/geometry";
 import { CalendarSettings } from "./CalendarSettings";
-import { findFreeSpot, makeRoomForZone, placeIcons } from "./geometry";
+import { boardSize, findFreeSpot, makeRoom, placeIcons } from "./geometry";
 import { readBytes, SourcesPanel, type LinkDraft } from "./SourcesPanel";
 import { GLYPH, Icon, Note, PaneHeading, Section, Select } from "./ui";
 
@@ -61,38 +61,45 @@ function StylePane({ layout, setLayout }: Props) {
 }
 
 function LayoutPane({ state, layout, selectedId, onSelect, setLayout, onPlaceIcons }: Props) {
-  const [noRoom, setNoRoom] = useState(false);
-  const [madeRoom, setMadeRoom] = useState(false);
+  /** What the last Add did for room: narrowed the calendar, or found none. */
+  const [room, setRoom] = useState<{ what: "zone" | "board"; made: boolean } | null>(null);
+  /** The board just added, whose name is to be typed first. */
+  const [added, setAdded] = useState<string | null>(null);
   const zones = layout.items.filter((i) => i.item.kind === "iconZone");
+  const boards = layout.items.flatMap((i) => (i.item.kind === "board" ? [{ id: i.id, name: i.item.name }] : []));
   const selected = zones.find((i) => i.id === selectedId);
   const zone = selected ? zoneOf(selected) : null;
 
   const setZone = (id: string, patch: Partial<ZoneSettings>) =>
     setLayout({ ...layout, items: layout.items.map((i) => (i.id === id ? { ...i, item: { ...(i.item as { kind: "iconZone" } & ZoneSettings), ...patch } } : i)) });
 
+  /** Adds a block in free space. The calendar often fills the screen: then it is narrowed to make room. */
+  const add = (what: "zone" | "board", id: string, item: LayoutItem["item"], size?: { w: number; h: number }) => {
+    const spot = findFreeSpot(layout, state.workArea, state.grid, size);
+    const place = spot ? { layout, spot } : makeRoom(layout, state.workArea, state.grid, size);
+    setRoom(spot ? null : { what, made: place !== null });
+    if (!place) return;
+    setLayout({ ...place.layout, items: [...place.layout.items, { id, rect: toFraction(place.spot, state.workArea), item }] });
+    onSelect(id);
+  };
   const addZone = () => {
-    let base = layout;
-    let spot = findFreeSpot(base, state.workArea, state.grid);
-    // The calendar often fills the screen: make room by narrowing it rather than refusing.
-    const roomy = spot ? null : makeRoomForZone(layout, state.workArea, state.grid);
-    if (roomy) {
-      spot = roomy.spot;
-      base = roomy.layout;
-    }
-    setMadeRoom(base !== layout);
-    if (!spot) {
-      setNoRoom(true);
-      return;
-    }
-    setNoRoom(false);
     let n = zones.length + 1;
     while (layout.items.some((i) => i.id === `zone-${n}`)) n += 1;
-    setLayout({
-      ...base,
-      items: [...base.items, { id: `zone-${n}`, rect: toFraction(spot, state.workArea), item: { kind: "iconZone", name: `Zone ${n}`, takesNewIcons: zones.length === 0, iconOrder: [] } }],
-    });
-    onSelect(`zone-${n}`);
+    add("zone", `zone-${n}`, { kind: "iconZone", name: `Zone ${n}`, takesNewIcons: zones.length === 0, iconOrder: [] });
   };
+  const addBoard = () => {
+    // Never an id used before: cards are saved by it, and the old board may still be on the wallpaper.
+    const id = `board-${Date.now().toString(36)}`;
+    setAdded(id);
+    add("board", id, { kind: "board", name: `Board ${boards.length + 1}`, columns: ["To do", "Doing", "Done"].map((name) => ({ name, cards: [] })) }, boardSize(state.grid));
+  };
+  const roomNote = (what: "zone" | "board") =>
+    room?.what === what &&
+    (room.made ? (
+      <Note tone="good">The calendar was made narrower to fit the new {what}. Drag its edge on the preview to change that.</Note>
+    ) : (
+      <Note tone="error">There's no free space for a new {what}. Drag an edge of the calendar inward on the preview to make room, then add the {what} again.</Note>
+    ));
 
   const takeNewIcons = (id: string) =>
     setLayout({ ...layout, items: layout.items.map((i) => (i.item.kind === "iconZone" ? { ...i, item: { ...i.item, takesNewIcons: i.id === id } } : i)) });
@@ -109,7 +116,7 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout, onPlaceIco
 
   return (
     <>
-      <PaneHeading title="Arrange your screen">Drag the calendar and the icon zones on the preview, and drag their edges to resize them. Drag an icon from one zone to another to move it. When you apply, your desktop icons move into the zones so they never cover the calendar.</PaneHeading>
+      <PaneHeading title="Arrange your screen">Drag the calendar, boards and icon zones on the preview, and drag their edges to resize them. Drag an icon from one zone to another to move it. When you apply, your desktop icons move into the zones so they never cover the rest.</PaneHeading>
       {state.iconsLeftAlone && (
         <Note
           tone="info"
@@ -170,8 +177,7 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout, onPlaceIco
             Add icon zone
           </button>
         </div>
-        {madeRoom && <Note tone="good">The calendar was made narrower to fit the new zone. Drag its edge on the preview to change that.</Note>}
-        {noRoom && <Note tone="error">There's no free space for a new zone. Drag an edge of the calendar inward on the preview to make room, then add the zone again.</Note>}
+        {roomNote("zone")}
       </Section>
       {selected && zone ? (
         <Section title="Selected zone">
@@ -203,6 +209,42 @@ function LayoutPane({ state, layout, selectedId, onSelect, setLayout, onPlaceIco
       ) : (
         zones.length > 0 && <Note>Select a zone here or on the preview to rename it or choose where new icons go.</Note>
       )}
+      <Section title="Boards">
+        <p className="hint">A board keeps what you have going on in one part of your life, such as an internship, the house or your studies: to do, doing and done.</p>
+        {boards.length > 0 && (
+          <div className="card">
+            {boards.map((b) => (
+              <div key={b.id} className="row">
+                <div className="grow">
+                  <input
+                    className="field"
+                    aria-label="Board name"
+                    autoFocus={b.id === added}
+                    onFocus={(e) => b.id === added && e.target.select()}
+                    value={b.name}
+                    onChange={(e) => setLayout({ ...layout, items: layout.items.map((i) => (i.id === b.id && i.item.kind === "board" ? { ...i, item: { ...i.item, name: e.target.value } } : i)) })}
+                  />
+                </div>
+                <button type="button" className="btn subtle square danger" aria-label={`Remove ${b.name}`} onClick={() => setLayout({ ...layout, items: layout.items.filter((i) => i.id !== b.id) })}>
+                  <Icon glyph={GLYPH.delete} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div>
+          <button type="button" className="btn" onClick={addBoard}>
+            <Icon glyph={GLYPH.add} />
+            Add board
+          </button>
+        </div>
+        {roomNote("board")}
+        {boards.length > 0 && (
+          <p className="caption">
+            {boards.every((b) => state.settings.layout.items.some((i) => i.id === b.id)) ? "Add and move cards with Edit boards, above the preview." : "Press Apply to put it on your wallpaper. Then add cards with Edit boards, above the preview."}
+          </p>
+        )}
+      </Section>
     </>
   );
 }

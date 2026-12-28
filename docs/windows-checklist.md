@@ -18,6 +18,16 @@ Before you start: note the Windows version and system type (Settings › System 
 - [ ] Upload a timetable (`schemas/schedule-v1.example.json`) and a broken one. **Expect:** the good one shows in the week; the broken one gives exact errors, and "Copy errors" copies them.
 - [ ] Untick and tick "Start Backlith when I sign in to Windows". **Expect:** the `Backlith` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` goes and comes back, pointing at the installed exe.
 
+- [ ] Style › "Days shown": try "Today", "Next 3 days" and "Next 28 days". **Expect:** one column, three columns, and four rows of weeks with today first.
+
+## Events, reminders and boards
+
+- [ ] In Add events, add an event two minutes from now with "Remind me: At the time". **Expect:** as that minute starts, a Windows notification with the title and "Now", which stays until you press Snooze or Dismiss. Snooze brings it back.
+- [ ] Add one that repeats every day with a reminder a few minutes from now, quit Backlith from the tray, wait until it has passed, and start Backlith. **Expect:** the reminder shows with "… minutes ago", once; quitting and starting again doesn't repeat it.
+- [ ] Click a later repeat of that event. **Expect:** the box shows its first day; "Delete every repeat" removes them all, and Undo brings them back.
+- [ ] On the Layout tab, add three boards and name them, and press Apply. **Expect:** they sit under each other beside the calendar, on the wallpaper too, and the icons stay out of them.
+- [ ] In Edit boards, add a card, and drag it to Done by mouse and, on a touchscreen, by finger. **Expect:** the wallpaper follows within seconds, without an Apply.
+
 ## Apply and the wallpaper
 
 - [ ] Press Apply. **Expect:** if Auto arrange or "Align icons to grid" is on, a dialog names the ones it will turn off. After Continue, icons move into their zones (below each zone's name, not on it), and the wallpaper changes within about a second.

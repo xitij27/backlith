@@ -153,37 +153,50 @@ export function placeIcons(layout: Layout, icons: DesktopIcon[], workArea: RectP
   return result;
 }
 
-/** The first free spot, scanning the grid row by row, for a zone 3 cells wide and 3 rows tall plus its label. */
-export function findFreeSpot(layout: Layout, workArea: RectPx, grid: IconGrid): RectPx | null {
-  const w = 3 * grid.cellW;
-  const h = labelPx(grid) + 3 * grid.cellH;
+type Size = { w: number; h: number };
+
+/** A new zone: 3 cells wide and 3 rows tall plus its label. */
+const zoneSize = (grid: IconGrid): Size => ({ w: 3 * grid.cellW, h: labelPx(grid) + 3 * grid.cellH });
+
+/** A new board: at least 440 × 300 CSS px, in whole cells. Three fit under each other on a 1080p screen. */
+export const boardSize = (grid: IconGrid): Size => ({
+  w: Math.ceil((440 * grid.scale) / grid.cellW) * grid.cellW,
+  h: Math.ceil((300 * grid.scale) / grid.cellH) * grid.cellH,
+});
+
+/**
+ * The first free spot, scanning the grid row by row, for a new zone, or a
+ * block of another size. Less than a cell from the screen's right edge, it
+ * reaches the edge, as makeRoom's does.
+ */
+export function findFreeSpot(layout: Layout, workArea: RectPx, grid: IconGrid, { w, h }: Size = zoneSize(grid)): RectPx | null {
   const taken = layout.items.map((i) => toPx(i.rect, workArea));
+  const right = workArea.x + workArea.w;
   for (let y = workArea.y; y + h <= workArea.y + workArea.h; y += grid.cellH) {
-    for (let x = workArea.x; x + w <= workArea.x + workArea.w; x += grid.cellW) {
-      const spot = { x, y, w, h };
+    for (let x = workArea.x; x + w <= right; x += grid.cellW) {
+      const spot = { x, y, w: right - (x + w) < grid.cellW ? right - x : w, h };
       if (!collides(spot, taken)) return spot;
     }
   }
   return null;
 }
 
-/** The narrowest calendar "Add icon zone" will leave when it makes room: 8 icon columns. */
+/** The narrowest calendar "Add icon zone" and "Add board" leave when they make room: 8 icon columns. */
 const MIN_CALENDAR_CELLS = 8;
 
 /**
- * Room for a new zone at the calendar's right end: the calendar narrowed to
- * the grid line at least 3 icon columns in, and the zone filling the rest
+ * Room for a new block at the calendar's right end: the calendar narrowed to
+ * the grid line at least the block's width in, and the block filling the rest
  * up to the calendar's old right edge, from its top. So "Add icon zone" makes
  * its own room instead of failing on a layout the calendar fills. Null when
- * the calendar would get narrower than 8 columns or too short for the zone.
+ * the calendar would get narrower than 8 columns or is too short for the block.
  */
-export function makeRoomForZone(layout: Layout, workArea: RectPx, grid: IconGrid): { layout: Layout; spot: RectPx } | null {
+export function makeRoom(layout: Layout, workArea: RectPx, grid: IconGrid, { w, h }: Size = zoneSize(grid)): { layout: Layout; spot: RectPx } | null {
   const calendar = layout.items.find((i) => i.item.kind === "calendar");
   if (!calendar) return null;
   const r = toPx(calendar.rect, workArea);
   const right = r.x + r.w;
-  const x = workArea.x + Math.floor((right - 3 * grid.cellW - workArea.x) / grid.cellW) * grid.cellW;
-  const h = labelPx(grid) + 3 * grid.cellH;
+  const x = workArea.x + Math.floor((right - w - workArea.x) / grid.cellW) * grid.cellW;
   if (x - r.x < MIN_CALENDAR_CELLS * grid.cellW || h > r.h) return null;
   const narrowed: Layout = { ...layout, items: layout.items.map((i) => (i === calendar ? { ...i, rect: toFraction({ ...r, w: x - r.x }, workArea) } : i)) };
   return { layout: narrowed, spot: { x, y: r.y, w: right - x, h } };

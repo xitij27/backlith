@@ -13,7 +13,7 @@
 Claude's suggested answer comes first in each. The plan is written for that answer; a different one changes only the task named.
 
 1. **Declined invitations (Task 1):** drop them like cancelled events, or show them faded and not counted? *Suggested: drop them.* Google's own grid hides them unless "Show declined events" is on.
-2. **The second tool (Task 4):** Progress (year, month, week and up to three countdowns, all local) or Weather (Open-Meteo, needs a town)? *Suggested: Progress first, Weather next.* It needs no network and no privacy call, so it tests the multi-tool layout and nothing else.
+2. **The second tool (Task 4):** Progress (year, month, week and up to three countdowns, all local) or Weather (Open-Meteo, needs a town)? *Suggested: Progress first, Weather next.* It needs no network and no privacy call, so it tests the multi-tool layout and nothing else. **Answered on 28 December 2026, differently:** the author asked for Kanban boards, and they were built outside this plan (see "A planner, not only a timetable" in `docs/decisions.md`). What Task 4 says about every place that assumes two kinds of block, "one of each tool" aside, and about the settings version is done; Progress itself is now an extra tool, not the second.
 3. **"Show my week" (Task 6):** a new tray item breaks plan 1's rule that the tray labels are exactly Open planner, Redraw now, Pause, Put my icons back, Restore my old wallpaper, Quit. Which label, and which hotkey? *Suggested: "Show my week" as the first item, and Ctrl+Alt+W.* Win+key shortcuts are mostly taken by Windows.
 4. **Working hours (Task 7):** defaults, and whether the busy level (Light to Packed) should change. *Suggested: 09:00 to 17:00, Monday to Friday; the level stays as it is (booked time against a full day). Working hours only feed the new numbers.*
 
@@ -84,7 +84,7 @@ Read-only. It settles how Task 1 finds "you" in a calendar.
 - [ ] README feature list and the README screenshot (`app/readme-shot.html`, how-to in `docs/development.md`).
 - [ ] `docs/windows-checklist.md`: "With an event starting in two minutes, the line and the now line change within a minute of its start."
 
-## Task 4: A second tool: Progress
+## Task 4: A second tool: Progress (boards came first, see "Needs the author" 2)
 
 The first tool beside the calendar. It is also the test that the layout takes more tools, so this task changes every place that assumes two kinds.
 

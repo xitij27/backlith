@@ -9,6 +9,19 @@ export function fitCount(availablePx: number, itemPx: number, total: number): { 
   return { shown, more: total - shown };
 }
 
+/** A board's card of up to two lines, with the gap under it. */
+export const CARD_PX = 48;
+
+/**
+ * How a board's `count` columns share `width` x `height`: side by side, or
+ * under each other when that leaves too little width for a few words and the
+ * board is tall enough for it. `columnPx` is each column's height.
+ */
+export function boardFit(width: number, height: number, count: number, gap: number): { stacked: boolean; columnPx: number } {
+  const stacked = (width - gap * (count - 1)) / count < 96 && height > 1.5 * width;
+  return { stacked, columnPx: Math.max(0, stacked ? (height - gap * (count - 1)) / count : height) };
+}
+
 /** The skyline's fill: 1.25 full days fill 65% of the column, never less than 88 px. */
 export function skylineFillPx(booked: number, fullDay: number, columnPx: number, scale: number): number {
   const share = Math.min(1, booked / (1.25 * Math.max(1, fullDay)));

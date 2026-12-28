@@ -8,6 +8,8 @@ Make the desktop background show the calendar: this week's events from all of th
 
 The scope grew the same day. In the author's words: "not just a calendar tool, but really something which improves the productiveness of your wallpaper in the background. Like, it could also hold other tools, not just calendar." So the project is a background that holds tools, and the calendar is the first of them. The data file and the page should be built so more tools can be added.
 
+On 28 December 2026 it grew again, from a timetable to an everyday planner, with boards as the second tool: see "A planner, not only a timetable".
+
 ## What the author said
 
 - It is mainly for Windows. The author's own machine runs Ubuntu.
@@ -923,7 +925,7 @@ Rulings (Claude):
 - **The file name marks the calendar, not a new kind of source.** A new `SourceKind` would make an older Backlith fail to read `settings.json` and start over as a first run. Cost if wrong: none found.
 - **The calendar is made on the first event and kept when the last one goes** (the file is deleted, since a schedule needs at least one event), so its colour and switch stay. Removing it on the Calendars tab deletes the events too, as with any upload.
 - **An upload named "My events" never replaces it;** it becomes a second calendar of that name.
-- **One-off, timed events only, on one day.** Repeats, all-day events and events past midnight are left to the JSON route. Ends stop at 23:59, because the schedule format has no 24:00. Not asked for; add them if the author wants them.
+- **One-off, timed events only, on one day.** (Repeats were added on 28 December 2026.) Repeats, all-day events and events past midnight are left to the JSON route. Ends stop at 23:59, because the schedule format has no 24:00. Not asked for; add them if the author wants them.
 - **No mode switch during the first-run steps;** it appears once setup is done or skipped.
 - **Saved at once,** like calendar sources, not held for Apply, which is about the layout.
 - **Events stay in Backlith.** Calendar links are read-only ICS, so nothing goes back to Google or Outlook. The box says so.
@@ -1162,7 +1164,8 @@ Settled since 22 November 2026: the language (Rust and TypeScript, one Tauri app
 - Whether an automatic update restarts Backlith on Windows (first seen with 1.2.1; see "Automatic updates, 1.2.0").
 - The open items in "Every failure or problem met in plan 2" above: finding Backlith after a restart, the planner opening off-screen, and clipping at 150%.
 - A way to pick a different base picture, and showing the base in the planner's preview (left from plan 1).
-- Which features come next: the ideas and Claude's recommended order are in `docs/feature-audit.md`, and plan 3 builds the first five; its four questions for the author are open (18 December 2026).
+- Which features come next: the ideas and Claude's recommended order are in `docs/feature-audit.md`, and plan 3 builds the first five. Of its four questions for the author, the second tool is answered (boards, 28 December 2026); the other three are open.
+- Boards and repeats, once the author has used them: whether columns need other names or numbers, whether a repeat must be skippable on one day or fall on several weekdays, and whether cards need due dates.
 - Whether to port Backlith to macOS, and how far (asked 20 December 2026). Claude's estimate from reading the code, with no macOS API tried: the core, the sources (the `keyring` crate supports the Keychain), the planner, the tray (it becomes the menu bar) and the updater carry over. To write for macOS: drawing the picture with WKWebView's snapshot in place of WebView2's capture (`render.rs`), 1–2 days; setting the wallpaper with `NSWorkspace` (macOS keeps the old picture if the file name stays the same, and it changes only the current Space), about 1 day; screen and usable area, start at sign-in, Low Power Mode and the lock state, 1–2 days; a Dock and menu bar in place of the planner's taskbar mock-up, 1–2 days; a macOS job in `release.yml` that builds a `.dmg` for Apple Silicon and Intel, about 1 day. Moving desktop icons is the hard part: it works only through AppleScript to Finder, macOS asks for permission first, "Use Stacks" and "Sort by" break it, the grid spacing comes from Finder's settings, and Retina screens count points, not pixels. Estimate 1–2 weeks, unproven. Outside the code: an unsigned app is close to unusable on macOS, so a release needs an Apple Developer account ($99 a year) and notarization; and testing needs a Mac, which the author doesn't have (CI can build and run the unit tests only). Claude's suggestion: a wallpaper-only Mac version first, icons once AppleScript is checked on a real Mac.
 
 ## The week header is removed (19 December 2026)
@@ -1191,6 +1194,42 @@ Measuring from WSL: `Start-Process` from `powershell.exe` keeps WSL waiting on t
 **Released as 1.3.1** at the author's request ("okay release it as 1.3.1", 20 December 2026), together with deadlines, the removed week header and the preview's morph, all made after the 1.3.0 tag.
 
 **The 1.3.1 checklist run (20 December 2026, 03:35–03:55, on the draft's x64 installer, Windows build 26300, x64, 100%, no battery).** Installed silently (`/S`) over 1.3.0, as the updater does: exit 0, 1.3.1 in place, no Desktop shortcut, Start menu shortcut and the installed-apps entry ("Backlith", Kshitij Parashar, 1.3.1). Passed: a second start brought the planner forward with one copy running; the planner drew correctly and closed without asking with nothing unapplied; idle 6–9 MB with no web engine; planner open 124 MB, its engine gone on closing; **no redraw and no engine in 11 minutes at night** (03:38–03:49, outside the grid's 7–22 hours; 1.3.0 would have done two); a new Desktop file moved into the new-icons zone at once; after an Explorer restart Backlith kept running and put every icon back in its zone, in order. Explorer came back with a different icon spacing (76 × 100 instead of 76 × 77), and the icons follow it: Windows' change, not Backlith's. The wallpaper looked right (no header, today marked, past events dimmed, no now line at night). **Not run:** deadlines on Windows (the author chose to publish without, "publish it now"), the close prompt with unapplied changes, lock, sleep, scaling, sign-out, wallpaper changed outside Backlith, Restore and uninstall (that code is unchanged since 1.3.0, which passed them), and the automatic update from 1.3.0 (this PC was already on 1.3.1). Published the same night; `releases/latest/download/latest.json` serves 1.3.1.
+
+## A planner, not only a timetable (28 December 2026)
+
+The author: "I want this application to become something like an everyday or every week or every month kind of planner, where I can set recurring events and see stuff directly on my background screen. Not just a timetable of sorts, but also like a place where I can set reminders for stuff. Right? Or maybe even make a widget for workflows … from an idea of Kanban board, internship could be one Kanban board … General house stuff like cleaning, laundry, that can be one board, then studies can be one board, right? Because I'm a university student. And so on. Like I want a widget which can do that. And the calendar widget can also be simplified, right? Instead of showing the next seven days or just 7 days of the week in general, you could have something like we could customize that. How many number of days you want to show how much space you want that to occupy, etc. I think the space part is already done."
+
+This settles two open points: reminders do belong in Backlith (the feature audit left that to the author), and the second tool is boards, not plan 3's Progress.
+
+Built on the branch `planner-boards-reminders`, for 1.4.0. Not released, and not yet run on Windows as an app:
+- **Boards.** A new kind of block, `board`, with a name and columns of cards. Any number of them, added and named on the Layout tab, placed and resized like the calendar. **Edit boards** above the preview adds, changes, drags and deletes cards.
+- **Repeats.** `"repeat": "daily" | "weekly" | "monthly"` beside `date` in the schedule format, with an optional `until`; "Repeats" in the event box.
+- **Reminders.** `"remind"`, minutes before, in the schedule format; "Remind me" in the event box; a Windows notification from the tray part.
+- **Days shown.** This week, or 1 to 31 days from today. More than 7 are drawn as rows of weeks (`WeekRows.tsx`).
+
+Rulings (Claude):
+- **Cards save at once; boards wait for Apply.** The standing rule: data at once, layout with Apply. So a board takes cards only once it's applied. Otherwise a card moved onto a new board would be lost if the board were then discarded. Cost if wrong: one more step the first time.
+- **Cards are kept in the layout, in `settings.json`,** not in a file of their own, so the preview, the redraw and undoing a removed board work as for any block. Saving cards also puts them into every layout Ctrl+Z can step back to; without that, undoing a move of the calendar would bring old cards back.
+- **Edit boards shows the boards at full size, not zoomed on the preview.** The author wanted Add events on the preview rather than in "just another whole events tab", so zooming to the boards was tried first. Three boards beside the calendar gave text of about 7 px in the planner's usual window, and cards behind "+N more" couldn't be reached. It is still the same renderer in the same place, with every card shown.
+- **Three fixed columns, To do, Doing and Done; a card is only a text.** The file holds each column's name and any number of columns, so other columns need only fields in the planner. The last column is dimmed, and a card moved there goes on top, so the wallpaper shows what was done last.
+- **Repeats are every day, week or month, and one event.** Changing or deleting is for all of them; one day can't be skipped or moved. Something on three weekdays is three events, or a timetable file, whose `days` can list them. Cost if wrong: weekday buttons and a skip list in the event box; the format has `days` and `skip` already.
+- **A monthly event on the 31st falls on the last day of a shorter month.** Google Calendar skips such months; for rent or a form, a missed month is worse than a day early.
+- **Still schedule format version 1,** as for `due`: old files stay valid.
+- **Only events in Backlith's own format remind** ("My events", and timetable files with `remind`). Google and Outlook remind you of theirs. A reminder missed while the PC was off or asleep shows late, up to a day; `reminded.json` keeps how far they were shown, so none shows twice. They go on while Backlith is paused, since a pause is about the wallpaper and Backlith can pause by itself. They stop while the calendar is switched off.
+- **The notification stays until it's snoozed or dismissed** (`scenario="reminder"`; Windows does the snoozing). It goes through the `windows` crate Backlith already uses, so there's no new plugin.
+- **Hidden weekend days don't count towards the number of days,** so three days are three columns on a Friday too. This changes one old case: "Next 7 days" with the weekend hidden showed five columns and now shows seven.
+- **More than 7 days look the same in every style:** a Time grid or Day stacks in four rows has no room to read.
+- **`settings.json` says version 2 only while the layout has a board.** 1.3.1 can't read one and would call the file damaged and start over; now it refuses the file and leaves it alone. (Plan 3, Task 4.)
+
+Found out:
+- Windows shows notifications only from an app ID it finds on a Start menu shortcut. The installer already puts `dev.backlith.app` there, and it is on the author's PC. A build that was never installed shows none.
+- `ToastNotifier::Setting` can't tell beforehand whether they'll show: it says "Element not found" for every app that hasn't shown one yet.
+- The minute timer ran every 60 s from whenever Backlith started, so a reminder could be up to a minute late. It now wakes as each minute starts.
+- **Dropping a file on the Calendars tab probably never worked on Windows (not fixed).** Tauri's own drop handler is on by default, and wry then calls `SetAllowExternalDrop(false)`, so the page gets no drop. "Choose a file" works. The planner's window needs `disable_drag_drop_handler()`; try it on Windows first.
+
+Checked: 182 Rust tests on Linux and 187 on Windows (new: repeats, reminders shown once, late, after a restart and after the clock goes back, cards saved without touching the rest, the notification's texts on real Windows), 145 interface tests (22 new), and the build. Four deliberate faults (old cards left in the undo history, reminders not noted on save, no limit on lateness, a repeat matching any day) each failed a test. The planner ran in Chromium with real mouse input against a stand-in for the core: three boards added, named, applied and filled; cards added, dragged, reordered, edited and undone. Screenshots in Windows' own Edge, in dark mode, looked right.
+
+**Not yet tried:** a real notification on screen, the app itself on Windows, and touch. The steps are in `docs/windows-checklist.md`.
 
 ## Sources
 

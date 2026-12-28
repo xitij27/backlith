@@ -7,6 +7,7 @@ import { theme } from "../theme";
 import { DayStacks } from "./DayStacks";
 import { Skyline } from "./Skyline";
 import { TimeGrid } from "./TimeGrid";
+import { WeekRows } from "./WeekRows";
 
 const PAD = 24;
 
@@ -32,9 +33,15 @@ export function CalendarBlock(props: { settings: CalendarToolSettings; week: Wee
         overflow: "hidden",
       }}
     >
-      {settings.style === "timeGrid" && <TimeGrid {...body} />}
-      {settings.style === "dayStacks" && <DayStacks {...body} />}
-      {settings.style === "skyline" && <Skyline {...body} />}
+      {week.days.length > 7 ? (
+        <WeekRows {...body} />
+      ) : (
+        <>
+          {settings.style === "timeGrid" && <TimeGrid {...body} />}
+          {settings.style === "dayStacks" && <DayStacks {...body} />}
+          {settings.style === "skyline" && <Skyline {...body} />}
+        </>
+      )}
     </div>
   );
 }

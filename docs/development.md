@@ -51,7 +51,7 @@ cd app && pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc  
 
 The installers land in `target/<target>/release/bundle/nsis/`.
 
-Tests that change the real desktop are `#[ignore]`d. They move an icon, set the wallpaper, write a `Run` value or create a Desktop file, and put it back. Run them only when the desktop's owner agrees:
+Tests that change the real desktop are `#[ignore]`d. They move an icon, set the wallpaper, write a `Run` value, create a Desktop file (and put each back) or show a notification. Run them only when the desktop's owner agrees:
 
 ```bash
 WSLENV=TS_RS_EXPORT_DIR/p CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUNNER=env \
@@ -133,7 +133,7 @@ Windows' Edge supplies the real Segoe UI and Segoe Fluent Icons fonts the taskba
 | `crates/backlith-core` | Pure logic with no I/O: the week and busy sums, reading ICS, the schedule format, layouts, icon zones, settings and redraw timing. |
 | `crates/backlith-sources` | Fetching calendar links with a cache, and the secret store that keeps links out of every file. |
 | `app/src-tauri` | The Tauri app: `AppCore` (all command logic), the tray, the planner window, the timers, the wallpaper renderer (`render.rs`), and the `Desktop` trait with the real Windows desktop (`desktop/windows.rs`) and a pretend one for Linux. `examples/` holds the Windows probes, `tests/` the real-desktop tests, `windows/hooks.nsh` the installer's hooks. |
-| `app/src/render` | The wallpaper in React: base, zone panels, and the three calendar styles. |
+| `app/src/render` | The wallpaper in React: base, zone panels, boards, and the three calendar styles. |
 | `app/src/planner` | The planner window. |
 | `app/src/generated` | TypeScript types generated from the Rust types by `ts-rs`. Don't edit by hand. |
 | `schemas/` | The schedule format's JSON Schema and an example. |

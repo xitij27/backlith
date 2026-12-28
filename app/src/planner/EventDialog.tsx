@@ -3,11 +3,14 @@
 // that opens from the preview in "Add events" mode. A deadline is an event
 // that ends when it starts (`end` = `start`, its due time). Events go into the "My events"
 // calendar, kept in the schedule format (calendars/my-events.json), and are
-// saved at once, like calendar sources.
+// saved at once, like calendar sources. A repeating one is one event with its
+// first day: a change or delete is for every repeat.
 import { useState } from "react";
 import type { Api } from "../api";
 import type { PlannedEvent } from "../generated/PlannedEvent";
-import { Dialog, Note } from "./ui";
+import type { Repeat } from "../generated/Repeat";
+import { parseDate } from "../render/format";
+import { Dialog, Note, Select } from "./ui";
 
 /** The file that marks the "My events" calendar: MY_EVENTS_FILE in app/src-tauri/src/core.rs. */
 export const MY_EVENTS_FILE = "my-events.json";
@@ -21,6 +24,16 @@ export const toMinute = (time: string) => {
   return h * 60 + m;
 };
 export const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** Whether `e` is on `date`. The same rule as event_dates in crates/backlith-core/src/schedule.rs. */
+export function happensOn(e: PlannedEvent, date: string): boolean {
+  if (!e.repeat || date < e.date || (e.until && date > e.until)) return date === e.date;
+  const [first, day] = [parseDate(e.date), parseDate(date)];
+  if (e.repeat === "weekly") return day.getDay() === first.getDay();
+  // A 31st falls on the last day of a shorter month: day 0 of the next one.
+  if (e.repeat === "monthly") return day.getDate() === Math.min(first.getDate(), new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate());
+  return true;
+}
 
 /** `index` is the event's place in the list when changing one, null for a new one. */
 export type Draft = { index: number | null; event: PlannedEvent };
@@ -42,6 +55,7 @@ export function EventDialog({ api, events, draft, onClose, reload, onDeleted, on
   const endsBeforeStart = !deadline && event.start !== "" && event.end !== "" && event.end <= event.start;
   const valid = event.title.trim() !== "" && event.date !== "" && event.start !== "" && !endsBeforeStart;
   const noun = deadline ? "deadline" : "event";
+  const series = draft.index !== null && draft.event.repeat !== undefined;
 
   const save = async (list: PlannedEvent[], deleted = false) => {
     setBusy(true);
@@ -74,7 +88,7 @@ export function EventDialog({ api, events, draft, onClose, reload, onDeleted, on
           </button>
           {draft.index !== null && (
             <button type="button" className="btn danger" disabled={busy} onClick={() => void save(events.filter((_, i) => i !== draft.index), true)}>
-              Delete
+              {series ? "Delete every repeat" : "Delete"}
             </button>
           )}
           <button type="button" className="btn" onClick={onClose}>
@@ -108,7 +122,7 @@ export function EventDialog({ api, events, draft, onClose, reload, onDeleted, on
         </div>
         <div>
           <label htmlFor="event-date" className="label">
-            Day
+            {event.repeat ? "First day" : "Day"}
           </label>
           <input id="event-date" type="date" className="field" value={event.date} onChange={(e) => set({ date: e.target.value })} />
         </div>
@@ -136,7 +150,41 @@ export function EventDialog({ api, events, draft, onClose, reload, onDeleted, on
           </div>
         )}
         {endsBeforeStart && <p className="caption bad">The event must end after it starts, on the same day.</p>}
-        {event.date !== "" && event.date < isoDate(new Date()) && <p className="caption">This day has already passed.</p>}
+        <div className="cluster" style={{ gap: 12 }}>
+          <div>
+            <label htmlFor="event-repeat" className="label">
+              Repeats
+            </label>
+            <Select id="event-repeat" value={event.repeat ?? ""} onChange={(e) => set({ repeat: (e.target.value || undefined) as Repeat | undefined, until: e.target.value ? event.until : undefined })}>
+              <option value="">Never</option>
+              <option value="daily">Every day</option>
+              <option value="weekly">Every week</option>
+              <option value="monthly">Every month</option>
+            </Select>
+          </div>
+          <div>
+            <label htmlFor="event-remind" className="label">
+              Remind me
+            </label>
+            <Select id="event-remind" value={event.remind ?? ""} onChange={(e) => set({ remind: e.target.value === "" ? undefined : Number(e.target.value) })}>
+              <option value="">No reminder</option>
+              <option value={0}>At the time</option>
+              <option value={10}>10 minutes before</option>
+              <option value={60}>1 hour before</option>
+              <option value={1440}>1 day before</option>
+            </Select>
+          </div>
+        </div>
+        {event.repeat && (
+          <div>
+            <label htmlFor="event-until" className="label">
+              Until (optional)
+            </label>
+            <input id="event-until" type="date" className="field" min={event.date} value={event.until ?? ""} onChange={(e) => set({ until: e.target.value || undefined })} />
+          </div>
+        )}
+        {series && <p className="caption">This event repeats. What you change here changes every repeat.</p>}
+        {!event.repeat && event.date !== "" && event.date < isoDate(new Date()) && <p className="caption">This day has already passed.</p>}
         <p className="caption">
           {paused ? "It goes into the “My events” calendar, and shows on your wallpaper once you resume Backlith." : "It shows on your wallpaper straight away, in the “My events” calendar."} It isn't added to Google, Outlook or any other calendar.
         </p>

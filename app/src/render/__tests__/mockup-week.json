@@ -43,6 +43,7 @@
           "style": "timeGrid",
           "week": {
             "mode": "thisWeek",
+            "days": 7,
             "showWeekend": true,
             "fullDayMinutes": 480
           },

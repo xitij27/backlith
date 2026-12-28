@@ -16,6 +16,7 @@ export const GLYPH = {
   redo: 0xe7a6,
   history: 0xe81c,
   calendar: 0xe787,
+  board: 0xe8fd,
   link: 0xe71b,
   upload: 0xe898,
   copy: 0xe8c8,
@@ -122,7 +123,7 @@ export function Menu({ label, glyph, showLabel = true, items }: { label: string;
               <hr key={i} />
             ) : (
               <button
-                key={item.label}
+                key={i}
                 type="button"
                 role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
                 aria-checked={item.checked}

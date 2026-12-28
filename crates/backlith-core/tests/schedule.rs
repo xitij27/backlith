@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use backlith_core::{check_schedule, expand_schedule, llm_prompt, DateRange, MAX_SCHEDULE_BYTES};
+use backlith_core::{check_schedule, due_reminders, expand_schedule, llm_prompt, DateRange, MAX_SCHEDULE_BYTES};
 use chrono::{NaiveDate, NaiveDateTime};
 use serde_json::{json, Value};
 
@@ -237,6 +237,63 @@ fn all_day_events_stay_on_their_date() {
     let v = expand_schedule(&file, "h", chrono_tz::Pacific::Auckland, &r);
     assert!(v[0].all_day);
     assert_eq!((v[0].start, v[0].end), (at("2026-12-24T00:00"), at("2026-12-25T00:00")));
+}
+
+/// The dates of one event within `[from, to)`, as `MM-DD`.
+fn dates(event: Value, from: &str, to: &str) -> String {
+    let file = check_schedule(one(event).to_string().as_bytes()).unwrap();
+    let v = expand_schedule(&file, "mine", chrono_tz::Europe::Berlin, &DateRange { from: d(from), to: d(to) });
+    v.iter().map(|o| o.start.format("%m-%d").to_string()).collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn repeats_every_day_week_or_month_from_its_date() {
+    let from = |date: &str, repeat: &str| json!({ "title": "Laundry", "date": date, "repeat": repeat, "start": "18:00", "end": "19:00" });
+    assert_eq!(dates(from("2026-11-25", "daily"), "2026-11-23", "2026-11-28"), "11-25 11-26 11-27", "not before its first day");
+    assert_eq!(dates(from("2026-11-04", "weekly"), "2026-11-23", "2026-12-07"), "11-25 12-02");
+    assert_eq!(dates(from("2026-01-31", "monthly"), "2027-01-01", "2027-05-01"), "01-31 02-28 03-31 04-30", "a 31st falls on a short month's last day");
+    let mut ends = from("2026-11-25", "daily");
+    ends["until"] = "2026-11-26".into();
+    assert_eq!(dates(ends, "2026-11-23", "2026-11-30"), "11-25 11-26");
+}
+
+#[test]
+fn schema_and_checker_agree_on_repeat_and_remind() {
+    let rent = |extra: Value| {
+        let mut e = json!({ "title": "Rent", "date": "2026-11-01", "due": "12:00" });
+        e.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        one(e)
+    };
+    for good in [rent(json!({ "repeat": "monthly" })), rent(json!({ "repeat": "monthly", "until": "2027-03-01", "remind": 0 }))] {
+        assert!(schema_accepts(&good) && check_schedule(good.to_string().as_bytes()).is_ok(), "{good}");
+    }
+    for (bad, message) in [
+        (rent(json!({ "repeat": "yearly" })), "Event 1 (Rent): `repeat` is \"yearly\"; use daily, weekly or monthly."),
+        (rent(json!({ "until": "2027-03-01" })), "Event 1 (Rent): `until` goes with `days`, or with `date` and `repeat`."),
+        (rent(json!({ "remind": -5 })), "Event 1 (Rent): `remind` must be a whole number of minutes, 0 or more."),
+        (gym(json!({ "repeat": "daily" })), "Event 1 (Gym): `repeat` goes with `date`; `days` already repeats every week."),
+    ] {
+        assert!(!schema_accepts(&bad), "schema let through {bad}");
+        assert_eq!(errors(bad), vec![message]);
+    }
+    assert_eq!(errors(rent(json!({ "repeat": "monthly", "until": "2026-10-01" }))), vec!["Event 1 (Rent): `until` 2026-10-01 is before `date` 2026-11-01."]);
+}
+
+#[test]
+fn a_reminder_comes_due_once_its_lead_time_before_each_repeat() {
+    let file = json!({ "backlith": 1, "name": "Mine", "events": [
+        { "title": "Laundry", "date": "2026-11-07", "repeat": "weekly", "start": "10:00", "end": "11:00", "remind": 1440 },
+        { "title": "Call", "date": "2026-11-27", "due": "10:00", "remind": 0 },
+        { "title": "Quiet", "date": "2026-11-27", "due": "10:00" }
+    ]});
+    let file = check_schedule(file.to_string().as_bytes()).unwrap();
+    let due = |after: &str, now: &str| {
+        due_reminders(&file, chrono_tz::Europe::Berlin, at(after), at(now)).iter().map(|o| format!("{} {}", o.title, o.start.format("%d %H:%M"))).collect::<Vec<_>>()
+    };
+    // Friday 27 November, 10:00: the day before Saturday's laundry, and the call itself.
+    assert_eq!(due("2026-11-27T09:59", "2026-11-27T10:00"), ["Laundry 28 10:00", "Call 27 10:00"]);
+    assert!(due("2026-11-27T09:58", "2026-11-27T09:59").is_empty(), "not early");
+    assert!(due("2026-11-27T10:00", "2026-11-27T10:01").is_empty(), "not twice");
 }
 
 #[test]

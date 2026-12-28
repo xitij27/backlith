@@ -4,7 +4,7 @@ import { vi } from "vitest";
 import type { CalendarToolSettings } from "../../generated/CalendarToolSettings";
 import { CalendarSettings } from "../CalendarSettings";
 
-const settings: CalendarToolSettings = { style: "timeGrid", week: { mode: "thisWeek", showWeekend: true, fullDayMinutes: 480 }, calendarIds: [], showTitles: true, dayStartHour: 7, dayEndHour: 22 };
+const settings: CalendarToolSettings = { style: "timeGrid", week: { mode: "thisWeek", days: 7, showWeekend: true, fullDayMinutes: 480 }, calendarIds: [], showTitles: true, dayStartHour: 7, dayEndHour: 22 };
 
 test("style choices", () => {
   render(<CalendarSettings settings={settings} onChange={() => {}} />);
@@ -13,10 +13,25 @@ test("style choices", () => {
   expect(screen.getByRole("radio", { name: "Time grid" })).toBeChecked();
 });
 
+test("the days shown are this week, or any number from today", () => {
+  const onChange = vi.fn();
+  const { rerender } = render(<CalendarSettings settings={settings} onChange={onChange} />);
+  const days = screen.getByLabelText("Days shown");
+  const options = within(days).getAllByRole("option").map((o) => o.textContent);
+  expect(options).toHaveLength(32);
+  expect(options.slice(0, 3)).toEqual(["This week (Mon–Sun)", "Today", "Next 2 days"]);
+  expect(days).toHaveDisplayValue("This week (Mon–Sun)");
+  fireEvent.change(days, { target: { value: "28" } });
+  expect(onChange).toHaveBeenLastCalledWith({ ...settings, week: { ...settings.week, mode: "next7Days", days: 28 } });
+  // Settings from before 1.4.0 had only this other choice.
+  rerender(<CalendarSettings settings={{ ...settings, week: { ...settings.week, mode: "next7Days" } }} onChange={onChange} />);
+  expect(days).toHaveDisplayValue("Next 7 days");
+  fireEvent.change(days, { target: { value: "week" } });
+  expect(onChange).toHaveBeenLastCalledWith(settings);
+});
+
 test("week choices", () => {
   render(<CalendarSettings settings={settings} onChange={() => {}} />);
-  const options = within(screen.getByLabelText("Week")).getAllByRole("option").map((o) => o.textContent);
-  expect(options).toEqual(["This week (Mon–Sun)", "Next 7 days"]);
   expect(screen.getByLabelText("Show the weekend")).toBeChecked();
   const fullDay = screen.getByLabelText("Full day (hours)") as HTMLInputElement;
   expect(fullDay.value).toBe("8");
