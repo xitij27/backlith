@@ -1205,7 +1205,7 @@ The author: "I want this application to become something like an everyday or eve
 
 This settles two open points: reminders do belong in Backlith (the feature audit left that to the author), and the second tool is boards, not plan 3's Progress.
 
-Built on the branch `planner-boards-reminders`, for 1.4.0. Not released, and not yet run on Windows as an app:
+Built for 1.4.0 on the branch `planner-boards-reminders`, and merged into `main` the same day, together with the agent tools below, at the author's word ("merge it with main"). Not pushed or released, and not yet run on Windows as an app:
 - **Boards.** A new kind of block, `board`, with a name and columns of cards. Any number of them, added and named on the Layout tab, placed and resized like the calendar. **Edit boards** above the preview adds, changes, drags and deletes cards.
 - **Repeats.** `"repeat": "daily" | "weekly" | "monthly"` beside `date` in the schedule format, with an optional `until`; "Repeats" in the event box.
 - **Reminders.** `"remind"`, minutes before, in the schedule format; "Remind me" in the event box; a Windows notification from the tray part.
