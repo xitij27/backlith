@@ -33,7 +33,7 @@ What it costs that an AI agent can be connected, idle for 20 s on the same PC, b
 | The helper an agent's app starts (`backlith.exe --mcp`, release build) | 1.6 MB | 0 ms |
 | Backlith waiting for agents (the pipe) | no measurable difference | 0 ms |
 
-- The pipe was measured in a small test process with a pretend desktop (2.7 MB with it, 2.8 MB without), not yet in the running app.
+- The pipe was measured in a small test process with a pretend desktop (2.7 MB with it, 2.8 MB without). The running 1.4.0 app, with it, was at 8.4 MB and 0 ms CPU, within the 6–9 MB of 1.3.1.
 - Each connected agent app or session starts a helper of its own, which ends with it. Without a connected agent there is none.
 - A change an agent makes costs one redraw, like any other change.
 

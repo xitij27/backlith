@@ -1161,7 +1161,6 @@ Checked: Rust tests (168, among them deadline parsing, the schema agreeing with 
 Settled since 22 November 2026: the language (Rust and TypeScript, one Tauri app), the calendars (ICS links first, sign-in later) and the look (the three styles). Open now:
 - What counts as busy beyond hours booked: working hours, the longest free block, back-to-back meetings (see "Ideas for how busy").
 - Whether to push plan 2's commits to GitHub, and when.
-- Whether an automatic update restarts Backlith on Windows (first seen with 1.2.1; see "Automatic updates, 1.2.0").
 - The open items in "Every failure or problem met in plan 2" above: finding Backlith after a restart, the planner opening off-screen, and clipping at 150%.
 - A way to pick a different base picture, and showing the base in the planner's preview (left from plan 1).
 - Which features come next: the ideas and Claude's recommended order are in `docs/feature-audit.md`, and plan 3 builds the first five. Of its four questions for the author, the second tool is answered (boards, 28 December 2026); the other three are open.
@@ -1260,7 +1259,11 @@ Checked: 196 Rust tests on Linux and 203 on Windows, among them the whole way th
 
 **Tagged as 1.4.0** at the author's request ("okay create a new release. I install it and then we try", 28 December 2026). The tag makes a draft release; the author installs it from there, and it is tried on their PC before it is published, since publishing updates every installed copy.
 
-**Published the same evening, before it was tried,** at the author's word ("can you publish it please"). The tray's "Check for updates" on their 1.3.1 had said "Up to date" and seemed to do nothing: the updater sees only published releases, and the menu closes before its label can show a result. The risk to others is small: 1.3.1's installers were downloaded three times in eight days, and `latest.json` is fetched once or twice a day, so the author's PC is probably the only one running Backlith. `releases/latest/download/latest.json` serves 1.4.0, and its installer has the checksum in the release notes. **Still to try on the author's PC:** the update from 1.3.1 itself, a reminder on screen, boards on the wallpaper, and an agent's changes (steps in `docs/windows-checklist.md`).
+**Published the same evening, before it was tried,** at the author's word ("can you publish it please"). The tray's "Check for updates" on their 1.3.1 had said "Up to date" and seemed to do nothing: the updater sees only published releases, and the menu closes before its label can show a result. The risk to others is small: 1.3.1's installers were downloaded three times in eight days, and `latest.json` is fetched once or twice a day, so the author's PC is probably the only one running Backlith. `releases/latest/download/latest.json` serves 1.4.0, and its installer has the checksum in the release notes.
+
+**The automatic update works, start to finish** (seen for the first time on the author's PC, 28 December 2026, 20:28, from 1.3.1 to 1.4.0 with the tray's "check again"): the program was replaced, Backlith started again by itself within seconds as one copy, and it redrew the wallpaper a second later. The settings file was unchanged to the byte, the `Run` value was kept, the installed-apps list said 1.4.0, and no Desktop shortcut appeared. This settles whether an update restarts Backlith. `backlith.exe --mcp` then reached the real app and read its overview. Idle: 8.4 MB private, 0 ms CPU over 20 s.
+
+**Still to try on the author's PC:** a reminder on screen, boards on the wallpaper, and an agent's changes (steps in `docs/windows-checklist.md`).
 
 ## Sources
 
