@@ -1302,11 +1302,23 @@ Found on the way, and fixed:
 - In Day stacks beside a board, "1h 30m" broke in two and pushed the day's bar into its events. "Today" overlapped the next day in columns too narrow for it.
 - After Apply, "Everything was already in place." was about the icons only. It now says that the wallpaper is up to date first.
 
-Checked: 197 Rust tests (1 new), 157 interface tests, the type check and the build. Six deliberate faults each failed a test. On a throwaway page with made-up data and Windows' own fonts: adding, naming, filling, dragging, applying and undoing with real mouse, keyboard and touch input in Chromium; and screenshots at 1280×820, 900×600 and 853×547 (150%), dark and light. The accessibility checker axe-core found nothing in nine states but past events and done cards too faint to read where they are edited; they are brighter there now. Compared pixel by pixel with 1.4.0's, the wallpaper is identical in all three styles, and beside a board in Time grid.
+Checked: 197 Rust tests (1 new), 158 interface tests, the type check and the build. Six deliberate faults each failed a test. On a throwaway page with made-up data and Windows' own fonts: adding, naming, filling, dragging, applying and undoing with real mouse, keyboard and touch input in Chromium; and screenshots at 1280×820, 900×600 and 853×547 (150%), dark and light. The accessibility checker axe-core found nothing in nine states but past events and done cards too faint to read where they are edited; they are brighter there now. Compared pixel by pixel with 1.4.0's, the wallpaper is identical in all three styles, and beside a board in Time grid.
 
 Impeccable's critique was run by Claude on its own work, not by separate reviewers like the five before, so it gave findings (an empty column that didn't say it can be clicked, buttons adrift in the message bar, a stale "Added" note) and no score to compare.
 
-**Not yet tried:** the app itself on Windows. The steps are in `docs/windows-checklist.md`.
+### Tried on Windows (28 December 2026)
+
+The author: "yes, run it on my PC". As before: the data backed up and checked by hash, the installed 1.4.0 stopped, a debug build of the branch driven with real input over the DevTools protocol, and everything put back. Afterwards all 176 files, the icon positions, both icon settings and the `Run` value were identical, and 1.4.0 had redrawn its wallpaper.
+
+- **Worked, on the author's real settings:** the list with every component; opening the calendar (about 30 frames a second with the GPU off, one hitch of 117 ms); dragging a new event onto it; a new board named and given three cards before any Apply, then on the wallpaper 0.6 s after one; a card dragged to Done, on the wallpaper in 0.9 s, and taken back with Ctrl+Z; double-clicks on the preview and in the sidebar; the calendar taken off and put back, with its calendars kept; and what an agent is told while it's off. With the planner closed, 7.9 MB and no web engine.
+- **Found and fixed: Backlith froze for good when the planner was opened while the wallpaper was being redrawn.** The planner stayed blank and the tray stopped answering. It happened on the first try of an experiment that opened it right after a change. The code is the same in 1.4.0. A second start opened the planner's window from inside an event handler, in the middle of making the hidden window that draws the wallpaper, and WebView2 can't make one window inside the making of another. The planner's window is now made from a thread of its own (`open_planner` in `lib.rs`), as Tauri's documentation says to. Eight openings at 0 to 900 ms after a change, four of them during the redraw, then all worked.
+- **Found and fixed: the caption said to drag a component's edges to resize it, but that moved it** unless it was selected first and dragged by a round handle. Any edge now works, anywhere along it, and shows its handles on hover.
+- **Not tried:** touch, 150% scaling, setup on a fresh install, and a reminder on screen.
+
+For the next time:
+- Playwright on WSL can drive the planner: a small server on WSL pipes each connection through a `powershell.exe` to the DevTools port on Windows. Give it another port number than the planner's: WSL shows its own listening ports on Windows' 127.0.0.1, so with the same number it connects to itself. Playwright shows pages in light mode unless told `emulateMedia({ colorScheme: null })`.
+- Open the planner only after the first redraw, or the drawing engine takes the DevTools port.
+- `robocopy /MIR` skips files whose size and date are unchanged, such as WebView2's cache indexes. Add `/IS /IT`, and check by hash before starting Backlith again.
 
 ## Sources
 

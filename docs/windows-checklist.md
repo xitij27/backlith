@@ -31,6 +31,7 @@ Before you start: note the Windows version and system type (Settings › System 
 - [ ] Open a board, add a card, and drag it to Done by mouse and, on a touchscreen, by finger. **Expect:** the wallpaper follows within seconds, without an Apply.
 
 - [ ] Connect an AI agent as the README says, with the planner closed, and ask it for a board with three cards and an event with a reminder. **Expect:** the wallpaper shows them within seconds. With the planner open, the agent says to close it first; with Backlith quit, that it isn't running.
+- [ ] Open the planner from the Start menu the moment the agent has changed something, while the wallpaper is being redrawn. Try it a few times. **Expect:** the planner opens each time, and the tray keeps answering.
 
 ## Apply and the wallpaper
 

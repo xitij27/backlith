@@ -43,6 +43,13 @@ test("a click moves nothing, not even a zone off the icon grid", () => {
   expect(frame.style.left).toBe("130px");
 });
 
+test("an edge resizes a component that isn't selected yet", () => {
+  const { onChange } = setup();
+  drag(screen.getByTestId("frame-zone-1").querySelector("[data-handle='s']")!, [50, 1032], [50, 740]);
+  const r = zoneRect(onChange.mock.calls[0][0], "zone-1");
+  expect([r.x, r.y, Math.round(r.h * 1032)]).toEqual([0, 0, 700]);
+});
+
 test("a drop onto another item snaps back", () => {
   const { onChange } = setup();
   const frame = screen.getByTestId("frame-zone-1");

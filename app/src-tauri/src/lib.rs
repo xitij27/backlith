@@ -28,9 +28,21 @@ use crate::desktop::Desktop;
 /// draw and cuts memory by about 60% (docs/decisions.md).
 pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-gpu";
 
-/// Opens the planner, or brings it forward. Closing it destroys the window,
-/// so its web engine is not kept running.
-pub fn open_planner(app: &AppHandle) -> tauri::Result<()> {
+/// Opens the planner, or brings it forward, from a thread of its own. Made right
+/// here, in answer to the tray or a second start, its window could be made in the
+/// middle of making the one that draws the wallpaper, and WebView2 then waits for
+/// ever, with all of Backlith (see `WebviewWindowBuilder::new` on event handlers).
+pub fn open_planner(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Err(e) = show_planner(&app) {
+            eprintln!("Backlith could not open the planner: {e}");
+        }
+    });
+}
+
+/// Closing the planner destroys its window, so its web engine is not kept running.
+fn show_planner(app: &AppHandle) -> tauri::Result<()> {
     if let Some(window) = app.get_webview_window("planner") {
         window.show()?;
         window.set_focus()?;
@@ -144,7 +156,7 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
                 }
             };
             match event.id().as_ref() {
-                "open" => report(open_planner(app).map_err(|e| e.to_string())),
+                "open" => open_planner(app),
                 "redraw" => core.mark_dirty(),
                 "pause" => {
                     let paused = core.toggle_pause();
@@ -216,11 +228,7 @@ pub fn run() {
     let for_setup = core.clone();
     tauri::Builder::default()
         // First, so a second copy hands over before starting anything: it opens the planner here and exits.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Err(e) = open_planner(app) {
-                eprintln!("Backlith: {e}");
-            }
-        }))
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| open_planner(app)))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(core)
         .invoke_handler(tauri::generate_handler![
@@ -278,7 +286,7 @@ pub fn run() {
                 }
             }
             if for_setup.is_first_run() {
-                open_planner(app.handle())?;
+                open_planner(app.handle());
             }
             timers::spawn(app.handle().clone(), for_setup.clone());
             updates::spawn(app.handle().clone());

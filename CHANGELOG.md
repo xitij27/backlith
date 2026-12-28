@@ -11,8 +11,10 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - A new component takes the strip left under it when that is too low for another one.
 - Undo takes back the last thing you did, whether an event, a card or a change to the layout.
 - Setup starts with the components you want. Without a calendar, its steps are left out, and without an icon zone Apply doesn't ask about your icons.
+- **Fixed: Backlith could freeze for good** when the planner was opened just as the wallpaper was being redrawn.
 - **Fixed: Apply could stay greyed out** after removing the icon zone that takes new icons and undoing that.
 - **Fixed: clicking a component could move it,** after Windows had changed its icon spacing.
+- On the preview, any component can be resized from anywhere along its edges. Before, it had to be selected first and dragged by a round handle.
 - In the sidebar, a double-click counts as one click.
 - In Day stacks beside a board, a day's hours no longer break in two, and "Today" no longer overlaps the next day in narrow columns.
 

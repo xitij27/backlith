@@ -979,14 +979,35 @@ button.choice:disabled svg {
   color: #000000;
   font-weight: 600;
 }
+/* The edges and corners to resize by, there on hover or once selected. An edge can be dragged anywhere along it. */
 .handle {
   position: absolute;
   display: grid;
   place-items: center;
+  width: 16px;
+  height: 16px;
   transform: translate(-50%, -50%);
   touch-action: none;
+  visibility: hidden;
+}
+.handle:is([data-handle="n"], [data-handle="s"]) {
+  width: calc(100% - 16px);
+}
+.handle:is([data-handle="e"], [data-handle="w"]) {
+  height: calc(100% - 16px);
+}
+.frame:hover .handle,
+.frame[data-selected] .handle {
+  visibility: visible;
+}
+/* 44 px around the dot for a finger, which has no hover to find the edge by. */
+.frame[data-selected] .handle span::before {
+  content: "";
+  position: absolute;
+  inset: -17px;
 }
 .handle span {
+  position: relative;
   width: 12px;
   height: 12px;
   border-radius: 6px;

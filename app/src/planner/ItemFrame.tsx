@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The outline drawn over a component: drag its body to move it, its handles
-// to resize it, double-click it to edit it. Handles are 44 CSS px to hit by
-// touch. By keyboard, a focused frame moves one icon cell per arrow key,
-// Shift+arrow resizes it, and Enter opens it to edit.
+// The outline drawn over a component: drag its body to move it, its edges and
+// corners to resize it, double-click it to edit it. A mouse finds the edges on
+// hover; for touch, the dots of a selected one are 44 CSS px to hit (see
+// .handle in fluent.css). By keyboard, a focused frame moves one icon cell per
+// arrow key, Shift+arrow resizes it, and Enter opens it to edit.
 import type { RectPx } from "../generated/RectPx";
 import { HANDLES, type Handle } from "./geometry";
 import { usePointerDrag } from "./usePointerDrag";
-
-const HIT = 44;
 
 /** How a component was chosen: keyboard focus arriving on it, a press that may become a drag, or opened to edit it. */
 export type SelectHow = "focus" | "press" | "open";
@@ -32,7 +31,7 @@ function HandleDot({ handle, scale, onResize, onResizeEnd }: { handle: Handle; s
       data-handle={handle}
       {...drag}
       className="handle"
-      style={{ left: place.left, top: place.top, width: HIT, height: HIT, cursor: place.cursor }}
+      style={{ left: place.left, top: place.top, cursor: place.cursor }}
     >
       <span />
     </div>
@@ -87,7 +86,7 @@ export function ItemFrame(props: {
       }}
     >
       <span className="tag">{label}</span>
-      {selected && HANDLES.map((h) => <HandleDot key={h} handle={h} scale={scale} onResize={props.onResize} onResizeEnd={props.onResizeEnd} />)}
+      {HANDLES.map((h) => <HandleDot key={h} handle={h} scale={scale} onResize={props.onResize} onResizeEnd={props.onResizeEnd} />)}
     </div>
   );
 }

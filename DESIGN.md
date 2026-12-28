@@ -380,7 +380,8 @@ A 4 px-radius bar with a 16 px status glyph, the message and, optionally, one ac
 ### Screen preview (signature component)
 The user's screen, drawn true, at a scale that fits the stage: 8 px radius, a `stroke-surface` outline and the flyout shadow, like Personalization's desktop preview. It shows the wallpaper renderer's live output, the real taskbar and the desktop icons. A press marks a block here and in the list, a drag moves it, and a double-click opens it.
 - **Blocks** (the calendar, each board and each icon zone) have a dashed white frame at rest, solid on hover.
-- **Selected block:** a 2 px `preview-accent` frame with a dark 1 px halo and round white handles (12 px, growing to 125% on hover), plus its name as a tag in the bottom-left corner. Tags show only on hover or selection, because the wallpaper already titles each block.
+- **Selected block:** a 2 px `preview-accent` frame with a dark 1 px halo and round white handles (12 px, growing to 125% on hover, 44 px to a finger), plus its name as a tag in the bottom-left corner. Tags show only on hover or selection, because the wallpaper already titles each block.
+- **Edges:** any block shows its handles on hover, and can be resized from anywhere along an edge, like a window.
 - **Invalid block** (overlapping): a 2 px light-red frame and a faint red wash.
 - **Keyboard focus:** a block takes focus (Tab), shown as a 2 px `preview-accent` outline offset 2 px. Arrow keys move it one icon cell; Shift and the arrow keys resize it from its bottom-right corner, through the same snapping and overlap check as a drag. Enter opens it.
 - **Sample week:** before the first calendar the preview draws a made-up week, labelled "This is a sample week" under the preview. It is only for the planner's preview; the wallpaper never shows it.
