@@ -4,14 +4,14 @@
 // or a card in place, tick a card off, or drag it to where it belongs. By
 // keyboard, Alt and the arrow keys move a card. As one list it has no column
 // names, and a card that is ticked off goes.
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import type { BoardSettings } from "../generated/BoardSettings";
 import { addCard, isDone, isList, moveCard, setCard, tickCard, type CardSpot } from "./cards";
 import { GLYPH, Icon } from "./ui";
 import { CLICK_PX } from "./usePointerDrag";
 
-/** A card being typed. Enter or leaving it saves; Escape doesn't. */
-function CardText({ text, label, onSave, onDone }: { text: string; label: string; onSave: (text: string) => void; onDone: () => void }) {
+/** A card being typed. Enter or leaving it saves; Escape doesn't. A new one stays open after Enter, for the next. `byKey` tells that the focus is still here. */
+function CardText({ text, label, onSave, onDone }: { text: string; label: string; onSave: (text: string) => void; onDone: (byKey: boolean) => void }) {
   const [value, setValue] = useState(text);
   /** Escape takes the field away, which also leaves it: that must not save. */
   const over = useRef(false);
@@ -26,21 +26,21 @@ function CardText({ text, label, onSave, onDone }: { text: string; label: string
       onFocus={(e) => e.target.setSelectionRange(value.length, value.length)}
       onChange={(e) => setValue(e.target.value.replace(/\n/g, " "))}
       onKeyDown={(e) => {
+        // On keyboards for Japanese, for example, Enter also picks a word.
+        if (e.nativeEvent.isComposing) return;
         if (e.key === "Enter") {
           e.preventDefault();
-          over.current = text !== "";
-          onSave(value.trim());
-          setValue("");
-        } else if (e.key === "Escape") {
-          e.stopPropagation();
-          over.current = true;
-          onDone();
-        }
+          if (value.trim() !== text) onSave(value.trim());
+          if (text === "" && value.trim() !== "") return setValue("");
+        } else if (e.key === "Escape") e.stopPropagation();
+        else return;
+        over.current = true;
+        onDone(true);
       }}
       onBlur={() => {
         if (over.current) return;
         if (value.trim() !== text) onSave(value.trim());
-        onDone();
+        onDone(false);
       }}
     />
   );
@@ -54,14 +54,15 @@ export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; 
   const [typing, setTyping] = useState<{ column: number; card: number | null } | null>(null);
   const [held, setHeld] = useState<{ from: CardSpot; to: CardSpot | null; x: number; y: number; w: number; h: number } | null>(null);
   const press = useRef<{ from: CardSpot; x: number; y: number; id: number; dx: number; dy: number; w: number; h: number } | null>(null);
-  /** A card moved by keyboard keeps the focus where it lands. */
+  /** What takes the focus next: a card moved by keyboard where it lands, one that was typed, or the one in the place of a card that went. Without any, the button to add one. */
   const follow = useRef<CardSpot | null>(null);
 
   useEffect(() => {
     if (!follow.current) return;
     const { column, card } = follow.current;
     follow.current = null;
-    root.current?.querySelector<HTMLElement>(`[data-column="${column}"] [data-card="${card}"] .card-face`)?.focus();
+    const into = root.current?.querySelector(`[data-column="${column}"]`);
+    (into?.querySelector<HTMLElement>(`[data-card="${card}"] .card-face`) ?? into?.querySelector<HTMLElement>(".add-card"))?.focus();
   });
 
   /** The place under the pointer: the column it is over, before the first card whose middle is below it. */
@@ -77,6 +78,10 @@ export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; 
       return { column, card: below ? Number(below.dataset.card) : board.columns[column].cards.length };
     }
     return null;
+  };
+  const stopTyping = (byKey: boolean, spot: CardSpot) => {
+    if (byKey) follow.current = spot;
+    setTyping(null);
   };
   /** Let go beside itself, or off the board, a card stays where it is. */
   const stays = (from: CardSpot, to: CardSpot | null) => !to || (to.column === from.column && (to.card === from.card || to.card === from.card + 1));
@@ -158,21 +163,23 @@ export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; 
               <ul>
                 {column.cards.map((text, i) => {
                   const spot = { column: c, card: i };
+                  // Pressed by keyboard, a button's click counts none.
+                  const handOn = (e: MouseEvent) => e.detail === 0 && (follow.current = { column: c, card: Math.min(i, column.cards.length - 2) });
                   return (
                     <Fragment key={i}>
                       {gap(c, i)}
                       <li className="card" data-card={i} data-held={(held?.from.column === c && held.from.card === i) || undefined} {...drag(spot)}>
-                        <button type="button" className="tick" role="checkbox" aria-checked={done} aria-label={text} title={done ? "Not done after all" : "Done"} onClick={() => onChange(tickCard(board, spot), undefined, list ? `Done: “${text}”.` : undefined)}>
+                        <button type="button" className="tick" role="checkbox" aria-checked={done} aria-label={text} title={done ? "Not done after all" : "Done"} onClick={(e) => (handOn(e), onChange(tickCard(board, spot), undefined, list ? `Done: “${text}”.` : undefined))}>
                           <Icon glyph={GLYPH.check} />
                         </button>
                         {typing?.column === c && typing.card === i ? (
-                          <CardText text={text} label="Card" onSave={(next) => (next === "" ? remove(spot) : next !== text && onChange(setCard(board, spot, next)), setTyping(null))} onDone={() => setTyping(null)} />
+                          <CardText text={text} label="Card" onSave={(next) => (next === "" ? remove(spot) : onChange(setCard(board, spot, next)))} onDone={(byKey) => stopTyping(byKey, spot)} />
                         ) : (
                           <button type="button" className="card-face" title="Click to change it, or drag it" onClick={() => setTyping(spot)} onKeyDown={(e) => moveByKey(e, spot)}>
                             {text}
                           </button>
                         )}
-                        <button type="button" className="card-x" aria-label={`Delete ${text}`} title="Delete" onClick={() => remove(spot)}>
+                        <button type="button" className="card-x" aria-label={`Delete ${text}`} title="Delete" onClick={(e) => (handOn(e), remove(spot))}>
                           <Icon glyph={GLYPH.cancel} />
                         </button>
                       </li>
@@ -184,8 +191,7 @@ export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; 
               {typing?.column === c && typing.card === null ? (
                 <div className="card">
                   <span className="tick" aria-hidden="true" />
-                  {/* Stays open after Enter, for the next one. */}
-                  <CardText text="" label={list ? "New card" : `New card in ${column.name}`} onSave={(text) => (text ? onChange(addCard(board, c, text)) : setTyping(null))} onDone={() => setTyping(null)} />
+                  <CardText text="" label={list ? "New card" : `New card in ${column.name}`} onSave={(text) => onChange(addCard(board, c, text))} onDone={(byKey) => stopTyping(byKey, { column: c, card: -1 })} />
                 </div>
               ) : (
                 <button type="button" className="add-card" onClick={() => setTyping({ column: c, card: null })}>

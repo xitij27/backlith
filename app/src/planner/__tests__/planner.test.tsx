@@ -146,6 +146,12 @@ describe("changing the desktop", () => {
     fireEvent.keyDown(zone, { key: "Delete" });
     expect(screen.queryByTestId("frame-zone-1")).toBeNull();
     expect(screen.getByText("Removed “Downloads”.")).toBeInTheDocument();
+    // What had the focus is gone; it doesn't start over at the top of the window.
+    expect(await row("My desktop")).toHaveFocus();
+    const undo = within(screen.getByRole("status")).getByRole("button", { name: "Undo" });
+    act(() => undo.focus());
+    fireEvent.click(undo);
+    expect(await row("My desktop")).toHaveFocus();
   });
 
   test("the calendar can be taken off and put back like any other component", async () => {

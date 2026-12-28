@@ -104,6 +104,21 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     return () => listeners.forEach((l) => l.then((stop) => stop(), () => {}));
   }, [api, desk]);
 
+  // Files can be dropped onto the page for adding a calendar. Anywhere else, the web view would open them in place of the planner.
+  useEffect(() => {
+    const over = (e: DragEvent) => {
+      if ((e.target as Element).closest(".drop")) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
+    };
+    window.addEventListener("dragover", over);
+    window.addEventListener("drop", over);
+    return () => {
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("drop", over);
+    };
+  }, []);
+
   // The light behind the stage swells once a change has reached the desktop.
   const was = useRef(desk.status);
   useEffect(() => {
@@ -134,11 +149,12 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  // A button that opened something may be gone with it: keyboard focus then goes to what is open now.
+  // What had the keyboard's focus may be gone with what it did: the focus then goes to what is open, not back to the start of the window.
+  const focused = useRef(false);
   useEffect(() => {
-    if (document.activeElement === document.body && state) document.querySelector<HTMLElement>(".sidebar [aria-current]")?.focus({ preventScroll: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view]);
+    if (document.activeElement !== document.body) focused.current = true;
+    else if (focused.current) document.querySelector<HTMLElement>(".sidebar [aria-current]")?.focus({ preventScroll: true });
+  });
 
   if (!state || !layout) {
     return (

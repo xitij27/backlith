@@ -37,6 +37,7 @@ test("cards are typed one after the other, and go onto the desktop by themselves
   type("Windows");
   type("Not this one", "Escape");
   expect(cards("Doing")).toEqual(["Vacuum", "Windows"]);
+  expect(within(column("Doing")).getByRole("button", { name: "Add a card" })).toHaveFocus();
   await waitFor(() => expect(saved("home")).toEqual(columns(["Laundry"], ["Vacuum", "Windows"], [])));
   expect(core.calls).toEqual(["save"]);
 });
@@ -71,6 +72,7 @@ test("a click on a card changes its text where it is", async () => {
   expect(screen.getByLabelText("Card")).toHaveValue("Slides");
   type("Slides for Thursday");
   expect(cards("Doing")).toEqual(["Slides for Thursday"]);
+  expect(screen.getByRole("button", { name: "Slides for Thursday" })).toHaveFocus();
   fireEvent.click(screen.getByRole("button", { name: "Slides for Thursday" }));
   type("Something else", "Escape");
   expect(cards("Doing")).toEqual(["Slides for Thursday"]);
@@ -136,6 +138,15 @@ test("Alt and the arrow keys move a card, which keeps the focus", async () => {
   key("ArrowRight");
   expect(cards("Doing")).toEqual(["Slides", "Report"]);
   expect(screen.getByRole("button", { name: "Report" })).toHaveFocus();
+});
+
+test("ticked off or deleted by keyboard, a card hands the focus to the one that takes its place", async () => {
+  await setup("Internship");
+  // Enter or Space on a button is a click that counts none.
+  fireEvent.click(screen.getByRole("button", { name: "Delete Email Sam" }), { detail: 0 });
+  expect(screen.getByRole("button", { name: "Report" })).toHaveFocus();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Report" }), { detail: 0 });
+  expect(within(column("To do")).getByRole("button", { name: "Add a card" })).toHaveFocus();
 });
 
 test("the board and its columns are renamed where their names are, and in the sidebar", async () => {

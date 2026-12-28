@@ -66,7 +66,9 @@ test("a typed link waits for Connect, and what is wrong with one is told where i
 test("each service has its own steps, and one can go back to the others", async () => {
   await connect("Outlook");
   expect(screen.getByText("Settings › Calendar › Shared calendars")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Connect Outlook" })).toHaveFocus();
   click("Other calendars");
+  expect(screen.getByRole("heading", { name: "Where is your calendar?" })).toHaveFocus();
   click(/^iCloud/);
   expect(screen.getByText("Public Calendar")).toBeInTheDocument();
 });
@@ -104,6 +106,13 @@ test("a file is chosen or dropped, and one of another kind is turned away", asyn
   fireEvent.drop(screen.getByText("Drop the file here, or").parentElement!, { dataTransfer: { files: [new File(["BEGIN:VCALENDAR"], "Uni.ICS")] } });
   expect(await screen.findByText(/^Added it to your calendar/)).toBeInTheDocument();
   expect(core.api.upload).toHaveBeenCalledWith("Uni.ICS", expect.any(Uint8Array), false);
+});
+
+test("a file dropped beside the place for it is turned away, or it would open in place of the planner", async () => {
+  await connect("A calendar file");
+  // fireEvent answers whether the browser would go on with its own handling.
+  expect(fireEvent.dragOver(document.body)).toBe(false);
+  expect(fireEvent.drop(screen.getByRole("heading", { name: "Add a calendar file" }))).toBe(false);
 });
 
 test("a calendar of the same name is only replaced when asked to", async () => {

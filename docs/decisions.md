@@ -1372,11 +1372,13 @@ Found on the way, and fixed:
 - A zone moved while Backlith was off didn't take its icons along when it was switched on again.
 - The core only printed that the wallpaper couldn't be drawn. The planner now says it.
 - Dragging a card down its own column landed one place off, as the card kept its place while the gap opened. It now leaves the list while it's in hand.
-- Tauri keeps files dropped on a window from the page unless told otherwise (its documentation), so the drop area could never work on Windows. The planner's window now gives them to the page.
+- Tauri keeps files dropped on a window from the page unless told otherwise (its documentation), so the drop area could never work on Windows. The planner's window now gives them to the page, and the page turns away what is dropped beside the drop area, which the web view would otherwise open in its place.
+- Now that a click on the tray icon opens the planner, a double click asked for two windows at once. They are opened one at a time.
+- The keyboard's focus fell back to the start of the window when the button that had it went away with what it did: after Escape in a new card, Delete on the screen, or Undo in a note. It now goes on to what is open.
 
 Checked:
-- 198 Rust tests on Linux (1 new), 205 on Windows with the 5 that change the real desktop left out, and 155 interface tests, rewritten for the new window. Fourteen deliberate faults: thirteen were caught, and the last showed a condition that wasn't needed.
-- On a page with a stand-in for the core, made-up data and Windows' own fonts, in Chromium: 25 tasks with a real mouse, keyboard and finger, each checked against what reached the core; every card of a list dragged to every place; pictures in light, dark and a contrast theme at 1280×820, 900×600, 1280×670 and 2560×1392.
+- 198 Rust tests on Linux (1 new), 205 on Windows with the 5 that change the real desktop left out, and 157 interface tests, rewritten for the new window. Fourteen deliberate faults: thirteen were caught, and the last showed a condition that wasn't needed.
+- On a page with a stand-in for the core, made-up data and Windows' own fonts, in Chromium: 25 tasks with a real mouse, keyboard and finger, each checked against what reached the core; every card of a list dragged to every place; the whole window by keyboard alone; pictures in light, dark and a contrast theme at 1280×820, 900×600, 1280×670 and 2560×1392.
 - axe-core found nothing in 19 states, in both modes. 1,920 texts measured against what is really drawn behind them have a contrast of 4.5:1 or more (3:1 for large ones). All 316 controls are at least 44 px high to a finger.
 - The wallpaper is pixel for pixel the same as before, but for boards that are one list.
 

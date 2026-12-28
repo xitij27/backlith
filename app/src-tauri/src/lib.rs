@@ -35,6 +35,9 @@ pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartSc
 pub fn open_planner(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
+        // One at a time: a double click on the tray icon would otherwise make two windows at once.
+        static OPENING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _opening = OPENING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Err(e) = show_planner(&app) {
             eprintln!("Backlith could not open the planner: {e}");
         }
