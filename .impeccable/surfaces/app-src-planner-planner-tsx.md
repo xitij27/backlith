@@ -27,4 +27,4 @@ FIRST VIEWPORT: Left, 320 px: the brand, My desktop, the components, the options
 
 FORM: extends the incumbent brand (`app/icon-source.svg`, the wallpaper's fonts and colours) rather than a drawn world. seed: none (the goal asked not to stop for choices, and the logo already is a world). Signature move: the light behind the slab swells when a change reaches the desktop. Motion: the screen grows into the component opened and back; notes and the event box rise 8 to 12 px; ease-out, none under reduced motion.
 
-FINISH: looked at in every state in light, dark and a contrast theme, at 1280×820, 900×600, 1280×670 and 2560×1392; axe-core without findings; text contrast measured from pixels; tasks counted in clicks against the version before (docs/decisions.md). Not yet seen in WebView2 on Windows.
+FINISH: looked at in every state in light, dark and a contrast theme, at 1280×820, 900×600, 1280×670 and 2560×1392; axe-core without findings; text contrast measured from pixels; tasks counted in clicks against the version before (docs/decisions.md). Tried in WebView2 on the author's PC, on their real desktop, on 28 December 2026.

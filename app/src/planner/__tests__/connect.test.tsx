@@ -54,12 +54,12 @@ test("a pasted link is connected at once, named after its service, and its event
 });
 
 test("a typed link waits for Connect, and what is wrong with one is told where it is", async () => {
-  const core = await connect("Somewhere else", { addLink: vi.fn(async () => Promise.reject("The link no longer returns a calendar.")) });
+  const core = await connect("Somewhere else", { addLink: vi.fn(async () => Promise.reject("the calendar server answered 404")) });
   expect(button("Connect")).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Paste the link here"), { target: { value: "https://example.com/work.ics" } });
   expect(core.api.addLink).not.toHaveBeenCalled();
   click("Connect");
-  expect(await screen.findByText("The link no longer returns a calendar.")).toBeInTheDocument();
+  expect(await screen.findByText("That link didn't work: the calendar server answered 404.")).toBeInTheDocument();
   expect(screen.getByLabelText("Paste the link here")).toHaveValue("https://example.com/work.ics");
 });
 

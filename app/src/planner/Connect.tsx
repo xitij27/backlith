@@ -242,7 +242,8 @@ function PasteLink({ api, color, onDone }: Props) {
       </p>
       {problem && (
         <Problem>
-          <p>{problem}</p>
+          {/* The core gives half a sentence, as it stands beside a calendar's name elsewhere. */}
+          <p>{/^[a-z]/.test(problem) ? `That link didn't work: ${problem}.` : problem}</p>
           <p className="caption">Copy the link once more and paste it again.</p>
         </Problem>
       )}

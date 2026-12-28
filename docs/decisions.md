@@ -1382,7 +1382,27 @@ Checked:
 - axe-core found nothing in 19 states, in both modes. 1,920 texts measured against what is really drawn behind them have a contrast of 4.5:1 or more (3:1 for large ones). All 316 controls are at least 44 px high to a finger.
 - The wallpaper is pixel for pixel the same as before, but for boards that are one list.
 
-**Not tried yet on Windows:** everything above that needs the real app, above all the new events from the core, the icons following a zone, the browser opening, a dropped file, the click on the tray icon, and how smooth it is without the GPU. The checklist covers them.
+### Tried on Windows, the new planner (28 December 2026)
+
+The author: "yes, run it on my PC". As in the run before: 179 files of data backed up and checked by hash, the installed 1.4.0 stopped, a debug build driven with real input over the DevTools protocol, and everything put back. Afterwards the files, all 11 icon positions, both icon settings, the `Run` value, the wallpaper's setting and the installed program were identical, and 1.4.0 was running again.
+
+On the author's real settings and desktop, all of this worked:
+- **Changes land by themselves:** a new wallpaper 1.0 to 1.35 s after a change, 0.6 s of which is the wait for the next one, and 0.45 to 0.7 s after an event. The window said so 5 to 95 ms later, never before. When a zone was moved it was 0.4 s later, as the icons are moved in between. Undo, Redo, Ctrl+Z and Ctrl+Y each reached the wallpaper.
+- **A board:** added, named and filled with three cards by typing alone, a card ticked, one dragged, then made one list. On the wallpaper its name is the only heading. A tick on the list and Undo in the note.
+- **The real icons:** with the zone's upper edge dragged two cells down, all 11 moved by exactly 200 px, and after Undo each was where it had been. "Put my icons back" moved them to their places from before Backlith, the picture showed them there, and "Place my icons here" put each back into its place in the zone.
+- **Closing 60 ms after a click on another style:** the window went after 0.3 s, with the style saved and on the wallpaper.
+- **Off and on:** a change made while Backlith was off was saved, and drawn 0.6 s after it was switched on.
+- **The tray icon,** clicked by the message Windows sends for it: a click and a double click each opened one window, after about 0.1 s. Seven openings 0 to 950 ms after a change, three of them during the redraw, never froze.
+- **The very first start,** with the data folder moved aside: one question, nothing on the desktop touched until the button, then the wallpaper after 0.7 s and all icons in the zone, and "Where is your calendar?".
+- **Connecting:** a wrong link and a broken file are told in place, a made-up timetable went in, and Google's page opened in the author's browser.
+- An AI agent added cards to the one-list board, last and in the order given.
+- Opening a component runs at about 50 frames a second without the GPU, with no frame longer than 50 ms. The open planner took 142 MB, and with it closed Backlith took 8.5 MB and no web engine.
+
+Found and fixed: a link that doesn't work said only "the calendar server answered 404". It now starts with "That link didn't work".
+
+**Not tried:** dropping a file from Explorer, the tray's menu on a right click, touch, 125% and 150% scaling, a contrast theme, and a reminder on screen.
+
+For the next time: `Rename-Item` on the data folder gives a first start without deleting anything. The tray icon's window has the class `tray_icon_app` and takes message 6002 with the mouse message as `lParam`, so a click can be sent without moving the author's mouse.
 
 ## Sources
 
