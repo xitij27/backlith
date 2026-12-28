@@ -1,32 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Small Fluent pieces of the planner, styled by fluent.css.
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes } from "react";
+// Small pieces the planner is made of, styled by planner.css.
+import { useEffect, useId, useRef, type ReactElement, type ReactNode, type SelectHTMLAttributes } from "react";
 
 /** Glyphs in Windows' icon font (Segoe Fluent Icons, or Segoe MDL2 Assets on Windows 10). */
 export const GLYPH = {
   add: 0xe710,
   cancel: 0xe711,
-  more: 0xe712,
   chevronDown: 0xe70d,
   chevronLeft: 0xe76b,
   chevronRight: 0xe76c,
-  back: 0xe72b,
   delete: 0xe74d,
-  rename: 0xe70f,
+  edit: 0xe70f,
   undo: 0xe7a7,
   redo: 0xe7a6,
-  history: 0xe81c,
+  desktop: 0xe7f4,
   calendar: 0xe787,
   board: 0xe8fd,
   zone: 0xe8a9,
-  link: 0xe71b,
-  upload: 0xe898,
-  copy: 0xe8c8,
   picture: 0xe8b9,
-  color: 0xe790,
+  settings: 0xe713,
+  link: 0xe71b,
+  file: 0xe8a5,
+  camera: 0xe722,
+  open: 0xe8a7,
+  copy: 0xe8c8,
   check: 0xe73e,
-  info: 0xe946,
-  success: 0xe930,
+  minus: 0xe738,
   error: 0xe783,
 } as const;
 
@@ -47,17 +46,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   );
 }
 
-/** What a page of the pane is for, under its heading. Without a title, the pane's header already names it. */
-export function PaneHeading({ title, children }: { title?: string; children: ReactNode }) {
-  return (
-    <div className="stack">
-      {title && <h2 className="subtitle">{title}</h2>}
-      <p className="hint">{children}</p>
-    </div>
-  );
-}
-
-/** A titled group of controls inside a pane. */
+/** A titled group of controls in the sidebar. */
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="group">
@@ -67,149 +56,69 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** Muted help text, or an InfoBar for a state, a result or an error, with an optional action button. */
-export function Note({ tone = "muted", children, onDismiss, action }: { tone?: "muted" | "info" | "error" | "good"; children: ReactNode; onDismiss?: () => void; action?: ReactNode }) {
-  if (tone === "muted") return <p className="hint">{children}</p>;
+/** One of several looks, each shown as a small drawing of it. */
+export function Looks<T extends string>({ label, looks, value, onChange }: { label: string; looks: { value: T; label: string; drawing: () => ReactElement }[]; value: T; onChange: (value: T) => void }) {
+  const name = useId();
   return (
-    <div className={`infobar ${tone}`} role={tone === "error" ? "alert" : "status"}>
-      <Icon glyph={tone === "error" ? GLYPH.error : tone === "info" ? GLYPH.info : GLYPH.success} />
-      <div className="grow">{children}</div>
-      {action && <div className="action">{action}</div>}
-      {onDismiss && (
-        <button type="button" className="btn subtle square close" aria-label="Dismiss" onClick={onDismiss}>
-          <Icon glyph={GLYPH.cancel} />
+    <div className="looks" role="radiogroup" aria-label={label}>
+      {looks.map(({ value: look, label, drawing: Drawing }) => (
+        <label key={look} className="look">
+          <input type="radio" name={name} checked={look === value} onChange={() => onChange(look)} />
+          <Drawing />
+          <span>{label}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** A switch with its label on the left, and what it does under it. */
+export function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="toggle">
+      <span>
+        {label}
+        {hint && <span className="caption">{hint}</span>}
+      </span>
+      <input type="checkbox" role="switch" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}
+
+/** What went wrong and what to do about it, where it went wrong. */
+export function Problem({ children }: { children: ReactNode }) {
+  return (
+    <div className="problem" role="alert">
+      <Icon glyph={GLYPH.error} />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+export type Toast = { text: string; action?: { label: string; run: () => void } };
+const TOAST_MS = 8000;
+
+/** What just happened, over the stage, with a way back. It goes by itself, but not while it is pointed at or has focus. */
+export function ToastBar({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }) {
+  const held = useRef(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = () => (timer = setTimeout(() => (held.current ? wait() : onDismiss()), TOAST_MS));
+    wait();
+    return () => clearTimeout(timer);
+  }, [toast, onDismiss]);
+  const hold = (on: boolean) => () => void (held.current = on);
+  return (
+    <div className="toast" role="status" onPointerEnter={hold(true)} onPointerLeave={hold(false)} onFocus={hold(true)} onBlur={hold(false)}>
+      <span>{toast.text}</span>
+      {toast.action && (
+        <button type="button" className="btn quiet" onClick={toast.action.run}>
+          {toast.action.label}
         </button>
       )}
-    </div>
-  );
-}
-
-export type MenuItem = { label: string; glyph?: number; checked?: boolean; onSelect: () => void } | "divider";
-
-/** A button that opens a Fluent flyout menu. Escape or a click outside closes it. */
-export function Menu({ label, glyph, showLabel = true, items }: { label: string; glyph: number; showLabel?: boolean; items: MenuItem[] }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    box.current?.querySelector<HTMLElement>("[role^='menuitem']")?.focus();
-    const away = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [open]);
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "Escape") {
-      setOpen(false);
-      button.current?.focus();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const all = [...(box.current?.querySelectorAll<HTMLElement>("[role^='menuitem']") ?? [])];
-      const at = all.indexOf(document.activeElement as HTMLElement);
-      all[(at + (e.key === "ArrowDown" ? 1 : all.length - 1)) % all.length]?.focus();
-    }
-  };
-  return (
-    <div className="menu-anchor" ref={box} onKeyDown={onKeyDown}>
-      <button ref={button} type="button" className={`btn subtle${showLabel ? "" : " square"}`} aria-haspopup="menu" aria-expanded={open} aria-label={showLabel ? undefined : label} onClick={() => setOpen(!open)}>
-        <Icon glyph={glyph} />
-        {showLabel && label}
-        {showLabel && <Icon glyph={GLYPH.chevronDown} />}
+      <button type="button" className="btn quiet square" aria-label="Dismiss" onClick={onDismiss}>
+        <Icon glyph={GLYPH.cancel} />
       </button>
-      {open && (
-        <div className="flyout" role="menu" aria-label={label}>
-          {items.map((item, i) =>
-            item === "divider" ? (
-              <hr key={i} />
-            ) : (
-              <button
-                key={i}
-                type="button"
-                role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
-                aria-checked={item.checked}
-                onClick={() => {
-                  setOpen(false);
-                  item.onSelect();
-                }}
-              >
-                {item.checked !== undefined ? <span className="tick">{item.checked && <Icon glyph={GLYPH.check} />}</span> : item.glyph !== undefined && <Icon glyph={item.glyph} />}
-                {item.label}
-              </button>
-            ),
-          )}
-        </div>
-      )}
     </div>
-  );
-}
-
-/** A Fluent content dialog: a question, then its answers along the bottom. Tab stays inside it, and focus goes back where it was when it closes. */
-export function Dialog({ title, children, buttons, onCancel }: { title: string; children: ReactNode; buttons: ReactNode; onCancel: () => void }) {
-  const id = useRef(`dialog-${Math.random().toString(36).slice(2)}`).current;
-  const box = useRef<HTMLDivElement>(null);
-  // Taken while rendering, before autoFocus moves focus into the dialog.
-  const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
-  useEffect(() => {
-    if (!box.current?.contains(document.activeElement)) box.current?.querySelector<HTMLElement>("input, button:not([disabled])")?.focus();
-    return () => {
-      if (opener?.isConnected) opener.focus();
-    };
-  }, [opener]);
-  const trap = (e: KeyboardEvent) => {
-    if (e.key === "Escape") return onCancel();
-    if (e.key !== "Tab") return;
-    const all = [...(box.current?.querySelectorAll<HTMLElement>("input, select, textarea, button:not([disabled]), [href], [tabindex]:not([tabindex='-1'])") ?? [])];
-    if (all.length === 0) return;
-    const [first, last] = [all[0], all[all.length - 1]];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  };
-  return (
-    <div className="smoke" onKeyDown={trap}>
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby={id} ref={box}>
-        <div className="body">
-          <h2 id={id} className="subtitle">
-            {title}
-          </h2>
-          {children}
-        </div>
-        <footer>{buttons}</footer>
-      </div>
-    </div>
-  );
-}
-
-/** The setup's steps, in order, with the current one marked. */
-/** Finished steps are buttons back to themselves, when `onStep` is given. */
-export function Steps({ steps, current, onStep }: { steps: readonly { label: string }[]; current: number; onStep?: (i: number) => void }) {
-  return (
-    <ol className="steps" aria-label="Setup steps">
-      {steps.map((s, i) => {
-        const face = (
-          <>
-            <span className="dot num">{i < current ? <Icon glyph={GLYPH.check} /> : i + 1}</span>
-            {s.label}
-          </>
-        );
-        return (
-          <li key={s.label} aria-current={i === current ? "step" : undefined} data-state={i < current ? "done" : undefined}>
-            {i < current && onStep ? (
-              <button type="button" aria-label={`Back to ${s.label}`} onClick={() => onStep(i)}>
-                {face}
-              </button>
-            ) : (
-              face
-            )}
-          </li>
-        );
-      })}
-    </ol>
   );
 }

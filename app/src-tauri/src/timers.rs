@@ -7,7 +7,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 use crate::core::AppCore;
 
@@ -41,27 +41,34 @@ pub fn spawn(app: AppHandle, core: Arc<AppCore>) {
                 last_fetch = Some(Instant::now());
             }
             if let Some(input) = core.tick(now) {
-                if let Some(planner) = app.get_webview_window("planner") {
-                    let _ = planner.emit("render-input", &input);
-                }
+                // An open planner says that a change is on its way, and then that it is there.
+                let _ = app.emit_to("planner", "drawing", ());
                 #[cfg(windows)]
-                redraw(&app, &core, &input).await;
+                let problem = redraw(&app, &core, &input).await;
+                #[cfg(not(windows))]
+                let problem = { let _ = input; None::<String> };
+                let _ = app.emit_to("planner", "drawn", problem);
             }
-            // Until the next minute starts, so reminders are on time. A change (Apply, an upload, new calendar data) wakes this at once.
+            // Until the next minute starts, so reminders are on time. A change (in the planner, or new calendar data) wakes this at once.
             let second = chrono::Timelike::second(&chrono::Local::now());
             core.wait_for_change(TICK_EVERY - Duration::from_secs(second.into())).await;
         }
     });
 }
 
+/// Returns why the wallpaper could not be drawn, if so.
 #[cfg(windows)]
-async fn redraw(app: &AppHandle, core: &AppCore, input: &backlith_core::RenderInput) {
+async fn redraw(app: &AppHandle, core: &AppCore, input: &backlith_core::RenderInput) -> Option<String> {
     use crate::core::WallpaperOutcome;
     let base = core.base_image();
     let picture = crate::render::draw(app, input, base.as_deref(), core.data_dir()).await;
     match picture.map_err(|e| e.to_string()).and_then(|png| core.show_picture(input.clone(), png)) {
         Ok(WallpaperOutcome::Replaced) => crate::show_paused(app, "Backlith paused: the wallpaper was changed outside Backlith"),
         Ok(_) => {}
-        Err(e) => eprintln!("Backlith could not redraw: {e}"),
+        Err(e) => {
+            eprintln!("Backlith could not redraw: {e}");
+            return Some(e);
+        }
     }
+    None
 }

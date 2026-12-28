@@ -12,7 +12,7 @@ fn at(s: &str) -> NaiveDateTime {
     NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M").unwrap()
 }
 
-/// A Backlith on the pretend desktop whose user has pressed Apply. It is Wednesday 25 November 2026, 13:40.
+/// A Backlith on the pretend desktop that is set up. It is Wednesday 25 November 2026, 13:40.
 fn applied() -> (AppCore, TempDir) {
     let dir = tempfile::tempdir().unwrap();
     let core = AppCore::new(Arc::new(FakeDesktop::new(None)), Arc::new(MemoryStore::default()), dir.path().join("data")).unwrap().with_time_zone(chrono_tz::Europe::Berlin);
@@ -113,6 +113,22 @@ fn cards_are_put_where_they_belong_all_or_nothing() {
 }
 
 #[test]
+fn a_board_that_is_one_list_has_no_card_done() {
+    let (core, _dir) = applied();
+    run(&core, "add_board", json!({ "name": "House" })).unwrap();
+    let mut layout = core.settings().layout;
+    for item in &mut layout.items {
+        if let ItemKind::Board(board) = &mut item.item {
+            board.columns.truncate(1);
+        }
+    }
+    core.save_layout(layout).unwrap();
+    let put = |text: &str| json!({ "text": text, "column": "To do" });
+    run(&core, "change_cards", json!({ "board": "House", "put": [put("Laundry"), put("Vacuum")] })).unwrap();
+    assert_eq!(cards(&core, 0), [vec!["Laundry", "Vacuum"]], "in the order given, not the newest first as in Done");
+}
+
+#[test]
 fn the_calendars_look_changes_only_as_asked() {
     let (core, _dir) = applied();
     let look = || calendar_settings(&core.settings().layout);
@@ -174,7 +190,7 @@ fn nothing_changes_while_the_planner_is_open_or_before_the_first_apply() {
 
     let dir = tempfile::tempdir().unwrap();
     let fresh = AppCore::new(Arc::new(FakeDesktop::new(None)), Arc::new(MemoryStore::default()), dir.path().join("data")).unwrap();
-    assert!(run(&fresh, "change_events", add).unwrap_err().contains("press Apply once"));
+    assert!(run(&fresh, "change_events", add).unwrap_err().contains("Put it on my desktop"));
 }
 
 #[test]

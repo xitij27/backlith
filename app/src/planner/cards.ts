@@ -1,39 +1,44 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Cards on the boards of a layout.
+// Cards on a board. In columns, the last one holds what's done. A board can also
+// be one list of what's to do: then a card that is done goes.
 import type { BoardColumn } from "../generated/BoardColumn";
-import type { Layout } from "../generated/Layout";
+import type { BoardSettings } from "../generated/BoardSettings";
 
-/** A place on a board. `card` is the place in the column, or null for its empty part. */
-export type CardSpot = { board: string; column: number; card: number | null };
+/** A card's place on its board. */
+export type CardSpot = { column: number; card: number };
 
-/** The place a board on the preview has at `el`, from the attributes BoardBlock.tsx draws. */
-export function spotAt(el: Element | null): CardSpot | null {
-  const column = el?.closest<HTMLElement>("[data-board]");
-  if (!el || !column) return null;
-  const card = el.closest<HTMLElement>("[data-card]");
-  return { board: column.dataset.board!, column: Number(column.dataset.column), card: card ? Number(card.dataset.card) : null };
+/** The columns a board starts with. */
+export const newColumns = (): BoardColumn[] => ["To do", "Doing", "Done"].map((name) => ({ name, cards: [] }));
+
+export const isList = (board: BoardSettings) => board.columns.length === 1;
+/** Whether a column holds what's done. */
+export const isDone = (board: BoardSettings, column: number) => !isList(board) && column === board.columns.length - 1;
+
+/** The board as one list of all that isn't done. What is done goes. */
+export const asList = (board: BoardSettings): BoardSettings => ({ ...board, columns: [{ name: board.columns[0].name, cards: board.columns.flatMap((c, i) => (isDone(board, i) ? [] : c.cards)) }] });
+/** A list as the first of three columns. */
+export const asColumns = (board: BoardSettings): BoardSettings => ({ ...board, columns: [board.columns[0], ...newColumns().slice(1)] });
+
+const inColumn = (board: BoardSettings, column: number, change: (cards: string[]) => string[]): BoardSettings => ({
+  ...board,
+  columns: board.columns.map((c, i) => (i === column ? { ...c, cards: change(c.cards) } : c)),
+});
+
+/** Adds a card: last in its column, but first among those done, where the newest should show. */
+export const addCard = (board: BoardSettings, column: number, text: string) => inColumn(board, column, (cards) => (isDone(board, column) ? [text, ...cards] : [...cards, text]));
+
+/** Changes a card's text; without any text, the card goes. */
+export const setCard = (board: BoardSettings, { column, card }: CardSpot, text: string) => inColumn(board, column, (cards) => (text === "" ? cards.toSpliced(card, 1) : cards.with(card, text)));
+
+/** Moves a card. `to.card` counts the places as they are with the card still where it was. */
+export function moveCard(board: BoardSettings, from: CardSpot, to: CardSpot): BoardSettings {
+  const text = board.columns[from.column].cards[from.card];
+  const at = from.column === to.column && to.card > from.card ? to.card - 1 : to.card;
+  return inColumn(setCard(board, from, ""), to.column, (cards) => cards.toSpliced(at, 0, text));
 }
 
-/** Each board's columns, by its item id. */
-export function cardsOf(layout: Layout): Record<string, BoardColumn[]> {
-  return Object.fromEntries(layout.items.flatMap((i) => (i.item.kind === "board" ? [[i.id, i.item.columns]] : [])));
-}
-
-/** `layout` with these columns on its boards; boards not in `cards` keep theirs. */
-export function withCards(layout: Layout, cards: Record<string, BoardColumn[]>): Layout {
-  return { ...layout, items: layout.items.map((i) => (i.item.kind === "board" && cards[i.id] ? { ...i, item: { ...i.item, columns: cards[i.id] } } : i)) };
-}
-
-/**
- * Adds, changes, moves or deletes a card: takes out the one at `from`, if any,
- * and puts `title` at `to`, if any. Without a place in the column it goes last,
- * or first in the last column, where the newest thing done should show.
- */
-export function putCard(cards: Record<string, BoardColumn[]>, from: CardSpot | null, to: CardSpot | null, title: string): Record<string, BoardColumn[]> {
-  const change = (all: Record<string, BoardColumn[]>, spot: CardSpot, edit: (list: string[], last: boolean) => string[]) => ({
-    ...all,
-    [spot.board]: all[spot.board].map((c, i, columns) => (i === spot.column ? { ...c, cards: edit(c.cards, i === columns.length - 1) } : c)),
-  });
-  const without = from ? change(cards, from, (list) => list.filter((_, i) => i !== from.card)) : cards;
-  return to ? change(without, to, (list, last) => list.toSpliced(to.card ?? (last ? 0 : list.length), 0, title)) : without;
+/** Ticks a card off, to the top of what's done, or takes the tick back, to the end of the first column. Off a list, it goes. */
+export function tickCard(board: BoardSettings, from: CardSpot): BoardSettings {
+  if (isList(board)) return setCard(board, from, "");
+  return moveCard(board, from, isDone(board, from.column) ? { column: 0, card: board.columns[0].cards.length } : { column: board.columns.length - 1, card: 0 });
 }

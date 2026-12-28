@@ -260,6 +260,19 @@ test("a board shows its name, its columns and as many cards as fit", () => {
   expect(done.querySelector<HTMLElement>("[data-card]")!.style.opacity).toBe("var(--dim, 0.45)");
 });
 
+test("a board of one column is a list: its name is the only heading, and nothing on it counts as done", () => {
+  const input = withBoard([], 316 / 1032);
+  input.layout.items[0].item = { kind: "board", name: "Internship", columns: [{ name: "To do", cards: ["a", "b", "c", "d", "e", "f"] }] };
+  render(<Wallpaper input={input} locale="en-GB" />);
+  const board = screen.getByTestId("board-b");
+  expect(within(board).queryByText("To do")).toBeNull();
+  // 316 px: 250 left, so four and a line for the rest. Under a heading it would be three.
+  const cards = [...board.querySelectorAll<HTMLElement>("[data-card]")];
+  expect(cards.map((c) => c.textContent)).toEqual(["a", "b", "c", "d"]);
+  expect(within(board).getByText("+2 more")).toBeInTheDocument();
+  expect(cards.map((c) => c.style.opacity)).toEqual(cards.map(() => "1"));
+});
+
 test("a narrow, tall board stacks its columns", () => {
   expect(boardFit(468, 218, 3, 12)).toEqual({ stacked: false, columnPx: 218 });
   expect(boardFit(200, 900, 3, 12)).toEqual({ stacked: true, columnPx: 292 });

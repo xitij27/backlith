@@ -1164,7 +1164,7 @@ Settled since 22 November 2026: the language (Rust and TypeScript, one Tauri app
 - The open items in "Every failure or problem met in plan 2" above: finding Backlith after a restart, the planner opening off-screen, and clipping at 150%.
 - A way to pick a different base picture, and showing the base in the planner's preview (left from plan 1).
 - Which features come next: the ideas and Claude's recommended order are in `docs/feature-audit.md`, and plan 3 builds the first five. Of its four questions for the author, the second tool is answered (boards, 28 December 2026); the other three are open.
-- Boards and repeats, once the author has used them: whether columns need other names or numbers, whether a repeat must be skippable on one day or fall on several weekdays, and whether cards need due dates.
+- Boards and repeats, once the author has used them: whether anyone needs other columns than one list or the three (names can be changed since 28 December 2026), whether a repeat must be skippable on one day or fall on several weekdays, and whether cards need due dates.
 - Whether to make the background interactive (asked 28 December 2026: "is it possible to make the background interactable? let me know"). Claude's answer, from this project's measurements and a web search, with nothing tried: yes, in one of two ways.
   - **Wake on click (Claude's suggestion).** The wallpaper stays a picture. A click on a board or the calendar on the bare desktop opens a borderless window exactly over it, drawn by the same renderer, so it seems to come alive in place: drag cards, type, add an event. Esc or a click elsewhere closes it, and the picture is redrawn. Idle use stays about 7 MB and 0% CPU; about 120 MB while it's open, like the planner; opening should take about as long as a redraw, 0.5 to 1 s. `BoardsStage` and Add events can be reused. Icons are already kept out of the blocks, unless the user chose "Leave my icons".
   - **Always live,** a web page in a window behind the icons, as Lively does. About 100–150 MB all the time, which the author turned down on 22 November 2026, and it rests on a trick Microsoft doesn't document: some wallpaper apps broke on Windows 11 24H2, and Microsoft held the update back for PCs that had them (https://www.theregister.com/2025/04/14/windows_11_24h2_hold/). Typing is its weak spot: Lively gives a wallpaper the mouse by default but not the keyboard, and hides the desktop icons when the keyboard is on, so that typing doesn't select them (https://github.com/rocksdanister/lively/wiki/Web-Guide-IV-:-Interaction, https://github.com/rocksdanister/lively/wiki/Common-Problems).
@@ -1283,7 +1283,7 @@ Built on the branch `components`, not merged or released:
 
 Rulings (Claude):
 - **"Component" is the word users read,** as the author asked. In the code they stay layout items, since a component is something else in React.
-- **On the preview, a press marks a component, a drag moves it and a double-click opens it.** Opening on a single click would take the resize handles away before anyone could use them.
+- **On the preview, a press marks a component, a drag moves it and a double-click opens it.** Opening on a single click would take the resize handles away before anyone could use them. (Changed the same day: see the next section.)
 - **After adding one, the list stays open** with the new one marked there and on the preview, so it can be placed first. Cost if wrong: opening it at once saves a click.
 - **The open calendar is drawn as large as the window allows, not zoomed from the wallpaper.** Beside boards the calendar is often low and wide: zoomed, one like the author's would have about 12 px an hour beside the sidebar, and now it has 31. It doesn't show how a style fits on the screen; Back does.
 - **One board at a time.** A card can no longer be dragged straight onto another board; its box still moves it there.
@@ -1320,9 +1320,72 @@ For the next time:
 - Open the planner only after the first redraw, or the drawing engine takes the DevTools port.
 - `robocopy /MIR` skips files whose size and date are unchanged, such as WebView2's cache indexes. Add `/IS /IT`, and check by hash before starting Backlith again.
 
+## No more Apply, a look of its own, and boards as one list (28 December 2026)
+
+The author set a goal for the planner: "make the app easy and intuitive to use. You are following the windows design theme at the moment but youre free to make it better and change it."
+
+Claude first counted what the main tasks cost on the branch as it was (commit 35ec09e). Two things stood out. Everything ended in dialogs and Apply, with two ways of saving to understand: events and cards at once, the rest at Apply. And connecting a calendar meant finding a well hidden page of Google's alone.
+
+| Task | Before | Now |
+|---|---|---|
+| First start to a wallpaper | 5 clicks, 4 screens | 1 click, 1 screen |
+| Three new cards on a board | 4 clicks, 3 dialogs | 2 clicks, Enter after each |
+| Tick a card off | 4 clicks, or 1 and a drag | 2 clicks |
+| A new board with a name | 4 clicks | 1 click, then type |
+| Rename a board | 3 clicks | 2 clicks |
+| Change the calendar's style | 3 clicks | 2 clicks |
+| From the calendar to a board | 2 clicks | 1 click |
+| Connect Google Calendar, right after the first start | 3 clicks, and finding Google's page yourself | 2 clicks, then paste; Backlith opens the page |
+
+While this was built, the author looked at a picture of a board: "The boards should also have the flexibility to have only 1 To Do board. Instead of all 3 like doing and done too. And just the title internship is enough to tell me that the list below it is for the stuff I need to do. I dont need another text saying To Do to tell me the tasks which are supposed to be done. It unnecessarily occupies space on the screen."
+
+Built on the branch `components`, not merged or released:
+- **No Apply.** A change is saved 0.6 s after the last one and drawn at once (`desk.ts`). The window says "Updating your desktop", and "Your desktop is up to date" only once the core reports that the picture is set (`drawing` and `drawn`, from `timers.rs`). If it can't be saved or drawn, a note says why and offers to try again. Closing waits for the last change.
+- **One Undo for everything,** also events and cards. The letters of a name are one step. A note's own Undo goes once something else was changed.
+- **Things are changed where they are.** Cards, column names and board names are typed on the board. The event box opens beside its day. No dialog is left over the window.
+- **The sidebar always lists everything,** with the options of what is open under it. Before, opening something replaced the list.
+- **The first start is one question with switches,** shown on the user's own screen, and one button.
+- **Connecting a calendar** asks where it is, then shows only that service's steps. Backlith opens Google's or Outlook's page. A pasted link or chatbot answer is tried at once.
+- **A board is one list or three columns** (Look). As one list it has no column heading, on the wallpaper either, nothing on it counts as done, and a card ticked off goes. In the data it is simply a board with one column.
+- **Settings** has Backlith's own switch, "Start with Windows", and putting the icons and the old wallpaper back. The tray icon opens the planner with a click; its menu is on a right click.
+
+Rulings (Claude):
+- **Live changes replace principle 1 of PRODUCT.md,** "changes wait for Apply". Apply protected people from surprises. A picture of the real screen, a line that says when it's there, and Undo do that without a second idea to learn. Cost if wrong: an experiment is on the desktop for a moment. The first start still waits for its button, so nothing is touched before it.
+- **Icons move by themselves only when they are Backlith's to move.** With an icon zone at the first start they are, and the welcome says so. If they were left alone or put back, or Windows arranges them, the picture shows them where they really are, and the zone's page asks before moving them.
+- **A single click opens.** This changes the ruling of the section above: with resizing from any edge there is no need to select first.
+- **Making a board one list lets its done cards go,** with the number said before and a note with Undo after. The other way, keeping them out of sight, would pile up cards nobody sees. What was in Doing stays.
+- **New boards start with three columns,** as before, since the author said "also". Cost if wrong: one more click for each new board.
+- **A list keeps the board's size.** The author can now drag it narrower; Backlith doesn't resize what someone placed.
+- **Two choices, not a column editor:** one list or three columns. Adding and removing single columns can come when someone asks.
+- **The look extends Backlith's own logo** instead of a drawn design world: a dark slab on a floor, lit from behind, with the wallpaper's two typefaces and its coral. The light swells when a change reaches the desktop, since the desktop itself is hidden behind the window. Every colour is still a custom property, for the gamer RGB theme. The details are in `DESIGN.md`.
+- **Fluent is gone, not Windows' habits:** light and dark mode, contrast themes, Windows' icon font, Ctrl+Z, right click for the tray's menu.
+- **Agents still can't change anything while the planner is open.** It saves whole layouts, so it would overwrite them.
+
+Where the calendars' links are, read on the services' help pages on 28 December 2026 (see Sources):
+- Google: Settings › "Settings for my calendars" › the calendar › Integrate calendar › "Secret address in iCal format". Work and school admins can hide it. The public address above it works only for public calendars.
+- Outlook on the web: Settings › Calendar › Shared calendars › Publish a calendar › "Can view all details" › the ICS link.
+- iCloud, on an iPhone: Calendars › ⓘ › Public Calendar › Share Link. Anyone with the link can see it.
+
+Found on the way, and fixed:
+- The event box couldn't take the keyboard focus: it was hidden while it was being placed, and a hidden field can't have it. Escape then closed the calendar instead. jsdom focuses hidden fields, so only a real browser showed it.
+- Comparing the saved layout as text would have saved it for ever if the core wrote the fields in another order. The saved layout now counts as what was sent.
+- A zone moved while Backlith was off didn't take its icons along when it was switched on again.
+- The core only printed that the wallpaper couldn't be drawn. The planner now says it.
+- Dragging a card down its own column landed one place off, as the card kept its place while the gap opened. It now leaves the list while it's in hand.
+- Tauri keeps files dropped on a window from the page unless told otherwise (its documentation), so the drop area could never work on Windows. The planner's window now gives them to the page.
+
+Checked:
+- 198 Rust tests on Linux (1 new), 205 on Windows with the 5 that change the real desktop left out, and 155 interface tests, rewritten for the new window. Fourteen deliberate faults: thirteen were caught, and the last showed a condition that wasn't needed.
+- On a page with a stand-in for the core, made-up data and Windows' own fonts, in Chromium: 25 tasks with a real mouse, keyboard and finger, each checked against what reached the core; every card of a list dragged to every place; pictures in light, dark and a contrast theme at 1280×820, 900×600, 1280×670 and 2560×1392.
+- axe-core found nothing in 19 states, in both modes. 1,920 texts measured against what is really drawn behind them have a contrast of 4.5:1 or more (3:1 for large ones). All 316 controls are at least 44 px high to a finger.
+- The wallpaper is pixel for pixel the same as before, but for boards that are one list.
+
+**Not tried yet on Windows:** everything above that needs the real app, above all the new events from the core, the icons following a zone, the browser opening, a dropped file, the click on the tray icon, and how smooth it is without the GPU. The checklist covers them.
+
 ## Sources
 
 - MCP, read 28 December 2026: https://modelcontextprotocol.io/specification/2026-07-28/changelog, https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning, https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio, https://modelcontextprotocol.io/specification/2026-07-28/server/tools. Connecting it: https://code.claude.com/docs/en/mcp-quickstart, https://modelcontextprotocol.io/docs/develop/connect-local-servers
+- Where a calendar's private link is, read 28 December 2026: Google https://support.google.com/calendar/answer/37648, Outlook https://support.microsoft.com/en-US/Outlook/share-your-calendar-in-outlook-com, iCloud https://support.apple.com/guide/iphone/share-icloud-calendars-iph7613c4fb/16.0
 - Lively: https://github.com/rocksdanister/lively and https://rocksdanister.com/lively/changelog
 - DeskCal: https://github.com/avataru/DeskCal
 - gcalcli and Conky: https://raw.githubusercontent.com/insanum/gcalcli/master/docs/README.md

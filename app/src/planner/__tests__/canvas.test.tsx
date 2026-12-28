@@ -4,13 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import type { Layout } from "../../generated/Layout";
 import { Canvas } from "../Canvas";
-import { plannerState, twoZones } from "./fixture";
-
-function drag(el: Element, from: [number, number], to: [number, number], pointerType = "mouse") {
-  fireEvent.pointerDown(el, { clientX: from[0], clientY: from[1], pointerId: 1, pointerType, button: 0 });
-  fireEvent.pointerMove(el, { clientX: to[0], clientY: to[1], pointerId: 1, pointerType });
-  fireEvent.pointerUp(el, { clientX: to[0], clientY: to[1], pointerId: 1, pointerType });
-}
+import { drag, plannerState, twoZones } from "./fixture";
 
 function zoneRect(layout: Layout, id: string) {
   return layout.items.find((i) => i.id === id)!.rect;

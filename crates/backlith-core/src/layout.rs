@@ -114,7 +114,8 @@ pub struct BoardColumn {
 }
 
 /// A Kanban board for one part of the user's life, such as an internship or
-/// the house. The last column holds what's done.
+/// the house. The last column holds what's done. With only one column it is a
+/// list of what's to do, shown without the column's name.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct BoardSettings {

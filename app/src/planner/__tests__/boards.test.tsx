@@ -1,230 +1,215 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { vi } from "vitest";
-import type { Api } from "../../api";
 import type { BoardColumn } from "../../generated/BoardColumn";
-import type { Layout } from "../../generated/Layout";
-import type { PlannerState } from "../../generated/PlannerState";
-import { cardsOf, withCards } from "../cards";
+import { asColumns, asList } from "../cards";
 import { Planner } from "../Planner";
-import { itemRow, openItem, plannerState, twoZones } from "./fixture";
+import { columns, fakeCore, open, plannerState, withBoards } from "./fixture";
 
-const columns = (todo: string[], doing: string[], done: string[]): BoardColumn[] => [
-  { name: "To do", cards: todo },
-  { name: "Doing", cards: doing },
-  { name: "Done", cards: done },
-];
-
-/** The fixture with two boards on its wallpaper, and an API that saves cards and layouts as the core does. */
-function setup(home = columns(["Laundry"], [], [])) {
-  const layout = twoZones();
-  layout.items.push(
-    { id: "work", rect: { x: 0.8, y: 412 / 1032, w: 0.2, h: 310 / 1032 }, item: { kind: "board", name: "Internship", columns: columns(["Report", "Email Sam"], ["Slides"], ["Contract"]) } },
-    { id: "home", rect: { x: 0.8, y: 722 / 1032, w: 0.2, h: 310 / 1032 }, item: { kind: "board", name: "House", columns: home } },
-  );
-  let state: PlannerState = plannerState(layout);
-  const api = {
-    plannerState: vi.fn(async () => structuredClone(state)),
-    saveCards: vi.fn(async (cards: Record<string, BoardColumn[]>) => {
-      state = { ...state, settings: { ...state.settings, layout: withCards(state.settings.layout, cards) } };
-    }),
-    saveLayout: vi.fn(async (layout: Layout) => {
-      state = { ...state, settings: { ...state.settings, layout } };
-    }),
-    applyLayout: vi.fn(async () => ({ moved: 0, overflow: [] })),
+/** The planner with two boards on the desktop, one of them open. */
+async function setup(name: string, house?: BoardColumn[]) {
+  const core = fakeCore(plannerState(withBoards(house)));
+  render(<Planner api={core.api} locale="en-GB" />);
+  await open(name);
+  const saved = (id: string) => {
+    const item = core.item(id)?.item;
+    return item?.kind === "board" ? item.columns : undefined;
   };
-  render(<Planner api={api as unknown as Api} locale="en-GB" />);
-  return { api, saved: () => cardsOf(state.settings.layout) };
+  return { core, saved };
+}
+const column = (name: string) => screen.getByRole("region", { name });
+/** The cards of a column as they are on screen, from the top down. */
+const cards = (name: string) => [...column(name).querySelectorAll("[data-card]")].map((c) => within(c as HTMLElement).getByRole("checkbox").getAttribute("aria-label"));
+const add = (to: string) => fireEvent.click(within(column(to)).getByRole("button", { name: "Add a card" }));
+/** Types into the field that has the focus, and ends with a key. */
+function type(text: string, end = "Enter") {
+  const field = document.activeElement!;
+  fireEvent.change(field, { target: { value: text } });
+  fireEvent.keyDown(field, { key: end });
 }
 
-const place = (board: string, column: number) => document.querySelector<HTMLElement>(`[data-board="${board}"][data-column="${column}"]`)!;
-/** Presses `from` and lets go over `to`. jsdom lays nothing out, so what is under the pointer is given. */
-function drag(from: Element, to: Element | null) {
-  document.elementFromPoint = () => to;
-  fireEvent.pointerDown(from, { pointerId: 1, pointerType: "mouse", button: 0 });
-  fireEvent.pointerMove(from, { pointerId: 1, pointerType: "mouse", clientX: 20 });
-  fireEvent.pointerUp(from, { pointerId: 1, pointerType: "mouse", clientX: 20 });
-}
-
-test("clicking a column's empty part adds a card there, saved at once without an Apply", async () => {
-  const { saved } = setup();
-  await openItem("House");
-  drag(place("home", 1), place("home", 1));
-  const dialog = screen.getByRole("dialog", { name: "New card" });
-  expect(within(dialog).getByLabelText("Column")).toHaveDisplayValue("House · Doing");
-  fireEvent.change(within(dialog).getByLabelText("Card"), { target: { value: " Vacuum " } });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-  expect(await screen.findByText("Added “Vacuum” to House.")).toBeInTheDocument();
-  expect(saved().home).toEqual(columns(["Laundry"], ["Vacuum"], []));
-  expect(within(place("home", 1)).getByText("Vacuum")).toBeInTheDocument();
-  expect(screen.queryByText("Not applied yet")).toBeNull();
+test("cards are typed one after the other, and go onto the desktop by themselves", async () => {
+  const { core, saved } = await setup("House");
+  add("Doing");
+  expect(screen.getByLabelText("New card in Doing")).toHaveFocus();
+  type("  Vacuum ");
+  // The field is empty and ready for the next one.
+  expect(screen.getByLabelText("New card in Doing")).toHaveValue("");
+  type("Windows");
+  type("Not this one", "Escape");
+  expect(cards("Doing")).toEqual(["Vacuum", "Windows"]);
+  await waitFor(() => expect(saved("home")).toEqual(columns(["Laundry"], ["Vacuum", "Windows"], [])));
+  expect(core.calls).toEqual(["save"]);
 });
 
-test("a card is dragged to another column, before the card it's dropped on", async () => {
-  const { saved } = setup();
-  await openItem("Internship");
-  drag(within(place("work", 0)).getByText("Email Sam"), within(place("work", 1)).getByText("Slides"));
-  expect(await screen.findByText("Moved “Email Sam” to Doing.")).toBeInTheDocument();
-  expect(saved().work).toEqual(columns(["Report"], ["Email Sam", "Slides"], ["Contract"]));
-  // Dropped on Done's empty part, the newest thing done shows first.
-  drag(within(place("work", 1)).getByText("Slides"), place("work", 2));
-  await waitFor(() => expect(saved().work).toEqual(columns(["Report"], ["Email Sam"], ["Slides", "Contract"])));
-  // Let go off the board, a card stays where it was.
-  drag(within(place("work", 0)).getByText("Report"), document.body);
-  expect(saved().work[0].cards).toEqual(["Report"]);
+test("a card left while it is typed is kept, and an empty one isn't", async () => {
+  await setup("House");
+  add("To do");
+  fireEvent.change(document.activeElement!, { target: { value: "Vacuum" } });
+  fireEvent.blur(document.activeElement!);
+  expect(cards("To do")).toEqual(["Laundry", "Vacuum"]);
+  add("To do");
+  fireEvent.blur(document.activeElement!);
+  add("To do");
+  type("");
+  expect(cards("To do")).toEqual(["Laundry", "Vacuum"]);
+  expect(screen.queryByLabelText(/^New card/)).toBeNull();
 });
 
-test("clicking a card changes it, moves it to another board or deletes it, and each can be undone", async () => {
-  const { saved } = setup();
-  await openItem("Internship");
-  const open = () => {
-    const card = within(place("work", 0)).getByText("Report");
-    drag(card, card);
-    return screen.getByRole("dialog", { name: "Edit card" });
-  };
-  fireEvent.change(within(open()).getByLabelText("Column"), { target: { value: "home/0" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(saved().home[0].cards).toEqual(["Laundry", "Report"]));
-  fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
-  await waitFor(() => expect(saved().home[0].cards).toEqual(["Laundry"]));
-  await waitFor(() => expect(within(place("work", 0)).getByText("Report")).toBeInTheDocument());
-
-  fireEvent.click(within(open()).getByRole("button", { name: "Delete" }));
-  expect(await screen.findByText("Deleted “Report”.")).toBeInTheDocument();
-  fireEvent.keyDown(window, { key: "z", ctrlKey: true });
-  await waitFor(() => expect(saved().work[0].cards).toEqual(["Report", "Email Sam"]));
+test("ticking a card puts it on top of what's done, and ticking again takes it back", async () => {
+  await setup("Internship");
+  fireEvent.click(screen.getByRole("checkbox", { name: "Report" }));
+  expect([cards("To do"), cards("Done")]).toEqual([["Email Sam"], ["Report", "Contract"]]);
+  expect(screen.getByRole("checkbox", { name: "Report" })).toBeChecked();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Report" }));
+  expect([cards("To do"), cards("Done")]).toEqual([["Email Sam", "Report"], ["Contract"]]);
+  expect(screen.getByRole("checkbox", { name: "Report" })).not.toBeChecked();
 });
 
-test("every card can be reached without the pointer", async () => {
-  setup();
-  await openItem("Internship");
-  for (const name of ["Report", "Email Sam", "Slides", "Contract"]) expect(screen.getByRole("button", { name })).toHaveAttribute("tabindex", "0");
-  fireEvent.keyDown(screen.getByRole("button", { name: "Slides" }), { key: "Enter" });
+test("a click on a card changes its text where it is", async () => {
+  await setup("Internship");
+  fireEvent.click(screen.getByRole("button", { name: "Slides" }));
   expect(screen.getByLabelText("Card")).toHaveValue("Slides");
-  expect(screen.getByLabelText("Column")).toHaveDisplayValue("Internship · Doing");
-  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-  fireEvent.click(screen.getByRole("button", { name: "New card" }));
-  expect(screen.getByRole("dialog", { name: "New card" })).toBeInTheDocument();
-  expect(screen.getByLabelText("Column")).toHaveDisplayValue("Internship · To do");
+  type("Slides for Thursday");
+  expect(cards("Doing")).toEqual(["Slides for Thursday"]);
+  fireEvent.click(screen.getByRole("button", { name: "Slides for Thursday" }));
+  type("Something else", "Escape");
+  expect(cards("Doing")).toEqual(["Slides for Thursday"]);
 });
 
-test("on the wallpaper itself a card is only a picture", async () => {
-  setup();
-  await screen.findByTestId("preview");
-  expect(document.querySelector("[data-card]")).not.toBeNull();
-  expect(document.querySelector("[data-card][tabindex], [data-card][role]")).toBeNull();
+test("a deleted card can be brought back", async () => {
+  await setup("Internship");
+  fireEvent.click(screen.getByRole("button", { name: "Delete Report" }));
+  expect(cards("To do")).toEqual(["Email Sam"]);
+  fireEvent.click(within(screen.getByText("Deleted “Report”.").closest("div")!).getByRole("button", { name: "Undo" }));
+  expect(cards("To do")).toEqual(["Report", "Email Sam"]);
+  // Without any text left, a card goes too.
+  fireEvent.click(screen.getByRole("button", { name: "Report" }));
+  type("");
+  expect(cards("To do")).toEqual(["Email Sam"]);
+  expect(screen.getByText("Deleted “Report”.")).toBeInTheDocument();
 });
 
-test("undoing or discarding layout changes never brings old cards back", async () => {
-  const { saved } = setup();
-  // A layout change first, so there is a layout from before the card to step back to.
-  fireEvent.keyDown(await screen.findByTestId("frame-zone-1"), { key: "ArrowUp", shiftKey: true });
-  await openItem("Internship");
-  drag(within(place("work", 1)).getByText("Slides"), place("work", 2));
-  await waitFor(() => expect(saved().work[2].cards).toEqual(["Slides", "Contract"]));
-  expect(screen.getByText("Not applied yet")).toBeInTheDocument();
-  fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
-  fireEvent.keyDown(window, { key: "z", ctrlKey: true });
-  expect(within(place("work", 2)).getByText("Slides")).toBeInTheDocument();
-  expect(screen.queryByText("Not applied yet")).toBeNull();
-  fireEvent.keyDown(window, { key: "y", ctrlKey: true });
-  fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-  expect(within(place("work", 2)).getByText("Slides")).toBeInTheDocument();
-});
-
-test("a new board takes cards at once, and they go on the wallpaper with it", async () => {
-  const { api, saved } = setup();
-  fireEvent.click(await screen.findByRole("button", { name: /^Add Board/ }));
-  expect(screen.getByText(/^Added Board 3\./)).toBeInTheDocument();
-  await openItem("Board 3");
-  // Its name is the first thing to type.
-  expect(screen.getByLabelText("Name")).toHaveFocus();
-  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Studies" } });
-  const addCard = (title: string) => {
-    fireEvent.click(screen.getByRole("button", { name: "New card" }));
-    // Not onto a saved board, nor a saved board's cards onto this one: a card would be lost if this board is then discarded.
-    expect(within(screen.getByLabelText("Column")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Studies · To do", "Studies · Doing", "Studies · Done"]);
-    fireEvent.change(screen.getByLabelText("Card"), { target: { value: title } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+describe("dragging", () => {
+  /** jsdom lays nothing out: columns are given 100 px of width each, and cards 50 of height. */
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const c = Number(this.closest<HTMLElement>("[data-column]")?.dataset.column ?? 0) * 100;
+      const card = (this as HTMLElement).dataset.card;
+      return card === undefined ? new DOMRect(c, 0, 100, 500) : new DOMRect(c, 50 * Number(card), 100, 50);
+    });
+  });
+  afterEach(() => void vi.restoreAllMocks());
+  const drop = (name: string, x: number, y: number) => {
+    const card = screen.getByRole("button", { name }).closest("[data-card]")!;
+    fireEvent.pointerDown(card, { pointerId: 1, pointerType: "mouse", button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(card, { pointerId: 1, pointerType: "mouse", clientX: x, clientY: y });
+    fireEvent.pointerUp(card, { pointerId: 1, pointerType: "mouse", clientX: x, clientY: y });
   };
-  addCard("Read chapter 4");
-  addCard("Essay");
-  // Come back from there, the list no longer says it was added.
-  await openItem("Studies");
-  expect(screen.queryByText(/^Added /)).toBeNull();
-  fireEvent.keyDown(window, { key: "z", ctrlKey: true });
-  expect(screen.queryByRole("button", { name: "Essay" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Read chapter 4" })).toBeInTheDocument();
-  expect(screen.getByText(/The board goes on your wallpaper when you apply/)).toBeInTheDocument();
-  expect(api.saveCards).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-  fireEvent.click(screen.getByRole("button", { name: "Place my icons" }));
-  expect(await screen.findByText(/Your wallpaper follows straight away/)).toBeInTheDocument();
-  expect(Object.values(saved()).at(-1)).toEqual(columns(["Read chapter 4"], [], []));
-  // From now on its cards are saved at once, and can be moved to other boards.
-  fireEvent.click(screen.getByRole("button", { name: "New card" }));
-  expect(within(screen.getByLabelText("Column")).getAllByRole("option")).toHaveLength(9);
+
+  test("a card goes where it is let go: before the card whose upper half that is, or last", async () => {
+    await setup("Internship");
+    drop("Email Sam", 150, 20);
+    expect([cards("To do"), cards("Doing")]).toEqual([["Report"], ["Email Sam", "Slides"]]);
+    drop("Report", 150, 60);
+    expect(cards("Doing")).toEqual(["Email Sam", "Report", "Slides"]);
+    drop("Email Sam", 150, 300);
+    expect(cards("Doing")).toEqual(["Report", "Slides", "Email Sam"]);
+  });
+
+  test("off the board, beside itself or after a shaky click, it stays where it was", async () => {
+    await setup("Internship");
+    for (const [x, y] of [[900, 20], [20, 60], [12, 11]]) drop("Report", x, y);
+    expect(cards("To do")).toEqual(["Report", "Email Sam"]);
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+  });
 });
 
-test("a saved board's cards change without touching those of a board not applied yet", async () => {
-  const { saved } = setup();
-  fireEvent.click(await screen.findByRole("button", { name: /^Add Board/ }));
-  await openItem("Board 3");
-  fireEvent.click(screen.getByRole("button", { name: "New card" }));
-  fireEvent.change(screen.getByLabelText("Card"), { target: { value: "Essay" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await openItem("House");
-  drag(within(place("home", 0)).getByText("Laundry"), place("home", 2));
-  await waitFor(() => expect(saved().home).toEqual(columns([], [], ["Laundry"])));
-  fireEvent.click(await screen.findByRole("button", { name: "Dismiss" }));
-  // Undo steps back through the new board's own edits: the card, then the board. The saved move stays.
-  fireEvent.keyDown(window, { key: "z", ctrlKey: true });
-  expect(await itemRow("Board 3")).toHaveTextContent("no cards yet");
-  fireEvent.keyDown(window, { key: "z", ctrlKey: true });
-  expect(screen.queryByRole("button", { name: /^Board 3/ })).toBeNull();
-  await openItem("House");
-  expect(within(place("home", 2)).getByText("Laundry")).toBeInTheDocument();
+test("Alt and the arrow keys move a card, which keeps the focus", async () => {
+  await setup("Internship");
+  const key = (name: string) => fireEvent.keyDown(document.activeElement!, { key: name, altKey: true });
+  screen.getByRole("button", { name: "Report" }).focus();
+  key("ArrowUp");
+  key("ArrowLeft");
+  expect(cards("To do")).toEqual(["Report", "Email Sam"]);
+  key("ArrowDown");
+  expect(cards("To do")).toEqual(["Email Sam", "Report"]);
+  key("ArrowRight");
+  expect(cards("Doing")).toEqual(["Slides", "Report"]);
+  expect(screen.getByRole("button", { name: "Report" })).toHaveFocus();
 });
 
-test("removing a board says its cards go with it, and Undo brings both back", async () => {
-  setup();
-  await openItem("Internship");
-  expect(screen.getByText("Its 4 cards go with it.")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Remove from desktop" }));
-  expect(screen.getByText("Removed “Internship”.")).toBeInTheDocument();
-  expect(screen.queryByTestId("board-work")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-  expect(await screen.findByText("Put “Internship” back.")).toBeInTheDocument();
-  expect(within(place("work", 0)).getByText("Email Sam")).toBeInTheDocument();
-  expect(screen.queryByText("Not applied yet")).toBeNull();
+test("the board and its columns are renamed where their names are, and in the sidebar", async () => {
+  const { saved, core } = await setup("House");
+  fireEvent.change(screen.getByLabelText("Board name"), { target: { value: "Home" } });
+  expect(screen.getByLabelText("Name")).toHaveValue("Home");
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Flat" } });
+  expect(screen.getByLabelText("Board name")).toHaveValue("Flat");
+  expect(screen.getByRole("button", { name: "Flat 1" })).toBeInTheDocument();
+  fireEvent.change(screen.getAllByLabelText("Column name")[1], { target: { value: "This week" } });
+  await waitFor(() => expect(saved("home")!.map((c) => c.name)).toEqual(["To do", "This week", "Done"]));
+  expect(core.item("home")!.item).toMatchObject({ name: "Flat" });
+});
+
+test("a new board is named first, and then gets its first card", async () => {
+  const { core } = await setup("House");
+  fireEvent.click(await screen.findByRole("button", { name: "Add a component" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Board/ }));
+  expect(screen.getByText(/^Your new board is on your desktop\./)).toBeInTheDocument();
+  expect(screen.getByLabelText("Board name")).toHaveFocus();
+  type("Studies");
+  expect(screen.getByLabelText("New card in To do")).toHaveFocus();
+  type("Read chapter 4");
+  await waitFor(() => expect(core.state.settings.layout.items.at(-1)!.item).toEqual({ kind: "board", name: "Studies", columns: columns(["Read chapter 4"], [], []) }));
 });
 
 test("an open board shows every card, also those the wallpaper has no room for", async () => {
-  setup(columns(Array.from({ length: 20 }, (_, i) => `Card ${i + 1}`), [], []));
-  expect(await screen.findByText(/^\+\d+ more$/)).toBeInTheDocument();
-  await openItem("House");
-  expect(place("home", 0).querySelectorAll("[data-card]")).toHaveLength(20);
+  await setup("My desktop", columns(Array.from({ length: 20 }, (_, i) => `Card ${i + 1}`), [], []));
+  expect(screen.getByText(/^\+\d+ more$/)).toBeInTheDocument();
+  await open("House");
+  expect(cards("To do")).toHaveLength(20);
   expect(screen.queryByText(/more$/)).toBeNull();
 });
 
-test("a refused save says why and keeps the cards as they were", async () => {
-  const { api, saved } = setup();
-  api.saveCards.mockRejectedValueOnce("could not read or write the file: the disk is full");
-  await openItem("Internship");
-  drag(within(place("work", 0)).getByText("Report"), place("work", 2));
-  expect(await screen.findByText(/the disk is full/)).toBeInTheDocument();
-  expect(saved().work[0].cards).toContain("Report");
-  expect(within(place("work", 0)).getByText("Report")).toBeInTheDocument();
-  // Text just typed isn't thrown away with it.
-  await openItem("House");
-  api.saveCards.mockRejectedValueOnce("could not read or write the file: the disk is full");
-  drag(place("home", 1), place("home", 1));
-  fireEvent.change(screen.getByLabelText("Card"), { target: { value: "Vacuum" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(api.saveCards).toHaveBeenCalledTimes(2));
-  await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
-  expect(screen.getByLabelText("Card")).toHaveValue("Vacuum");
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  expect(await screen.findByText("Added “Vacuum” to House.")).toBeInTheDocument();
-  expect(screen.queryByRole("dialog")).toBeNull();
+describe("as one list", () => {
+  const look = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
+
+  test("a board keeps what's to do, without a heading, and Undo brings the rest back", async () => {
+    const { saved } = await setup("Internship");
+    expect(screen.getByRole("radio", { name: "Columns" })).toBeChecked();
+    expect(screen.getByText("One list shows only what's to do, so the card that is done would go.")).toBeInTheDocument();
+    look("One list");
+    expect(screen.queryByLabelText("Column name")).toBeNull();
+    expect(screen.queryByDisplayValue("To do")).toBeNull();
+    expect(cards("Cards")).toEqual(["Report", "Email Sam", "Slides"]);
+    await waitFor(() => expect(saved("work")).toEqual([{ name: "To do", cards: ["Report", "Email Sam", "Slides"] }]));
+    expect(screen.getByText("“Internship” is one list now, without the card that is done.")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Undo" }));
+    expect([cards("To do"), cards("Doing"), cards("Done")]).toEqual([["Report", "Email Sam"], ["Slides"], ["Contract"]]);
+  });
+
+  test("a card that is ticked off goes, and can come back", async () => {
+    await setup("Internship");
+    look("One list");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Report" }));
+    expect(cards("Cards")).toEqual(["Email Sam", "Slides"]);
+    fireEvent.click(within(screen.getByText("Done: “Report”.").closest("div")!).getByRole("button", { name: "Undo" }));
+    expect(cards("Cards")).toEqual(["Report", "Email Sam", "Slides"]);
+  });
+
+  test("cards are added at its end, and the sidebar counts them all", async () => {
+    await setup("House");
+    look("One list");
+    // Nothing was done, so nothing is lost and there is nothing to say.
+    expect(screen.queryByText(/is one list now/)).toBeNull();
+    add("Cards");
+    expect(screen.getByLabelText("New card")).toHaveFocus();
+    type("Vacuum");
+    expect(cards("Cards")).toEqual(["Laundry", "Vacuum"]);
+    expect(screen.getByRole("button", { name: "House 2" })).toBeInTheDocument();
+  });
+
+  test("back in columns, its cards are what's to do", () => {
+    const board = { name: "House", columns: columns(["Laundry"], ["Vacuum"], ["Rent"]) };
+    expect(asColumns(asList(board)).columns).toEqual(columns(["Laundry", "Vacuum"], [], []));
+  });
 });

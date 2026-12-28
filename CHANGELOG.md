@@ -2,17 +2,25 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
-## Not released yet — components, and one way around them
+## Not released yet — components, no more Apply, and a look of its own
 
-- **Everything on your desktop is a component, and they are all equal.** The planner's sidebar lists the calendar, each board, each icon zone and the background. Click one to edit it, and go back to see the whole screen. The tabs and the switch above the preview are gone.
+- **There is no Apply any more.** Whatever you change is on your desktop about a second later, and the planner says when it is. If something can't get there, it says why. Undo and Redo go back and forth through everything, also events and cards.
+- **A new look.** Your screen stands on a floor, lit from behind like the slab in Backlith's logo: by day in pale coral, by night in embers. It replaces the Windows 11 look, and still follows Windows' light or dark mode and its contrast themes.
+- **The first start is one question and one button.** Pick what you'd like on your desktop, see it on your own screen, and put it there. It used to take four steps.
+- **Boards can be one plain list.** Under Look, choose One list or Columns. As one list a board has no "To do" heading over it, on the wallpaper either, so its cards get the room. A card you tick off goes; Undo brings it back.
+- **Cards are typed and changed on the board itself.** Type, press Enter, and type the next. Click a card to change it, tick its circle when it's done, or drag it to where a gap opens. With the keyboard, Alt and the arrow keys move it. A board's and its columns' names are changed in place too.
+- **Connecting a calendar goes step by step.** Say where it is, and Backlith opens Google's or Outlook's page for you and says what to click there. A link you paste is tried at once.
+- **Events:** the box opens beside the day with the title ready to type, and Enter or a click anywhere else keeps it.
+- **A click on a component opens it,** in the sidebar and on the picture of your screen.
+- **Backlith can be switched off and on in Settings,** where "Put my icons back" and "Put my old wallpaper back" are now, too.
+- **Clicking the tray icon opens the planner.** The menu is on a right click.
+- The picture of your screen shows your icons where they really are, also when Backlith leaves them alone, and stays up to date while the planner is open.
+- A calendar file can be dropped onto the page for adding one.
+- **Everything on your desktop is a component, and they are all equal.** The planner's sidebar always lists the calendar, each board, each icon zone and the background, one click away. The tabs and the switch above the preview are gone.
 - **Add a component** shows what there is to add, each with a small picture. The calendar is a choice like the rest: take it off, and your calendars, events and reminders are kept.
 - **The calendar opens as large as the window allows,** so its text can be read and its hours aimed at. Your own events are listed beside it.
-- **A board opens on its own, with "+ Add a card" under each column.** A new board takes cards at once, without an Apply first; they go on the wallpaper with it.
 - A new component takes the strip left under it when that is too low for another one.
-- Undo takes back the last thing you did, whether an event, a card or a change to the layout.
-- Setup starts with the components you want. Without a calendar, its steps are left out, and without an icon zone Apply doesn't ask about your icons.
 - **Fixed: Backlith could freeze for good** when the planner was opened just as the wallpaper was being redrawn.
-- **Fixed: Apply could stay greyed out** after removing the icon zone that takes new icons and undoing that.
 - **Fixed: clicking a component could move it,** after Windows had changed its icon spacing.
 - On the preview, any component can be resized from anywhere along its edges. Before, it had to be selected first and dragged by a round handle.
 - In the sidebar, a double-click counts as one click.

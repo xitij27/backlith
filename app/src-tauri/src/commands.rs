@@ -2,10 +2,9 @@
 //! The planner's commands: thin wrappers over [`AppCore`]. Their names are
 //! what `app/src/api.ts` invokes.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
-use backlith_core::{BoardColumn, CalendarToolSettings, Layout, RenderInput, WeekView};
+use backlith_core::{CalendarToolSettings, Layout, RenderInput, WeekView};
 use chrono::NaiveDateTime;
 use tauri::State;
 
@@ -85,9 +84,33 @@ pub fn restore_wallpaper(app: tauri::AppHandle, core: Core<'_>) -> Result<bool, 
 }
 
 #[tauri::command]
+pub fn pause(app: tauri::AppHandle, core: Core<'_>) -> Result<(), String> {
+    core.pause()?;
+    crate::show_paused(&app, "Backlith");
+    Ok(())
+}
+
+#[tauri::command]
 pub fn resume(app: tauri::AppHandle, core: Core<'_>) -> Result<(), String> {
     core.resume()?;
     crate::show_resumed(&app);
+    // Zones can have moved meanwhile, and their icons go with them.
+    crate::place_icons(&app, &core);
+    Ok(())
+}
+
+/// The page comes from this list, never from the planner: it opens in the user's browser.
+#[tauri::command]
+pub fn open_calendar_page(page: &str) -> Result<(), String> {
+    let url = match page {
+        "google" => "https://calendar.google.com/calendar/r/settings",
+        "outlook" => "https://outlook.live.com/calendar/",
+        _ => return Err(format!("There is no page called {page}.")),
+    };
+    #[cfg(windows)]
+    crate::desktop::windows::open_in_browser(url).map_err(|e| e.to_string())?;
+    #[cfg(not(windows))]
+    eprintln!("Backlith would open {url}");
     Ok(())
 }
 
@@ -125,11 +148,6 @@ pub fn render_input(core: Core<'_>) -> Result<RenderInput, String> {
 #[tauri::command]
 pub fn preview_week(core: Core<'_>, settings: CalendarToolSettings, ahead: Option<u32>) -> WeekView {
     core.preview_week(now(), settings, ahead.unwrap_or(0))
-}
-
-#[tauri::command]
-pub fn save_cards(core: Core<'_>, cards: HashMap<String, Vec<BoardColumn>>) -> Result<(), String> {
-    core.save_cards(cards)
 }
 
 #[tauri::command]

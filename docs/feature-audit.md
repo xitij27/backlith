@@ -8,7 +8,7 @@ Since then, on 28 December 2026, the author asked for a planner rather than a ti
 
 Calendar tool
 - Merges any number of calendars: secret ICS links (Google, Outlook, iCloud …), uploaded `.ics` files and Backlith's own JSON schedule format, with a "Copy prompt for an LLM" helper and "Copy errors".
-- Three styles: Time grid, Day stacks, Load skyline. Today highlighted, a "now" line, past events faded, a colour per calendar.
+- Three styles: Time grid, Day stacks, Skyline. Today highlighted, a "now" line, past events faded, a colour per calendar.
 - How full each day is (Light, Steady, Busy, Packed, against a full day you set), with a week summary. Free (`TRANSP:TRANSPARENT`) events are shown but not counted; cancelled events are dropped.
 - This week or the next 7 days; weekend on or off; event titles on or off.
 

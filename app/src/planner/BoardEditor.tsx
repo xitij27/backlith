@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A board, opened to work on. It looks as it does on the wallpaper, but
+// everything on it can be changed where it is: type its name, a column's name
+// or a card in place, tick a card off, or drag it to where it belongs. By
+// keyboard, Alt and the arrow keys move a card. As one list it has no column
+// names, and a card that is ticked off goes.
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import type { BoardSettings } from "../generated/BoardSettings";
+import { addCard, isDone, isList, moveCard, setCard, tickCard, type CardSpot } from "./cards";
+import { GLYPH, Icon } from "./ui";
+import { CLICK_PX } from "./usePointerDrag";
+
+/** A card being typed. Enter or leaving it saves; Escape doesn't. */
+function CardText({ text, label, onSave, onDone }: { text: string; label: string; onSave: (text: string) => void; onDone: () => void }) {
+  const [value, setValue] = useState(text);
+  /** Escape takes the field away, which also leaves it: that must not save. */
+  const over = useRef(false);
+  return (
+    <textarea
+      className="card-text"
+      aria-label={label}
+      placeholder="What needs doing?"
+      rows={1}
+      autoFocus
+      value={value}
+      onFocus={(e) => e.target.setSelectionRange(value.length, value.length)}
+      onChange={(e) => setValue(e.target.value.replace(/\n/g, " "))}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          over.current = text !== "";
+          onSave(value.trim());
+          setValue("");
+        } else if (e.key === "Escape") {
+          e.stopPropagation();
+          over.current = true;
+          onDone();
+        }
+      }}
+      onBlur={() => {
+        if (over.current) return;
+        if (value.trim() !== text) onSave(value.trim());
+        onDone();
+      }}
+    />
+  );
+}
+
+/** `isNew`: just added, so its name is the first thing to type, and then its first card. */
+export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; isNew: boolean; /** `said` tells of a card that went, to offer it back. */ onChange: (board: BoardSettings, key?: string, said?: string) => void }) {
+  const list = isList(board);
+  const root = useRef<HTMLDivElement>(null);
+  /** The card being typed over, or with `card` null, the column a new one is typed into. */
+  const [typing, setTyping] = useState<{ column: number; card: number | null } | null>(null);
+  const [held, setHeld] = useState<{ from: CardSpot; to: CardSpot | null; x: number; y: number; w: number; h: number } | null>(null);
+  const press = useRef<{ from: CardSpot; x: number; y: number; id: number; dx: number; dy: number; w: number; h: number } | null>(null);
+  /** A card moved by keyboard keeps the focus where it lands. */
+  const follow = useRef<CardSpot | null>(null);
+
+  useEffect(() => {
+    if (!follow.current) return;
+    const { column, card } = follow.current;
+    follow.current = null;
+    root.current?.querySelector<HTMLElement>(`[data-column="${column}"] [data-card="${card}"] .card-face`)?.focus();
+  });
+
+  /** The place under the pointer: the column it is over, before the first card whose middle is below it. */
+  const placeAt = (x: number, y: number): CardSpot | null => {
+    for (const el of root.current?.querySelectorAll<HTMLElement>("[data-column]") ?? []) {
+      const r = el.getBoundingClientRect();
+      if (x < r.left || x > r.right) continue;
+      const column = Number(el.dataset.column);
+      const below = [...el.querySelectorAll<HTMLElement>("[data-card]")].find((c) => {
+        const at = c.getBoundingClientRect();
+        return y < at.top + at.height / 2;
+      });
+      return { column, card: below ? Number(below.dataset.card) : board.columns[column].cards.length };
+    }
+    return null;
+  };
+  /** Let go beside itself, or off the board, a card stays where it is. */
+  const stays = (from: CardSpot, to: CardSpot | null) => !to || (to.column === from.column && (to.card === from.card || to.card === from.card + 1));
+  const drag = (from: CardSpot) => ({
+    onPointerDown(e: PointerEvent<HTMLElement>) {
+      if ((e.pointerType === "mouse" && e.button !== 0) || (e.target as Element).closest(".tick, .card-x, textarea")) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      press.current = { from, x: e.clientX, y: e.clientY, id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height };
+    },
+    onPointerMove(e: PointerEvent<HTMLElement>) {
+      const p = press.current;
+      if (p?.id !== e.pointerId || (!held && Math.hypot(e.clientX - p.x, e.clientY - p.y) < CLICK_PX)) return;
+      if (!held) e.currentTarget.setPointerCapture?.(e.pointerId);
+      setHeld({ from: p.from, to: placeAt(e.clientX, e.clientY), x: e.clientX - p.dx, y: e.clientY - p.dy, w: p.w, h: p.h });
+    },
+    onPointerUp(e: PointerEvent<HTMLElement>) {
+      if (press.current?.id !== e.pointerId) return;
+      press.current = null;
+      if (!held) return;
+      setHeld(null);
+      if (!stays(held.from, held.to)) onChange(moveCard(board, held.from, held.to!));
+    },
+    onPointerCancel() {
+      press.current = null;
+      setHeld(null);
+    },
+  });
+
+  const moveByKey = (e: KeyboardEvent, from: CardSpot) => {
+    const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!e.altKey || !by) return;
+    e.preventDefault();
+    const column = from.column + by[0];
+    if (!board.columns[column]) return;
+    const length = board.columns[column].cards.length;
+    const card = by[0] ? Math.min(from.card, length) : from.card + by[1];
+    if (card < 0 || (!by[0] && card >= length)) return;
+    follow.current = { column, card };
+    onChange(moveCard(board, from, { column, card: by[1] > 0 ? card + 1 : card }));
+  };
+
+  // The cards make room where the one in hand will go. It is out of the list meanwhile, so that nothing else moves.
+  const target = held && (stays(held.from, held.to) ? held.from : held.to);
+  const gap = (column: number, card: number) => target?.column === column && target.card === card && <li className="gap" aria-hidden="true" style={{ height: held!.h }} />;
+  return (
+    <div className="board" ref={root} data-list={list || undefined} data-dragging={held ? true : undefined}>
+      <input
+        className="board-name"
+        aria-label="Board name"
+        value={board.name}
+        placeholder="Board"
+        autoFocus={isNew}
+        onFocus={(e) => isNew && e.target.select()}
+        onChange={(e) => onChange({ ...board, name: e.target.value }, "name")}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.currentTarget.blur();
+          if (board.columns.every((c) => c.cards.length === 0)) setTyping({ column: 0, card: null });
+        }}
+      />
+      <div className="columns">
+        {board.columns.map((column, c) => {
+          const done = isDone(board, c);
+          const remove = (spot: CardSpot) => onChange(setCard(board, spot, ""), undefined, `Deleted “${column.cards[spot.card]}”.`);
+          return (
+            <section key={c} className="column" data-column={c} data-done={done || undefined} aria-label={list ? "Cards" : column.name}>
+              {!list && (
+                <div className="column-head">
+                  <input
+                    className="column-name"
+                    aria-label="Column name"
+                    value={column.name}
+                    onChange={(e) => onChange({ ...board, columns: board.columns.map((k, i) => (i === c ? { ...k, name: e.target.value } : k)) }, `column ${c}`)}
+                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                  />
+                  {column.cards.length > 0 && <span className="count">{column.cards.length}</span>}
+                </div>
+              )}
+              <ul>
+                {column.cards.map((text, i) => {
+                  const spot = { column: c, card: i };
+                  return (
+                    <Fragment key={i}>
+                      {gap(c, i)}
+                      <li className="card" data-card={i} data-held={(held?.from.column === c && held.from.card === i) || undefined} {...drag(spot)}>
+                        <button type="button" className="tick" role="checkbox" aria-checked={done} aria-label={text} title={done ? "Not done after all" : "Done"} onClick={() => onChange(tickCard(board, spot), undefined, list ? `Done: “${text}”.` : undefined)}>
+                          <Icon glyph={GLYPH.check} />
+                        </button>
+                        {typing?.column === c && typing.card === i ? (
+                          <CardText text={text} label="Card" onSave={(next) => (next === "" ? remove(spot) : next !== text && onChange(setCard(board, spot, next)), setTyping(null))} onDone={() => setTyping(null)} />
+                        ) : (
+                          <button type="button" className="card-face" title="Click to change it, or drag it" onClick={() => setTyping(spot)} onKeyDown={(e) => moveByKey(e, spot)}>
+                            {text}
+                          </button>
+                        )}
+                        <button type="button" className="card-x" aria-label={`Delete ${text}`} title="Delete" onClick={() => remove(spot)}>
+                          <Icon glyph={GLYPH.cancel} />
+                        </button>
+                      </li>
+                    </Fragment>
+                  );
+                })}
+                {gap(c, column.cards.length)}
+              </ul>
+              {typing?.column === c && typing.card === null ? (
+                <div className="card">
+                  <span className="tick" aria-hidden="true" />
+                  {/* Stays open after Enter, for the next one. */}
+                  <CardText text="" label={list ? "New card" : `New card in ${column.name}`} onSave={(text) => (text ? onChange(addCard(board, c, text)) : setTyping(null))} onDone={() => setTyping(null)} />
+                </div>
+              ) : (
+                <button type="button" className="add-card" onClick={() => setTyping({ column: c, card: null })}>
+                  <Icon glyph={GLYPH.add} />
+                  Add a card
+                </button>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      {held && (
+        <div className="card in-hand" aria-hidden="true" style={{ left: held.x, top: held.y, width: held.w }}>
+          <span className="tick" />
+          <span className="card-face">{board.columns[held.from.column].cards[held.from.card]}</span>
+        </div>
+      )}
+    </div>
+  );
+}

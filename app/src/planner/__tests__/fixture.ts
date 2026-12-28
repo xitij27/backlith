@@ -1,21 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { fireEvent, screen } from "@testing-library/react";
+import { vi } from "vitest";
+import type { Api } from "../../api";
+import type { BoardColumn } from "../../generated/BoardColumn";
+import type { CalendarSource } from "../../generated/CalendarSource";
 import type { DesktopIcon } from "../../generated/DesktopIcon";
 import type { Layout } from "../../generated/Layout";
+import type { PlannedEvent } from "../../generated/PlannedEvent";
 import type { PlannerState } from "../../generated/PlannerState";
 import type { RenderInput } from "../../generated/RenderInput";
 import mockup from "../../render/__tests__/mockup-week.json";
 
 const input = mockup as unknown as RenderInput;
-
-/** The component's row in the list, once the planner has loaded. The list opens first, from another one's page too. */
-export async function itemRow(name: string): Promise<HTMLElement> {
-  await screen.findByRole("button", { name: "Restore" });
-  const back = screen.queryByRole("button", { name: "Back to your components" });
-  if (back) fireEvent.click(back);
-  return screen.getByRole("button", { name: new RegExp(`^${name}.* · `) });
-}
-export const openItem = async (name: string) => fireEvent.click(await itemRow(name));
 
 export const ICON_NAMES = ["Recycle Bin", "Projects", "Downloads", "Notes.txt", "Report.pdf", "Photos", "Terminal", "Music"];
 
@@ -23,6 +19,7 @@ export function icons(): DesktopIcon[] {
   return ICON_NAMES.map((n, i) => ({ id: `C:\\Users\\me\\Desktop\\${n}`, name: n, position: { x: 0, y: i * 100 } }));
 }
 
+/** A calendar and an icon zone, "Downloads", that fill the screen; the week of 23 to 29 November 2026. */
 export function plannerState(layout: Layout = structuredClone(input.layout)): PlannerState {
   return {
     settings: { version: 1, layout, calendars: structuredClone(input.calendars), startAtSignIn: true, paused: false },
@@ -32,8 +29,8 @@ export function plannerState(layout: Layout = structuredClone(input.layout)): Pl
     grid: { cellW: 100, cellH: 100, scale: 1 },
     week: structuredClone(input.week),
     sources: [],
-    autoArrange: true,
-    alignToGrid: true,
+    autoArrange: false,
+    alignToGrid: false,
     firstRun: false,
     iconsLeftAlone: false,
   };
@@ -48,3 +45,81 @@ export function twoZones(): Layout {
   layout.items.push({ id: "zone-2", rect: { x: 1600 / 1920, y: 0, w: 300 / 1920, h: 328 / 1032 }, item: { kind: "iconZone", name: "Inbox", takesNewIcons: false, iconOrder: [] } });
   return layout;
 }
+
+export const columns = (todo: string[], doing: string[], done: string[]): BoardColumn[] => [
+  { name: "To do", cards: todo },
+  { name: "Doing", cards: doing },
+  { name: "Done", cards: done },
+];
+
+/** `twoZones` with two boards as well, "Internship" and "House". */
+export function withBoards(house = columns(["Laundry"], [], [])): Layout {
+  const layout = twoZones();
+  layout.items.push(
+    { id: "work", rect: { x: 0.8, y: 412 / 1032, w: 0.2, h: 310 / 1032 }, item: { kind: "board", name: "Internship", columns: columns(["Report", "Email Sam"], ["Slides"], ["Contract"]) } },
+    { id: "home", rect: { x: 0.8, y: 722 / 1032, w: 0.2, h: 310 / 1032 }, item: { kind: "board", name: "House", columns: house } },
+  );
+  return layout;
+}
+
+/** A stand-in for the core. It keeps what it is given, and draws the wallpaper at once; `calls` are its changes to the desktop, in order. */
+export function fakeCore(start: Partial<PlannerState> = {}, planned: PlannedEvent[] = [], extra: Partial<Record<keyof Api, unknown>> = {}) {
+  const core = { state: { ...plannerState(), ...start }, planned, calls: [] as string[] };
+  const hear = { drawing: () => {}, drawn: (_problem: string | null) => {}, paused: () => {}, close: () => false as boolean };
+  const listen = <K extends keyof typeof hear>(what: K) => vi.fn(async (handler: (typeof hear)[K]) => ((hear[what] = handler), () => {}));
+  const set = (patch: Partial<PlannerState["settings"]>) => (core.state = { ...core.state, settings: { ...core.state.settings, ...patch } });
+  const draw = () => {
+    if (core.state.firstRun || core.state.settings.paused) return;
+    hear.drawing();
+    hear.drawn(null);
+  };
+  /** A change to the desktop, which is then drawn. */
+  const change = <A extends unknown[]>(name: string, make: (...args: A) => void) =>
+    vi.fn(async (...args: A) => {
+      core.calls.push(name);
+      make(...args);
+      setTimeout(draw, 0);
+    });
+  const add = (source: CalendarSource) => (set({ calendars: [...core.state.settings.calendars, source] }), draw(), { id: source.id, ok: true, message: null, eventCount: 3 });
+  const api = {
+    plannerState: vi.fn(async () => structuredClone(core.state)),
+    saveLayout: change("save", (layout: Layout) => void set({ layout: structuredClone(layout) })),
+    applyLayout: change("place icons", () => void (core.state = { ...core.state, firstRun: false, iconsLeftAlone: false, autoArrange: false, alignToGrid: false })),
+    applyWithoutMovingIcons: change("leave icons", () => void (core.state = { ...core.state, firstRun: false, iconsLeftAlone: true })),
+    plannedEvents: vi.fn(async () => structuredClone(core.planned)),
+    savePlannedEvents: change("events", (events: PlannedEvent[]) => void (core.planned = structuredClone(events))),
+    previewWeek: vi.fn(async () => structuredClone(core.state.week)),
+    setStartAtSignIn: vi.fn(async (startAtSignIn: boolean) => void set({ startAtSignIn })),
+    saveBasePicture: vi.fn(async () => "C:\\base\\picture-1.png"),
+    recentPictures: vi.fn(async () => []),
+    assetUrl: (path: string) => `asset:${path}`,
+    putIconsBack: vi.fn(async () => void (core.state = { ...core.state, iconsLeftAlone: true })),
+    restoreWallpaper: vi.fn(async () => (set({ paused: true }), true)),
+    pause: vi.fn(async () => void set({ paused: true })),
+    resume: vi.fn(async () => (set({ paused: false }), draw())),
+    onPausedChanged: listen("paused"),
+    onDrawing: listen("drawing"),
+    onDrawn: listen("drawn"),
+    onCloseRequested: listen("close"),
+    closeWindow: vi.fn(async () => {}),
+    openCalendarPage: vi.fn(async () => {}),
+    addLink: vi.fn(async (name: string, color: string) => add({ id: `link-${name}`, name, color, enabled: true, kind: { kind: "link" } })),
+    upload: vi.fn(async (fileName: string) => add({ id: "file", name: "Uni", color: "#E06C9F", enabled: true, kind: { kind: "icsFile", file: fileName } })),
+    updateSource: vi.fn(async (id: string, name: string, color: string, enabled: boolean) => void set({ calendars: core.state.settings.calendars.map((c) => (c.id === id ? { ...c, name, color, enabled } : c)) })),
+    removeSource: vi.fn(async (id: string) => void set({ calendars: core.state.settings.calendars.filter((c) => c.id !== id) })),
+    llmPrompt: vi.fn(async () => "PROMPT"),
+  };
+  return Object.assign(core, { api: { ...api, ...extra } as unknown as Api & typeof api, hear, item: (id: string) => core.state.settings.layout.items.find((i) => i.id === id) });
+}
+
+/** What a real press does: down, a move, and up. */
+export function drag(el: Element, from: [number, number], to: [number, number], pointerType = "mouse") {
+  fireEvent.pointerDown(el, { clientX: from[0], clientY: from[1], pointerId: 1, pointerType, button: 0 });
+  fireEvent.pointerMove(el, { clientX: to[0], clientY: to[1], pointerId: 1, pointerType });
+  fireEvent.pointerUp(el, { clientX: to[0], clientY: to[1], pointerId: 1, pointerType });
+}
+export const press = (el: Element) => drag(el, [10, 10], [10, 10]);
+
+/** The row in the sidebar, once the planner has loaded. A board's has its number of cards after the name. */
+export const row = (name: string) => screen.findByRole("button", { name: new RegExp(`^${name}( \\d+)?$`) });
+export const open = async (name: string) => fireEvent.click(await row(name));

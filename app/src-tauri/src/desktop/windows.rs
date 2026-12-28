@@ -371,6 +371,15 @@ pub fn notify(title: &str, text: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Opens a web page in the user's browser.
+pub fn open_in_browser(url: &str) -> anyhow::Result<()> {
+    use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+    let result = unsafe { ShellExecuteW(None, windows::core::w!("open"), &HSTRING::from(url), None, None, SW_SHOWNORMAL) };
+    // Above 32 is success, says its documentation.
+    anyhow::ensure!(result.0 as usize > 32, "Windows could not open your browser.");
+    Ok(())
+}
+
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 
 /// Sets or deletes a value under the current user's `Run` key: a program

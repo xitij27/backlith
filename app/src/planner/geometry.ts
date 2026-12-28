@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Planner maths. snapRect and placeIcons follow backlith-core's
-// snap_to_grid and plan_icons, so the preview matches what Apply does;
+// snap_to_grid and plan_icons, so the preview matches the real desktop;
 // the core stays the authority when icons are really moved.
 import type { DesktopIcon } from "../generated/DesktopIcon";
 import type { IconGrid } from "../generated/IconGrid";

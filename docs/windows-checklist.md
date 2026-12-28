@@ -7,35 +7,39 @@ Before you start: note the Windows version and system type (Settings › System 
 ## Install
 
 - [ ] Run `Backlith_<version>_x64-setup.exe` (or `_arm64-` on ARM). **Expect:** no admin prompt; Backlith installs to `%LOCALAPPDATA%\Backlith`, with a Start menu shortcut, **no** Desktop shortcut (the finish page's "Create desktop shortcut" box starts unticked), and an installed-apps entry "Backlith <version>" by "Kshitij Parashar". SmartScreen may warn, because v1 is unsigned.
-- [ ] Start Backlith. **Expect:** the planner opens, centred and fully drawn, and Backlith appears in the tray (maybe behind the **^** arrow).
+- [ ] Start Backlith. **Expect:** the planner opens, centred and fully drawn, asking what you'd like on your desktop, and Backlith appears in the tray (maybe behind the **^** arrow). Nothing on the desktop has changed.
+- [ ] Switch the board on and the icon zone off and on. **Expect:** the picture of your screen follows. With Auto arrange or "Align icons to grid" on in Windows, a line says that Backlith turns off Windows' own arranging, but only while the icon zone is on.
+- [ ] Press "Put it on my desktop". **Expect:** the wallpaper changes within about a second, the icons go into their zone (below its name, not on it), and the planner asks where your calendar is.
 - [ ] Start it again from the Start menu. **Expect:** the planner comes forward; no second Backlith is running (Task Manager).
 
 ## The planner
 
 - [ ] **Expect:** the preview shows the screen with the taskbar drawn like a Windows taskbar (Start, search, app icons, tray, clock, and the word "Taskbar") on the edge where yours is.
-- [ ] Drag and resize the calendar and a zone. **Expect:** they snap to the icon grid, can't overlap, and stay above the taskbar. A plain click moves nothing; it marks the component in the list. A double-click opens it.
-- [ ] In the sidebar, click the calendar, a board, an icon zone and Background in turn, going back each time. **Expect:** the calendar and the board fill the left side, the other two keep the screen there, and the change is smooth. Back returns to the list.
-- [ ] Open the calendar, choose Remove from desktop, and press Apply. **Expect:** the wallpaper has no calendar, and a reminder still shows. Add it again from the list and press Apply: it is back with all its calendars.
-- [ ] Add a calendar link (a real secret ICS address). **Expect:** it reports its events; it's stored in Credential Manager, not in `%APPDATA%\Backlith\settings.json`. Try a very long link too.
-- [ ] Upload a timetable (`schemas/schedule-v1.example.json`) and a broken one. **Expect:** the good one shows in the week; the broken one gives exact errors, and "Copy errors" copies them.
-- [ ] Untick and tick "Start Backlith when I sign in to Windows". **Expect:** the `Backlith` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` goes and comes back, pointing at the installed exe.
-
-- [ ] Calendar › "Days shown": try "Today", "Next 3 days" and "Next 28 days". **Expect:** one column, three columns, and four rows of weeks with today first.
+- [ ] Drag and resize the calendar and a zone on My desktop. **Expect:** they snap to the icon grid, can't overlap, and stay above the taskbar. The real desktop follows within about a second, the icons with their zone. The window says "Updating your desktop" until then, and the light behind the screen swells when it's done.
+- [ ] Click the calendar, a board and an icon zone, on the picture and in the sidebar, then Background, Settings and My desktop. **Expect:** each opens with one click, and the change is smooth. A plain click moves nothing.
+- [ ] Undo and redo the last few changes with the buttons and with Ctrl+Z and Ctrl+Y. **Expect:** the desktop follows each time.
+- [ ] Open the calendar and choose Remove from desktop. **Expect:** the wallpaper has no calendar, and a reminder still shows. Add it again on My desktop: it is back with all its calendars.
+- [ ] Calendar › Connect a calendar › Google Calendar › "Open Google Calendar's settings", and the same for Outlook. **Expect:** the page opens in your own browser, and the steps match what it shows.
+- [ ] Paste a real secret ICS address. **Expect:** it connects by itself and says how many events it has; it's stored in Credential Manager, not in `%APPDATA%\Backlith\settings.json`. Try a very long link too.
+- [ ] Connect a calendar › A calendar file: drop a timetable from Explorer onto the page (`schemas/schedule-v1.example.json`), and choose a broken one. **Expect:** the good one shows in the week; the broken one gives exact errors.
+- [ ] Settings: switch "Start with Windows" off and on. **Expect:** the `Backlith` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` goes and comes back, pointing at the installed exe.
+- [ ] Calendar › Look › "From today": 1, 3 and 28 days. **Expect:** one column, three columns, and four rows of weeks with today first.
+- [ ] Turn on a contrast theme (Settings › Accessibility). **Expect:** what is open, switched on and ticked can still be told apart.
 
 ## Events, reminders and boards
 
-- [ ] Open the calendar and add an event two minutes from now with "Remind me: At the time". **Expect:** as that minute starts, a Windows notification with the title and "Now", which stays until you press Snooze or Dismiss. Snooze brings it back.
+- [ ] Open the calendar and add an event two minutes from now that reminds you "At the time". **Expect:** as that minute starts, a Windows notification with the title and "Now", which stays until you press Snooze or Dismiss. Snooze brings it back.
 - [ ] Add one that repeats every day with a reminder a few minutes from now, quit Backlith from the tray, wait until it has passed, and start Backlith. **Expect:** the reminder shows with "… minutes ago", once; quitting and starting again doesn't repeat it.
 - [ ] Click a later repeat of that event. **Expect:** the box shows its first day; "Delete every repeat" removes them all, and Undo brings them back.
-- [ ] Add three boards from the list, open each to name it and give it a card, and press Apply. **Expect:** they sit under each other beside the calendar, on the wallpaper too, with their cards, and the icons stay out of them.
-- [ ] Open a board, add a card, and drag it to Done by mouse and, on a touchscreen, by finger. **Expect:** the wallpaper follows within seconds, without an Apply.
+- [ ] Add three boards on My desktop, and give each a name and a card. **Expect:** they sit under each other beside the calendar, on the wallpaper too, with their cards, and the icons stay out of them.
+- [ ] Open a board, type three cards, tick one off and drag another by mouse and, on a touchscreen, by finger. **Expect:** the wallpaper follows within seconds.
+- [ ] Look › One list. **Expect:** on the wallpaper too, the cards stand right under the board's name, without "To do". A card that is ticked off goes, and Undo brings it back.
 
 - [ ] Connect an AI agent as the README says, with the planner closed, and ask it for a board with three cards and an event with a reminder. **Expect:** the wallpaper shows them within seconds. With the planner open, the agent says to close it first; with Backlith quit, that it isn't running.
-- [ ] Open the planner from the Start menu the moment the agent has changed something, while the wallpaper is being redrawn. Try it a few times. **Expect:** the planner opens each time, and the tray keeps answering.
+- [ ] Open the planner with a click on the tray icon the moment the agent has changed something, while the wallpaper is being redrawn. Try it a few times. **Expect:** the planner opens each time, and the tray keeps answering. A right click shows the menu.
 
-## Apply and the wallpaper
+## The wallpaper
 
-- [ ] Press Apply. **Expect:** if Auto arrange or "Align icons to grid" is on, a dialog names the ones it will turn off. After Continue, icons move into their zones (below each zone's name, not on it), and the wallpaper changes within about a second.
 - [ ] Look at the wallpaper. **Expect:** the calendar over the base picture, today highlighted, the "now" line at the right time, a soft panel behind each zone, nothing clipped.
 - [ ] Watch the next redraws (every 5 minutes). **Expect:** a clean change, with no fade or flash.
 - [ ] Change the wallpaper yourself in Settings. **Expect:** at the next redraw Backlith pauses instead of changing it back, and the tray's tooltip says why. Untick Pause: the calendar comes back.
@@ -56,15 +60,15 @@ Before you start: note the Windows version and system type (Settings › System 
 
 ## Undo and uninstall
 
-- [ ] Tray › "Put my icons back". **Expect:** every icon goes back to where it was before the first Apply, and Auto arrange and "Align icons to grid" come back if they were on.
-- [ ] With the planner open, change the wallpaper in Settings and wait for the next redraw. **Expect:** the planner shows "Backlith is paused" with Resume at once, without reopening it.
+- [ ] Tray › "Put my icons back". **Expect:** every icon goes back to where it was before Backlith, and Auto arrange and "Align icons to grid" come back if they were on.
+- [ ] Open an icon zone in the planner after that. **Expect:** the picture shows the icons where they really are, and "Place my icons here" moves them into the zones, there and on the desktop.
+- [ ] With the planner open, change the wallpaper in Settings and wait for the next redraw. **Expect:** the planner shows "Backlith is off. Switch it on" at once, without reopening it.
 - [ ] Tray › "Restore my old wallpaper". **Expect:** the old wallpaper is back, and Backlith is paused (Pause ticked).
-- [ ] Planner › Restore › "Restore my old wallpaper". **Expect:** the old wallpaper is back, the planner shows "Backlith is paused" with Resume, and the tray's Pause is ticked. Press Resume. **Expect:** the bar goes, the calendar wallpaper comes back within seconds, and Pause is unticked.
-- [ ] On a fresh install with "Align icons to grid" on, choose "Save without moving icons" at the first Apply. **Expect:** the calendar wallpaper appears within seconds; icons, Auto arrange and "Align icons to grid" stay as they were, also after an Explorer restart.
-- [ ] Restore my old wallpaper, then press Apply in the planner. **Expect:** the calendar wallpaper comes back and the paused bar goes.
-- [ ] In the planner, change the style without applying, then close the window. **Expect:** "Close without applying?". "Keep editing" keeps the window; closing again and choosing "Close without applying" closes it. With no unapplied changes, the window closes without asking.
+- [ ] Planner › Settings › "Put my old wallpaper back". **Expect:** the old wallpaper is back, the planner says "Backlith is off. Switch it on", and the tray's Pause is ticked. Move a zone, then press that button. **Expect:** Backlith's wallpaper comes back within seconds, the icons are in the zone's new place, and Pause is unticked.
+- [ ] On a fresh install with "Align icons to grid" on, switch the icon zone off before "Put it on my desktop". **Expect:** the calendar wallpaper appears within seconds; icons, Auto arrange and "Align icons to grid" stay as they were, also after an Explorer restart.
+- [ ] In the planner, change the style and close the window at once. **Expect:** it closes, and the wallpaper has the new style.
 - [ ] Uninstall from Settings › Apps, answer Yes to putting things back, and tick "delete app data". **Expect:**
-  - put back: the icons, wallpaper and both settings, as before the first Apply
+  - put back: the icons, wallpaper and both settings, as before Backlith
   - removed: Backlith stopped, and the `Run` value, `%LOCALAPPDATA%\Backlith`, `%APPDATA%\Backlith`, the shortcut and the installed-apps entry are all gone
 
 ## Automatic update

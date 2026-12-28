@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The desktop icons, drawn as labelled outlines where they will sit.
-// Drag one into a zone to move it there.
+// Drag one into a zone to move it there; without `onDrop` they stay where they are.
 import { useState } from "react";
 import type { DesktopIcon } from "../generated/DesktopIcon";
 import type { IconGrid } from "../generated/IconGrid";
@@ -49,17 +49,16 @@ export function iconGlyph(icon: DesktopIcon): number {
   return FILE_KINDS.find(([exts]) => exts.includes(ext))?.[1] ?? 0xe8a5; // document
 }
 
-function Icon({ icon, at, grid, origin, scale, onDrop, onTap, onOpen }: { icon: DesktopIcon; at: PointPx; grid: IconGrid; origin: { x: number; y: number }; scale: number; onDrop: (id: string, center: PointPx) => void; onTap?: (center: PointPx) => void; onOpen?: (center: PointPx) => void }) {
+function Icon({ icon, at, grid, origin, scale, onDrop, onTap }: { icon: DesktopIcon; at: PointPx; grid: IconGrid; origin: { x: number; y: number }; scale: number; onDrop?: (id: string, center: PointPx) => void; onTap?: (center: PointPx) => void }) {
   const [offset, setOffset] = useState<[number, number] | null>(null);
   const drag = usePointerDrag({
     scale,
-    onMove: (dx, dy) => setOffset([dx, dy]),
+    onMove: (dx, dy) => onDrop && setOffset([dx, dy]),
     onEnd: (dx, dy) => {
       setOffset(null);
-      if (dx !== 0 || dy !== 0) onDrop(icon.id, { x: at.x + dx + grid.cellW / 2, y: at.y + dy + grid.cellH / 2 });
-      // A click without a drag means the zone under it: icons cover their zone's frame.
-      else onTap?.({ x: at.x + grid.cellW / 2, y: at.y + grid.cellH / 2 });
+      if (dx !== 0 || dy !== 0) onDrop?.(icon.id, { x: at.x + dx + grid.cellW / 2, y: at.y + dy + grid.cellH / 2 });
     },
+    onClick: () => onTap?.({ x: at.x + grid.cellW / 2, y: at.y + grid.cellH / 2 }),
   });
   const [dx, dy] = offset ?? [0, 0];
   return (
@@ -69,7 +68,6 @@ function Icon({ icon, at, grid, origin, scale, onDrop, onTap, onOpen }: { icon: 
       className="desk-icon"
       data-dragging={offset ? true : undefined}
       {...drag}
-      onDoubleClick={() => onOpen?.({ x: at.x + grid.cellW / 2, y: at.y + grid.cellH / 2 })}
       style={{
         left: `${(at.x + dx - origin.x) * scale}px`,
         top: `${(at.y + dy - origin.y) * scale}px`,
@@ -78,19 +76,21 @@ function Icon({ icon, at, grid, origin, scale, onDrop, onTap, onOpen }: { icon: 
         zIndex: offset ? 3 : 2,
       }}
     >
-      <span className="glyph icon" aria-hidden="true" style={{ fontSize: Math.max(8, grid.cellW * scale * 0.3) }}>
+      <span className="icon" aria-hidden="true" style={{ fontSize: grid.cellW * scale * 0.48 }}>
         {String.fromCharCode(iconGlyph(icon))}
       </span>
-      <span className="name">{icon.name}</span>
+      <span className="name" style={{ fontSize: 12 * grid.scale * scale }}>
+        {icon.name}
+      </span>
     </div>
   );
 }
 
-export function IconLayer(props: { icons: DesktopIcon[]; positions: Map<string, PointPx>; grid: IconGrid; origin: { x: number; y: number }; scale: number; onDrop: (id: string, center: PointPx) => void; onTap?: (center: PointPx) => void; onOpen?: (center: PointPx) => void }) {
+export function IconLayer(props: { icons: DesktopIcon[]; positions: Map<string, PointPx>; grid: IconGrid; origin: { x: number; y: number }; scale: number; onDrop?: (id: string, center: PointPx) => void; onTap?: (center: PointPx) => void }) {
   return (
     <>
       {props.icons.map((icon) => (
-        <Icon key={icon.id} icon={icon} at={props.positions.get(icon.id) ?? icon.position} grid={props.grid} origin={props.origin} scale={props.scale} onDrop={props.onDrop} onTap={props.onTap} onOpen={props.onOpen} />
+        <Icon key={icon.id} icon={icon} at={props.positions.get(icon.id) ?? icon.position} grid={props.grid} origin={props.origin} scale={props.scale} onDrop={props.onDrop} onTap={props.onTap} />
       ))}
     </>
   );

@@ -415,7 +415,7 @@ pub fn check_schedule(bytes: &[u8]) -> Result<ScheduleFile, Vec<ScheduleError>> 
 fn event_dates(when: &When, from: NaiveDate, to: NaiveDate) -> Vec<NaiveDate> {
     match when {
         When::Once { date } => vec![*date],
-        // Keep in step with `happensOn` in app/src/planner/EventDialog.tsx.
+        // Keep in step with `happensOn` in app/src/planner/events.ts.
         When::Every { repeat, first, until } => (*first)
             .max(from)
             .iter_days()

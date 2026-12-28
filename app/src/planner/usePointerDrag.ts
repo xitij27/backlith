@@ -5,10 +5,10 @@ import { useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
 /** A press let go within this many CSS px of where it began is a click, not a drag: hands and fingers shake. */
-const CLICK_PX = 4;
+export const CLICK_PX = 4;
 
-/** `onEnd` gets 0, 0 for a click, and when the press was cancelled. */
-export function usePointerDrag(opts: { scale: number; onMove: (dx: number, dy: number) => void; onEnd: (dx: number, dy: number) => void }) {
+/** `onEnd` gets 0, 0 when nothing is to move: after a click, which `onClick` hears of too, or a press that was cancelled. */
+export function usePointerDrag(opts: { scale: number; onMove: (dx: number, dy: number) => void; onEnd: (dx: number, dy: number) => void; onClick?: () => void }) {
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const delta = (e: ReactPointerEvent) => {
     const s = start.current!;
@@ -30,8 +30,9 @@ export function usePointerDrag(opts: { scale: number; onMove: (dx: number, dy: n
       if (start.current?.id !== e.pointerId) return;
       const [dx, dy] = delta(e);
       start.current = null;
-      if (Math.hypot(dx, dy) * opts.scale < CLICK_PX) opts.onEnd(0, 0);
-      else opts.onEnd(dx, dy);
+      const click = Math.hypot(dx, dy) * opts.scale < CLICK_PX;
+      opts.onEnd(click ? 0 : dx, click ? 0 : dy);
+      if (click) opts.onClick?.();
     },
     onPointerCancel() {
       if (!start.current) return;

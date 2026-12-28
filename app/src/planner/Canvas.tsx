@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The screen at small scale: the live wallpaper preview, a frame over each
-// tool and zone, and the icons where they will sit. Changes go to
-// `onChange`; nothing is applied until the planner's Apply.
+// The user's screen at small scale: the wallpaper as it is drawn, a frame over
+// each component to open, move and resize it by, and the icons where they sit.
 import { useState } from "react";
 import type { Layout } from "../generated/Layout";
 import type { PlannerState } from "../generated/PlannerState";
@@ -12,12 +11,29 @@ import { toFraction, toPx } from "../render/geometry";
 import { Wallpaper } from "../render/Wallpaper";
 import { collides, growToFit, labelPx, moveRect, placeIcons, resizeRect, snapMove, snapRect, type Handle } from "./geometry";
 import { IconLayer } from "./IconLayer";
-import { ItemFrame, type SelectHow } from "./ItemFrame";
-import { Taskbar } from "./Taskbar";
+import { ItemFrame } from "./ItemFrame";
 import { itemName } from "./kinds";
+import { Taskbar } from "./Taskbar";
 
-export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (layout: Layout) => void; viewScale: number; selectedId?: string | null; onSelect?: (id: string, how: SelectHow) => void; locale?: string; baseImageUrl?: string; onOverlap?: () => void }) {
-  const { state, layout, onChange, viewScale: k, locale } = props;
+type Props = {
+  state: PlannerState;
+  layout: Layout;
+  onChange: (layout: Layout) => void;
+  viewScale: number;
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+  onOpen?: (id: string) => void;
+  onRemove?: (id: string) => void;
+  locale?: string;
+  /** Whether icons go along with their zones. If not, they show where Windows has them. */
+  iconsFollow?: boolean;
+  baseImageUrl?: string;
+  /** A drop that landed on another component, and so went back. */
+  onOverlap?: () => void;
+};
+
+export function Canvas(props: Props) {
+  const { state, layout, onChange, viewScale: k, locale, iconsFollow = true } = props;
   const { workArea: wa, grid, screen } = state;
   const [live, setLive] = useState<{ id: string; rect: RectPx } | null>(null);
   const [noRoom, setNoRoom] = useState<string | null>(null);
@@ -43,16 +59,17 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
     onChange(withRect(id, r));
   };
 
-  /** The end of a drag. A click (0, 0) moves nothing, not even a component off the icon grid, as after a change of Windows' icon spacing. */
+  /** The end of a press. Without a drag (0, 0) nothing moves, not even a component off the icon grid, as after a change of Windows' icon spacing. */
   const drop = (dx: number, dy: number, change: () => void) => {
     setLive(null);
     if (dx !== 0 || dy !== 0) change();
   };
 
   const zoneAt = (p: PointPx) => items.find(({ item, rect }) => item.item.kind === "iconZone" && p.x >= rect.x && p.x < rect.x + rect.w && p.y >= rect.y && p.y < rect.y + rect.h);
-  const selectZoneAt = (p: PointPx, how: SelectHow) => {
+  // Icons cover their zone, so a click on one opens it.
+  const openZoneAt = (p: PointPx) => {
     const zone = zoneAt(p);
-    if (zone) props.onSelect?.(zone.item.id, how);
+    if (zone) props.onOpen?.(zone.item.id);
   };
 
   const dropIcon = (iconId: string, center: PointPx) => {
@@ -72,7 +89,7 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
   };
 
   return (
-    <div className="screen" style={{ width: screen.w * k, height: screen.h * k }}>
+    <div className="slab screen" style={{ width: screen.w * k, height: screen.h * k }}>
       <div aria-hidden="true" data-testid="preview" style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k * grid.scale})`, transformOrigin: "0 0", pointerEvents: "none" }}>
         <Wallpaper input={input} baseImageUrl={layout.base.kind === "image" ? props.baseImageUrl : undefined} locale={locale} />
       </div>
@@ -91,19 +108,22 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
             scale={k}
             selected={props.selectedId === item.id}
             invalid={live?.id === item.id && collides(live.rect, others(item.id))}
-            onSelect={(how) => props.onSelect?.(item.id, how)}
+            onSelect={() => props.onSelect?.(item.id)}
+            onOpen={() => props.onOpen?.(item.id)}
+            onRemove={() => props.onRemove?.(item.id)}
             onMove={(dx, dy) => setLive({ id: item.id, rect: snapMove(moveRect(rect, dx, dy, wa), wa, grid) })}
             onMoveEnd={(dx, dy) => drop(dx, dy, () => commit(item.id, snapMove(moveRect(rect, dx, dy, wa), wa, grid), rect))}
             onResize={(h: Handle, dx, dy) => setLive({ id: item.id, rect: snapRect(resizeRect(rect, h, dx, dy, minSize, wa), wa, grid) })}
             onResizeEnd={(h: Handle, dx, dy) => drop(dx, dy, () => commit(item.id, snapRect(resizeRect(rect, h, dx, dy, minSize, wa), wa, grid), rect))}
+            towardsLeft={rect.x + rect.w / 2 > screen.x + screen.w / 2}
             step={{ w: grid.cellW, h: grid.cellH }}
           />
         );
       })}
-      <IconLayer icons={state.icons} positions={placement.positions} grid={grid} origin={screen} scale={k} onDrop={dropIcon} onTap={(p) => selectZoneAt(p, "press")} onOpen={(p) => selectZoneAt(p, "open")} />
+      <IconLayer icons={state.icons} positions={iconsFollow ? placement.positions : new Map()} grid={grid} origin={screen} scale={k} onDrop={iconsFollow ? dropIcon : undefined} onTap={openZoneAt} />
       {items.map(({ item, rect }) => {
         const extra = placement.overflow.get(item.id)?.length ?? 0;
-        if (item.item.kind !== "iconZone" || extra === 0) return null;
+        if (item.item.kind !== "iconZone" || extra === 0 || !iconsFollow) return null;
         const total = (placement.lists.get(item.id)?.length ?? 0);
         const grow = () => {
           const r = growToFit(rect, total, grid, wa, others(item.id));
@@ -117,10 +137,10 @@ export function Canvas(props: { state: PlannerState; layout: Layout; onChange: (
         return (
           <div key={`over-${item.id}`} className="overflow" style={{ left: (rect.x - screen.x) * k, top: (rect.y + rect.h - screen.y) * k + 4 }}>
             <span>{extra === 1 ? "1 icon doesn't fit" : `${extra} icons don't fit`}</span>
-            <button type="button" className="btn accent small" onClick={grow}>
+            <button type="button" className="btn main" onClick={grow}>
               Make bigger
             </button>
-            {noRoom === item.id && <span className="bad">No room to grow this zone.</span>}
+            {noRoom === item.id && <span className="bad">There's no room around it.</span>}
           </div>
         );
       })}

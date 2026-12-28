@@ -137,11 +137,11 @@ fn tools() -> Value {
         ),
         tool(
             "change_cards",
-            "Add, move or remove cards on one board. To reword a card, remove it and put the new text in the same call. If any part is wrong, nothing is changed.",
+            "Add, move or remove cards on one board. To reword a card, remove it and put the new text in the same call. A board with only one column is a list of what's to do: remove a card there once it's done. If any part is wrong, nothing is changed.",
             changes.clone(),
             json!({
                 "board": text("The board's name, from get_overview."),
-                "put": { "type": "array", "description": "Cards to add, or to move there if the board already has a card with that text.", "items": { "type": "object", "properties": { "text": text("A few words: about 40 characters show on the wallpaper."), "column": text("To do, Doing or Done.") }, "required": ["text", "column"] } },
+                "put": { "type": "array", "description": "Cards to add, or to move there if the board already has a card with that text.", "items": { "type": "object", "properties": { "text": text("A few words: about 40 characters show on the wallpaper."), "column": text("One of the board's columns, usually To do, Doing or Done.") }, "required": ["text", "column"] } },
                 "remove": { "type": "array", "items": { "type": "string" }, "description": "The texts of cards to remove." }
             }),
             json!(["board"]),
@@ -183,7 +183,7 @@ pub fn call(core: &AppCore, planner_open: bool, tool: &str, args: Value, now: Na
         return overview(core, args, now);
     }
     if !core.is_applied() {
-        return Err("Backlith isn't set up yet. Ask the user to open it, choose their settings and press Apply once.".into());
+        return Err("Backlith isn't set up yet. Ask the user to open it, choose what they want and press “Put it on my desktop”.".into());
     }
     // As for updates: a layout or an event being edited there would overwrite this change, or this one it.
     if planner_open {
@@ -396,8 +396,8 @@ fn change_cards(core: &AppCore, args: Value) -> Result<String, String> {
             continue;
         }
         take(&mut columns, text);
-        // Last, or first in the last column, as in the planner: the newest thing done shows.
-        let at = if to == columns.len() - 1 { 0 } else { columns[to].cards.len() };
+        // Last, or first in the last of several columns, as in the planner: the newest thing done shows.
+        let at = if columns.len() > 1 && to == columns.len() - 1 { 0 } else { columns[to].cards.len() };
         columns[to].cards.insert(at, text.trim().to_string());
     }
     core.save_cards(HashMap::from([(id.to_string(), columns)]))?;

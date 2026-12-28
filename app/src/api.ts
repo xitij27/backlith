@@ -4,7 +4,6 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { ApplyResult } from "./generated/ApplyResult";
-import type { BoardColumn } from "./generated/BoardColumn";
 import type { CalendarToolSettings } from "./generated/CalendarToolSettings";
 import type { Layout } from "./generated/Layout";
 import type { PlannedEvent } from "./generated/PlannedEvent";
@@ -29,14 +28,21 @@ export const api = {
   putIconsBack: () => invoke<void>("put_icons_back"),
   /** Resolves to false when there was no picture to put back and Windows' plain background was shown instead. */
   restoreWallpaper: () => invoke<boolean>("restore_wallpaper"),
-  /** Redraws again after a pause, and ticks the tray's Pause item off. */
+  /** Leaves the wallpaper as it is until `resume`; the tray's Pause item follows both. */
+  pause: () => invoke<void>("pause"),
   resume: () => invoke<void>("resume"),
   /** Calls `handler` when Backlith pauses or resumes, from the tray or by itself. */
   onPausedChanged: (handler: () => void) => listen("paused-changed", handler),
+  /** Calls `handler` when the wallpaper starts being drawn again. */
+  onDrawing: (handler: () => void) => listen("drawing", handler),
+  /** Calls `handler` when it is on the desktop, or with why it can't be. */
+  onDrawn: (handler: (problem: string | null) => void) => listen<string | null>("drawn", (e) => handler(e.payload)),
   /** Calls `handler` when the user closes the planner; it returns true to keep the window open. */
   onCloseRequested: (handler: () => boolean) => getCurrentWindow().onCloseRequested((e) => (handler() ? e.preventDefault() : undefined)),
   /** Closes the planner without asking again. */
   closeWindow: () => getCurrentWindow().destroy(),
+  /** Opens the page where a calendar's link is, in the user's own browser. */
+  openCalendarPage: (page: "google" | "outlook") => invoke<void>("open_calendar_page", { page }),
   addLink: (name: string, color: string, url: string) => invoke<SourceStatus>("add_link", { name, color, url }),
   /** Rejects with an UploadError. */
   upload: (fileName: string, bytes: Uint8Array, replace: boolean) => invoke<SourceStatus>("upload", { fileName, bytes: Array.from(bytes), replace }),
@@ -50,8 +56,6 @@ export const api = {
   plannedEvents: () => invoke<PlannedEvent[]>("planned_events"),
   /** Replaces them all; rejects with the schedule checker's errors, one per line. */
   savePlannedEvents: (events: PlannedEvent[]) => invoke<void>("save_planned_events", { events }),
-  /** Saves the cards of boards that are on the saved layout: each board's columns by its item id. */
-  saveCards: (cards: Record<string, BoardColumn[]>) => invoke<void>("save_cards", { cards }),
 };
 
 export type Api = typeof api;

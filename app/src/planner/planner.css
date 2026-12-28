@@ -1,0 +1,1553 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The planner's look, taken from Backlith's logo: a dark slab on a floor, lit
+   from behind. What is on the stage is the slab, and the light behind it is by
+   day pale and by night embers, as Windows' light or dark mode asks. Every
+   colour is a custom property, so another theme can change them in one place. */
+
+:root {
+  color-scheme: light;
+  --font: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Space Grotesk", var(--font);
+  --icons: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+
+  --side: #ffffff;
+  --raised: #ffffff;
+  --knob: #ffffff;
+  --text: #141a24;
+  --text-2: #505968;
+  --line: rgba(20, 26, 36, 0.12);
+  --edge: #868e9c;
+  --fill: rgba(20, 26, 36, 0.06);
+  --fill-hover: rgba(20, 26, 36, 0.1);
+  --fill-press: rgba(20, 26, 36, 0.15);
+
+  --coral: #ff7a66;
+  --coral-hover: #ff9281;
+  --coral-press: #f06752;
+  --on-coral: #2a0f09;
+  --coral-text: #ad3524;
+  --lit: #ffe3db;
+  --bad: #b3261e;
+  --bad-fill: #fde8e6;
+
+  --sky: radial-gradient(72% 86% at 50% 100%, #ff7a66 0%, #ff9a86 42%, #ffbdac 68%, #ffdcd2 88%, #ffebe5 100%);
+  --sky-bright: radial-gradient(75% 100% at 50% 100%, #ffffff 0%, rgba(255, 246, 242, 0.85) 45%, rgba(255, 240, 234, 0) 100%);
+  --floor: linear-gradient(#fff3ee, #ffe9e2);
+  --floor-line: #f08a76;
+  --rim: #2a3342;
+  --slab-shadow: 0 24px 40px -16px rgba(94, 28, 16, 0.55);
+  --shadow: 0 1px 2px rgba(94, 28, 16, 0.12), 0 16px 40px -8px rgba(60, 20, 12, 0.32);
+
+  /* The slab and what is on it are dark by day too, as the wallpaper is. So are the notes. */
+  --slab: #0d1117;
+  --slab-column: rgba(255, 255, 255, 0.045);
+  --slab-card: #1f2632;
+  --slab-card-hover: #283040;
+  --slab-card-press: #3a4458;
+  --note: #2a3342;
+  --on-slab: #f3f5f8;
+  --on-slab-2: #b4bccb;
+  --mark: #ffb8a8;
+  --mark-fill: rgba(255, 184, 168, 0.32);
+  --on-mark: #2a0f09;
+  --wrong: #ff5a50;
+  --wrong-fill: rgba(255, 90, 80, 0.25);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --side: #141a24;
+    --raised: #1f2734;
+    --knob: #3d485a;
+    --text: #f3f1f0;
+    --text-2: #aab2c0;
+    --line: rgba(255, 255, 255, 0.11);
+    --edge: #78839a;
+    --fill: rgba(255, 255, 255, 0.07);
+    --fill-hover: rgba(255, 255, 255, 0.12);
+    --fill-press: rgba(255, 255, 255, 0.17);
+
+    --coral-text: #ff9f8a;
+    --lit: #46292c;
+    --bad: #ffb4ab;
+    --bad-fill: #45201f;
+
+    --sky: radial-gradient(72% 86% at 50% 100%, #ffb8a8 0%, #e56d59 42%, #9a443c 68%, #40272f 88%, #181b26 100%);
+    --sky-bright: radial-gradient(75% 100% at 50% 100%, #ffb8a8 0%, rgba(255, 143, 121, 0.75) 45%, rgba(217, 96, 76, 0) 100%);
+    --floor: linear-gradient(#1b1a23, #0d1117);
+    --floor-line: #c4604f;
+    --rim: #a35448;
+    --slab-shadow: 0 24px 40px -16px rgba(0, 0, 0, 0.8);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 40px -8px rgba(0, 0, 0, 0.6);
+  }
+}
+
+.slab,
+.board,
+.toast,
+.overflow {
+  --text: var(--on-slab);
+  --text-2: var(--on-slab-2);
+  --fill: rgba(255, 255, 255, 0.07);
+  --fill-hover: rgba(255, 255, 255, 0.12);
+  --fill-press: rgba(255, 255, 255, 0.17);
+  --edge: #8792a8;
+  --focus: #ffe2d9;
+  color: var(--text);
+  color-scheme: dark;
+}
+
+/* ---------- Base ---------- */
+
+html,
+body {
+  margin: 0;
+  background: var(--side);
+  color: var(--text);
+  font: 14px/20px var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+::selection {
+  background: var(--coral);
+  color: var(--on-coral);
+}
+:focus-visible {
+  outline: 2px solid var(--focus, var(--text));
+  outline-offset: 2px;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+input,
+textarea {
+  caret-color: var(--coral);
+}
+button {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+h2 {
+  font-size: 28px;
+  line-height: 32px;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+h3 {
+  font-size: 15px;
+  line-height: 20px;
+}
+p {
+  text-wrap: pretty;
+}
+.caption {
+  display: block;
+  font-size: 12.5px;
+  line-height: 17px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.bad {
+  color: var(--bad);
+}
+.icon {
+  flex: none;
+  font: 16px/1 var(--icons);
+  font-style: normal;
+}
+.loading {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  padding: 32px;
+}
+
+/* ---------- Controls ---------- */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--fill);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 120ms linear;
+}
+/* 44 px to a finger, whatever the look. */
+.btn::before,
+.switch::after {
+  content: "";
+  position: absolute;
+  inset: -4px -1px;
+}
+.switch::after {
+  inset: -11px -2px;
+}
+.btn:hover {
+  background: var(--fill-hover);
+}
+.btn:active {
+  background: var(--fill-press);
+}
+.btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.btn.main {
+  background: var(--coral);
+  color: var(--on-coral);
+}
+.btn.main:hover {
+  background: var(--coral-hover);
+}
+.btn.main:active {
+  background: var(--coral-press);
+}
+.btn.big {
+  min-height: 48px;
+  font-size: 16px;
+}
+.btn.quiet {
+  background: none;
+}
+.btn.quiet:hover {
+  background: var(--fill);
+}
+.btn.quiet:active {
+  background: var(--fill-press);
+}
+.btn.square {
+  width: 36px;
+  padding: 0;
+}
+.btn.danger {
+  color: var(--bad);
+}
+
+.field {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--raised);
+}
+.field::placeholder {
+  color: var(--text-2);
+}
+.field:focus-visible {
+  outline-offset: -1px;
+}
+.field.short {
+  width: 72px;
+  flex: none;
+}
+textarea.field {
+  display: block;
+  resize: vertical;
+}
+.select {
+  position: relative;
+  display: block;
+}
+.select select {
+  appearance: none;
+  padding-right: 32px;
+  text-overflow: ellipsis;
+}
+.select select option {
+  background: var(--raised);
+  color: var(--text);
+}
+.select .icon {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  margin-top: -6px;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  border: 1.5px solid var(--edge);
+  border-radius: 12px;
+  transition: background-color 120ms linear;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 8px;
+  background: var(--edge);
+  transition: transform 220ms var(--ease);
+}
+.switch:checked {
+  border-color: var(--coral);
+  background: var(--coral);
+}
+.switch:checked::before {
+  background: var(--on-coral);
+  transform: translateX(18px);
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.segmented button {
+  flex: 1;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  color: var(--text-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.segmented button:hover {
+  color: var(--text);
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--knob);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(20, 26, 36, 0.25);
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+label > .field,
+label > .select {
+  margin-top: 4px;
+}
+
+.problem {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bad-fill);
+}
+.problem > .icon {
+  margin-top: 2px;
+  color: var(--bad);
+}
+.problem > div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  justify-items: start;
+}
+.problem ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
+  list-style: disc;
+}
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.ask p {
+  flex: 1 1 100%;
+}
+summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-weight: 600;
+  list-style: none;
+}
+summary::before {
+  content: "\E76C";
+  font: 12px/1 var(--icons);
+  transition: transform 160ms var(--ease);
+}
+details[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+/* ---------- The window ---------- */
+
+/* 320, 64, 64 and 32 px are SIDE_PX, BAR_PX, FLOOR_PX and PAD_PX in Planner.tsx. */
+.planner {
+  display: grid;
+  grid-template: minmax(0, 1fr) / 320px minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
+}
+.side {
+  min-height: 0;
+}
+.stage {
+  position: relative;
+  display: grid;
+  grid-template: 64px minmax(0, 1fr) auto minmax(64px, 0.7fr) / minmax(0, 1fr);
+  overflow: hidden;
+  container-type: inline-size;
+}
+.bar {
+  grid-row: 1;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px 0 32px;
+}
+.spring {
+  flex: 1;
+}
+.weeks {
+  display: flex;
+  align-items: center;
+  margin-left: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.weeks > span {
+  padding-left: 8px;
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.status::before {
+  content: "\E73E";
+  font: 14px/1 var(--icons);
+}
+.status[data-state="updating"]::before {
+  content: "\E895";
+  animation: turn 1.2s linear infinite;
+}
+.status[data-state="failed"]::before {
+  content: "\E783";
+}
+.scene {
+  grid-row: 3;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 0 32px;
+}
+/* The light stands behind the slab, from the floor up. */
+.scene::before,
+.swell {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 100vh;
+  background: var(--sky);
+}
+/* It swells once a change has reached the desktop. */
+.swell {
+  background: var(--sky-bright);
+  opacity: 0;
+  animation: swell 1.4s var(--ease);
+}
+.scene > :not(.swell) {
+  position: relative;
+}
+.floor {
+  grid-row: 4;
+  position: relative;
+  padding: 18px 32px 0;
+  border-top: 1px solid var(--floor-line);
+  background: var(--floor);
+  text-align: center;
+}
+/* A note has the floor to itself. */
+.planner:has(.toast) .floor {
+  color: transparent;
+}
+/* In a narrow window the sign says it alone. */
+@container (max-width: 720px) {
+  .status {
+    font-size: 0;
+  }
+}
+
+@keyframes swell {
+  25% {
+    opacity: 1;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- The sidebar ---------- */
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0 12px 12px;
+  border-right: 1px solid var(--line);
+  background: var(--side);
+}
+.brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  padding: 0 8px;
+}
+.brand img {
+  border-radius: 7px;
+}
+.brand h1 {
+  font-size: 19px;
+  line-height: 24px;
+}
+/* The list and the options each scroll by themselves, so neither pushes the other out of a small window. */
+.sidebar nav {
+  flex: 0 1 auto;
+  min-height: 132px;
+  overflow-y: auto;
+}
+.sidebar .foot {
+  flex: none;
+  min-height: 0;
+}
+.nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+  padding: 6px 2px 0 10px;
+}
+.nav-head h2 {
+  font: 600 13px/20px var(--font);
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+.nav-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background-color 120ms linear;
+}
+.nav-row:focus-visible {
+  outline-offset: -2px;
+}
+.nav-row:hover {
+  background: var(--fill);
+}
+.nav-row[aria-current] {
+  background: var(--lit);
+  font-weight: 600;
+}
+.nav-row[aria-current] .icon {
+  color: var(--coral-text);
+}
+/* Marked on the preview, but not open. */
+.nav-row[data-selected] {
+  box-shadow: inset 0 0 0 1.5px var(--coral);
+}
+.nav-row .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.count {
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.nav-row[aria-current] .count {
+  color: inherit;
+}
+.details {
+  flex: 1 1 0;
+  min-height: 40%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 12px -12px 8px;
+  padding: 20px 20px 12px;
+  overflow-y: auto;
+  border-block: 1px solid var(--line);
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+:is(.details, .group) > .btn {
+  align-self: flex-start;
+}
+
+/* The kinds of component, to add one or, at the first start, to choose. */
+.kinds {
+  display: grid;
+  gap: 8px;
+}
+.kinds > * {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px 8px 8px;
+  border-radius: 14px;
+  background: var(--fill);
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 120ms linear;
+}
+.kinds > :hover {
+  background: var(--fill-hover);
+}
+.kinds svg {
+  flex: none;
+  width: 80px;
+  border-radius: 8px;
+}
+.kinds > * > span:not(.icon) {
+  flex: 1;
+  min-width: 0;
+}
+
+.welcome .details {
+  margin-top: 0;
+  padding-top: 8px;
+  border: 0;
+}
+.welcome .btn.big {
+  margin: 0 8px 8px;
+}
+
+.sources {
+  display: grid;
+  gap: 2px;
+  margin: -4px -8px 0;
+}
+.source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 8px;
+}
+.source > button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.source > button:hover {
+  background: var(--fill);
+}
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+.source-more {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin: 4px 8px 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--fill);
+}
+.source-more > label {
+  width: 100%;
+}
+.swatches {
+  display: flex;
+  gap: 6px;
+}
+.swatches button {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.looks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.look {
+  position: relative; /* Holds the hidden radio, which would otherwise make the page scroll. */
+  font-size: 12.5px;
+  text-align: center;
+}
+.look input {
+  position: absolute;
+  opacity: 0;
+}
+.look svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 5px;
+  border-radius: 8px;
+}
+.look:hover svg {
+  outline: 2px solid var(--edge);
+}
+.look:has(:checked) {
+  font-weight: 600;
+}
+.look:has(:checked) svg {
+  outline: 2.5px solid var(--coral);
+  outline-offset: 2px;
+}
+.look:has(:focus-visible) svg {
+  outline: 2.5px solid var(--text);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.stepper label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stepper input {
+  width: 56px;
+  margin: 0;
+  text-align: center;
+  appearance: textfield;
+}
+.stepper input::-webkit-inner-spin-button {
+  display: none;
+}
+.more > :not(summary) {
+  margin-bottom: 8px;
+}
+.hours {
+  display: grid;
+  gap: 4px;
+}
+.coming button {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  text-align: left;
+}
+.coming button:hover {
+  background: var(--fill);
+}
+.icons {
+  display: grid;
+  gap: 4px;
+}
+.icons li {
+  display: grid;
+  grid-template-columns: 1fr 124px;
+  align-items: center;
+  gap: 8px;
+}
+.icons li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.pictures button {
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.pictures img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pictures button:hover {
+  outline: 2px solid var(--edge);
+}
+.pictures button[aria-pressed="true"] {
+  outline: 2.5px solid var(--coral);
+  outline-offset: 2px;
+}
+.colour {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.colour input {
+  appearance: none;
+  width: 64px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: none;
+  overflow: hidden;
+}
+.colour input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.colour input::-webkit-color-swatch {
+  border: 0;
+}
+.colour[data-on] input {
+  outline: 2.5px solid var(--coral);
+  outline-offset: 2px;
+}
+/* Taking something away sits apart, under everything else. */
+.remove {
+  margin-top: auto;
+}
+.remove .btn {
+  margin-left: -14px;
+}
+
+/* ---------- On the stage: the screen ---------- */
+
+.slab,
+.board,
+.connect {
+  flex: none;
+  box-shadow: var(--slab-shadow);
+  view-transition-name: slab; /* The screen <-> what is opened from it: the one grows into the other. */
+}
+.slab,
+.board {
+  box-shadow: 0 0 0 1px var(--rim), var(--slab-shadow);
+}
+.slab {
+  overflow: hidden;
+  user-select: none;
+}
+.screen {
+  border-radius: 14px;
+}
+.frame {
+  position: absolute;
+  border-radius: 6px;
+  touch-action: none;
+}
+.frame:hover {
+  background: var(--fill);
+}
+.frame:hover,
+.frame[data-selected] {
+  box-shadow: inset 0 0 0 2px var(--mark);
+}
+.frame[data-invalid] {
+  background: var(--wrong-fill);
+  box-shadow: inset 0 0 0 2px var(--wrong);
+}
+.frame .tag {
+  position: absolute;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--mark);
+  color: var(--on-mark);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.frame .tag .icon {
+  font-size: 13px;
+}
+.frame:hover .tag,
+.frame:focus-visible .tag {
+  opacity: 1;
+}
+/* The edges and corners to resize by, there on hover or once selected. An edge can be dragged anywhere along it. */
+.handle {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  visibility: hidden;
+}
+.handle:is([data-handle="n"], [data-handle="s"]) {
+  width: calc(100% - 16px);
+}
+.handle:is([data-handle="e"], [data-handle="w"]) {
+  height: calc(100% - 16px);
+}
+.frame:hover .handle,
+.frame[data-selected] .handle {
+  visibility: visible;
+}
+.handle span {
+  position: relative;
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+  background: var(--mark);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+/* 44 px around the dot for a finger, which has no hover to find the edge by. */
+.frame[data-selected] .handle span::before {
+  content: "";
+  position: absolute;
+  inset: -17px;
+}
+.desk-icon {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 6px;
+  text-shadow: 0 1px 2px #000000;
+  touch-action: none;
+}
+.desk-icon:hover {
+  background: var(--fill-hover);
+}
+.desk-icon[data-dragging] {
+  background: var(--mark-fill);
+  box-shadow: inset 0 0 0 1px var(--mark);
+}
+/* At their true size, over two lines at most, as on the desktop. */
+.desk-icon .name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 100%;
+  line-height: 1.2;
+  text-align: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.overflow {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: var(--note);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+.overflow .bad {
+  padding-right: 8px;
+  color: var(--mark);
+}
+
+/* ---------- On the stage: the calendar ---------- */
+
+/* Past events and done cards are faint on the wallpaper; here they are read and changed. */
+.calendar-stage,
+.board {
+  --dim: 0.8;
+}
+.calendar-stage {
+  cursor: cell;
+  touch-action: none;
+}
+.calendar-stage [data-calendar] {
+  cursor: pointer;
+}
+.slot-ghost {
+  position: absolute;
+  border-radius: 6px;
+  background: var(--mark-fill);
+  box-shadow: inset 0 0 0 1.5px var(--mark);
+  pointer-events: none;
+}
+.slot-ghost .when {
+  position: absolute;
+  left: 6px;
+  top: 3px;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px #000000;
+  white-space: nowrap;
+}
+.event-card {
+  position: fixed;
+  z-index: 20;
+  width: 320px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--raised);
+  box-shadow: 0 0 0 1px var(--line), var(--shadow);
+  animation: rise 220ms var(--ease);
+}
+.event-card form {
+  display: grid;
+  gap: 14px;
+}
+.event-title {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 2px solid var(--edge);
+  background: none;
+  font: 600 19px/26px var(--font-display);
+}
+.event-title:focus {
+  outline: none;
+  border-color: var(--coral);
+}
+.event-title::placeholder {
+  color: var(--text-2);
+}
+.buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.buttons .main {
+  min-width: 88px;
+  margin-left: auto;
+}
+.buttons .danger {
+  margin-left: -14px;
+}
+
+/* ---------- On the stage: a board ---------- */
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 1240px;
+  height: var(--room);
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--slab);
+}
+.board[data-list] {
+  max-width: 620px;
+}
+.board[data-list] .column {
+  padding: 0;
+  background: none;
+}
+.board-name,
+.column-name {
+  min-width: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-overflow: ellipsis;
+}
+.board-name {
+  flex: none;
+  width: 100%;
+  padding: 4px 10px;
+  font: 600 26px/34px var(--font-display);
+  letter-spacing: -0.01em;
+}
+:is(.board-name, .column-name):hover {
+  background: var(--fill);
+}
+.columns {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--slab-column);
+}
+.column-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 8px;
+}
+.column-name {
+  flex: 1;
+  height: 32px;
+  padding: 0 8px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.column ul {
+  display: grid;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+}
+.card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  border-radius: 12px;
+  background: var(--slab-card);
+}
+li.card {
+  touch-action: none; /* A finger on a card drags it; beside the cards it scrolls. */
+}
+.card:hover {
+  background: var(--slab-card-hover);
+}
+.tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.tick .icon,
+span.tick::before {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--edge);
+  border-radius: 10px;
+  color: transparent;
+  font-size: 12px;
+}
+span.tick::before {
+  content: "";
+}
+.tick:hover .icon {
+  border-color: var(--mark);
+  color: var(--mark);
+}
+.tick[aria-checked="true"] .icon {
+  border-color: transparent;
+  background: var(--text-2);
+  color: var(--slab);
+}
+.card-face,
+.card-text {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 12px 12px 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.card-face:focus-visible {
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.column[data-done] .card-face {
+  opacity: var(--dim);
+}
+.card-text {
+  margin: 0;
+  border: 0;
+  background: none;
+  resize: none;
+  field-sizing: content;
+}
+.card-text:focus {
+  outline: none;
+}
+.card:has(.card-text) {
+  box-shadow: inset 0 0 0 2px var(--coral);
+}
+.card-text::placeholder {
+  color: var(--text-2);
+}
+/* Over the end of the text, as a column can be too narrow to keep a place for it. */
+.card-x {
+  position: absolute;
+  inset: 4px 4px auto auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--slab-card-hover);
+  color: var(--text-2);
+  opacity: 0;
+}
+.card-x .icon {
+  font-size: 12px;
+}
+.card:hover .card-x,
+.card:focus-within .card-x {
+  opacity: 1;
+}
+.card-x:hover {
+  background: var(--slab-card-press);
+  color: var(--text);
+}
+/* In hand, it has left the list, but keeps hearing the pointer. */
+.card[data-held] {
+  position: absolute;
+  opacity: 0;
+}
+.board[data-dragging] {
+  cursor: grabbing;
+}
+.gap {
+  border: 1.5px dashed var(--mark);
+  border-radius: 12px;
+}
+.card.in-hand {
+  position: fixed;
+  z-index: 10;
+  background: var(--slab-card-hover);
+  box-shadow: 0 16px 28px -8px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+.add-card {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: var(--text-2);
+}
+.add-card:hover {
+  background: var(--fill-hover);
+  color: var(--text);
+}
+
+/* ---------- On the stage: connecting a calendar ---------- */
+
+.connect {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  width: 100%;
+  max-width: 640px;
+  max-height: var(--room);
+  overflow-y: auto;
+  padding: 32px 36px;
+  border-radius: 24px 24px 0 0;
+  background: var(--raised);
+}
+.back {
+  margin: -12px 0 -8px -14px;
+}
+.places {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.places button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--fill);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 120ms linear;
+}
+.places button:hover {
+  background: var(--lit);
+}
+.places .icon {
+  font-size: 22px;
+  color: var(--coral-text);
+}
+.connect > .btn:last-child {
+  margin-left: -14px;
+}
+.how {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  counter-reset: step;
+}
+.how > li {
+  position: relative;
+  padding-left: 42px;
+  counter-increment: step;
+}
+.how > li:not(.aside)::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--lit);
+  font: 600 14px/1 var(--font-display);
+}
+.how > li:has(> .btn:first-child)::before {
+  top: 4px;
+}
+.how > .aside {
+  color: var(--text-2);
+}
+.how form,
+.how li:has(textarea) {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.with-button {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.drop {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 36px 24px;
+  border: 2px dashed var(--edge);
+  border-radius: 18px;
+  text-align: center;
+}
+.drop[data-over] {
+  border-color: var(--coral);
+  background: var(--lit);
+}
+.drop > .icon {
+  font-size: 32px;
+  color: var(--coral-text);
+}
+.drop .problem {
+  text-align: left;
+}
+
+/* ---------- What just happened ---------- */
+
+.toast {
+  position: fixed;
+  z-index: 15;
+  left: calc(50vw + 160px);
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100vw - 320px - 32px);
+  min-height: 44px;
+  padding: 4px 4px 4px 18px;
+  border-radius: 14px;
+  background: var(--note);
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+  animation: toast 260ms var(--ease);
+}
+.toast > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-right: 8px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.toast .btn:not(.square) {
+  color: var(--mark);
+}
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+/* ---------- On a touchscreen ---------- */
+
+/* What stands close together has no room for an unseen edge, so it grows instead. */
+@media (any-pointer: coarse) {
+  .nav-row,
+  .toggle,
+  .field,
+  .source > button,
+  .segmented button,
+  .event-title,
+  .board-name,
+  .column-name,
+  summary {
+    min-height: 44px;
+  }
+  .swatches {
+    flex-wrap: wrap;
+  }
+  .swatches button,
+  .card-x {
+    width: 44px;
+    height: 44px;
+  }
+  .card-x {
+    inset: 0 0 auto auto;
+  }
+}
+
+/* ---------- Windows' contrast themes ---------- */
+
+/* They take away the fills that hold things together and say which one is chosen. */
+@media (forced-colors: active) {
+  .nav-row[aria-current],
+  .segmented button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .btn,
+  .kinds > *,
+  .places button,
+  .board,
+  .card,
+  .connect,
+  .event-card,
+  .toast {
+    border: 1px solid;
+  }
+  /* The wallpaper is a picture here, and these show a state or a colour. */
+  .slab,
+  .switch,
+  .tick .icon,
+  .dot,
+  .swatches button {
+    forced-color-adjust: none;
+  }
+}
+
+/* ---------- Motion ---------- */
+
+/* Opening a component and going back (see `smoothly` in Planner.tsx). */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 280ms;
+}
+::view-transition-group(*) {
+  animation-timing-function: var(--ease);
+}
+/* Before and after differ in shape; fill the growing box rather than keep each picture's own shape. */
+::view-transition-old(slab),
+::view-transition-new(slab) {
+  height: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+  }
+}

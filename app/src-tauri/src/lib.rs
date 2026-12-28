@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 use backlith_sources::{KeyringStore, SecretStore};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
-use tauri::tray::TrayIconBuilder;
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::core::AppCore;
@@ -54,6 +54,8 @@ fn show_planner(app: &AppHandle) -> tauri::Result<()> {
         .inner_size(1280.0, 820.0)
         .min_inner_size(900.0, 600.0)
         .additional_browser_args(BROWSER_ARGS)
+        // Otherwise a calendar file dropped on the page never reaches it.
+        .disable_drag_drop_handler()
         .build()?;
     Ok(())
 }
@@ -148,7 +150,13 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
         .icon(icon)
         .tooltip("Backlith")
         .menu(&menu)
-        .show_menu_on_left_click(true)
+        // A click opens the planner, and a right click the menu, as for other apps in the tray.
+        .show_menu_on_left_click(false)
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+                open_planner(tray.app_handle());
+            }
+        })
         .on_menu_event(move |app, event| {
             let report = |r: Result<(), String>| {
                 if let Err(e) = r {
@@ -160,6 +168,10 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
                 "redraw" => core.mark_dirty(),
                 "pause" => {
                     let paused = core.toggle_pause();
+                    if !paused {
+                        // Zones can have moved meanwhile, and their icons go with them.
+                        place_icons(app, &core);
+                    }
                     let _ = pause.set_checked(paused);
                     tell_planner_paused(app);
                     if let Some(tray) = app.tray_by_id("backlith") {
@@ -238,7 +250,9 @@ pub fn run() {
             commands::apply_without_moving_icons,
             commands::put_icons_back,
             commands::restore_wallpaper,
+            commands::pause,
             commands::resume,
+            commands::open_calendar_page,
             commands::add_link,
             commands::upload,
             commands::update_source,
@@ -248,7 +262,6 @@ pub fn run() {
             commands::preview_week,
             commands::planned_events,
             commands::save_planned_events,
-            commands::save_cards,
             commands::set_start_at_sign_in,
             commands::save_base_picture,
             commands::recent_pictures,
