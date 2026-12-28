@@ -1205,7 +1205,7 @@ The author: "I want this application to become something like an everyday or eve
 
 This settles two open points: reminders do belong in Backlith (the feature audit left that to the author), and the second tool is boards, not plan 3's Progress.
 
-Built for 1.4.0 on the branch `planner-boards-reminders`, and merged into `main` the same day, together with the agent tools below, at the author's word ("merge it with main"). Not pushed or released, and not yet run on Windows as an app:
+Built for 1.4.0 on the branch `planner-boards-reminders`, and merged into `main` the same day, together with the agent tools below, at the author's word ("merge it with main"). Released as 1.4.0 (below) before it had run on Windows as an app:
 - **Boards.** A new kind of block, `board`, with a name and columns of cards. Any number of them, added and named on the Layout tab, placed and resized like the calendar. **Edit boards** above the preview adds, changes, drags and deletes cards.
 - **Repeats.** `"repeat": "daily" | "weekly" | "monthly"` beside `date` in the schedule format, with an optional `until`; "Repeats" in the event box.
 - **Reminders.** `"remind"`, minutes before, in the schedule format; "Remind me" in the event box; a Windows notification from the tray part.
@@ -1259,6 +1259,8 @@ Found out:
 Checked: 196 Rust tests on Linux and 203 on Windows, among them the whole way there: the real exe started with `--mcp`, the pipe, and a Backlith on the pretend desktop, with six agents calling at once. Claude Code, with a scratch configuration, connected from WSL to the debug and the release exe and listed the tools.
 
 **Tagged as 1.4.0** at the author's request ("okay create a new release. I install it and then we try", 28 December 2026). The tag makes a draft release; the author installs it from there, and it is tried on their PC before it is published, since publishing updates every installed copy.
+
+**Published the same evening, before it was tried,** at the author's word ("can you publish it please"). The tray's "Check for updates" on their 1.3.1 had said "Up to date" and seemed to do nothing: the updater sees only published releases, and the menu closes before its label can show a result. The risk to others is small: 1.3.1's installers were downloaded three times in eight days, and `latest.json` is fetched once or twice a day, so the author's PC is probably the only one running Backlith. `releases/latest/download/latest.json` serves 1.4.0, and its installer has the checksum in the release notes. **Still to try on the author's PC:** the update from 1.3.1 itself, a reminder on screen, boards on the wallpaper, and an agent's changes (steps in `docs/windows-checklist.md`).
 
 ## Sources
 
