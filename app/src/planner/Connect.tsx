@@ -67,14 +67,14 @@ export function Connect(props: Props) {
             <Icon glyph={GLYPH.chevronLeft} />
             Other calendars
           </button>
-          <h2 key={chosen.id} tabIndex={-1} ref={focusHeading}>
+          <h2 tabIndex={-1} ref={focusHeading}>
             {chosen.id === "timetable" ? "Add a timetable" : chosen.id === "file" ? "Add a calendar file" : `Connect ${chosen.id === "other" ? "a calendar" : chosen.name}`}
           </h2>
           <Steps key={chosen.id} place={chosen.id} {...props} />
         </>
       ) : (
         <>
-          <h2 key="where" tabIndex={-1} ref={focusHeading}>
+          <h2 tabIndex={-1} ref={focusHeading}>
             Where is your calendar?
           </h2>
           <p>{props.first ? "Connect it once, and your events are on your desktop from then on. Backlith only reads them." : "You can have as many as you like. Backlith only reads them."}</p>
