@@ -80,6 +80,17 @@ fn first_run_keeps_a_copy_of_the_wallpaper() {
     assert_eq!(std::fs::read(&path).unwrap(), b"not really a jpeg");
 }
 
+/// Else the planner says "Not applied yet" right after Apply: about 1 in 10 widths came back different.
+#[test]
+fn a_layouts_fractions_come_back_exactly() {
+    for cell in [76, 77, 95, 100] {
+        for n in 1..=1920 / cell {
+            let sent = f64::from(n * cell) / 1920.0;
+            assert_eq!(serde_json::from_str::<f64>(&serde_json::to_string(&sent).unwrap()).unwrap(), sent);
+        }
+    }
+}
+
 #[test]
 fn save_layout_refuses_bad_layouts() {
     let e = env();
