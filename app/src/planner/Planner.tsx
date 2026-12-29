@@ -88,6 +88,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   /** `at` ties a note to the step it is about, with an Undo for it: once another is made, the note is out of date. */
   const [note, setNote] = useState<(Toast & { at?: number }) | null>(null);
   const [week, setWeek] = useState<WeekView | null>(null);
+  /** The tray asked for a new event, by the page's address when the window wasn't open yet. */
+  const [wanted, setWanted] = useState(() => location.hash === "#new-event");
   /** Counts the changes that reached the desktop while the window was open, to say so each time. */
   const [landed, setLanded] = useState(0);
   const room = useRoom();
@@ -99,6 +101,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     const listeners = [
       // Backlith can go off by itself (the wallpaper was changed outside it) or from the tray: show it at once.
       api.onPausedChanged(() => void desk.reload()),
+      api.onNewEvent(() => setWanted(true)),
       api.onDrawing(desk.drawing),
       api.onDrawn(desk.drawn),
       // Closing waits until the last change is safe. If it can't be, closing again closes.
@@ -184,6 +187,14 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [looks, api, state, shownAhead]);
 
+  const addNow = useRef(() => {});
+  const ready = !!state && !state.firstRun;
+  useEffect(() => {
+    if (!wanted || !ready) return;
+    setWanted(false);
+    addNow.current();
+  }, [wanted, ready]);
+
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => keys.current(e);
@@ -220,7 +231,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     setNote(null);
     void desk.undo();
   };
-  const show = (to: View, isNew = false, connect = false) => {
+  /** Opens something. `then` goes with it: on its own, it would come before the change of the stage. */
+  const show = (to: View, { isNew = false, connect = false, then = () => {} } = {}) => {
     const next = desk.layout!.items.find((i) => i.id === to);
     const change = () => {
       setView(to);
@@ -236,6 +248,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       setAhead(next?.item.kind === "calendar" && next.item.week.mode === "thisWeek" && [0, 6].includes(new Date().getDay()) ? 1 : 0);
       // A countdown to nothing: what to?
       if (isNew && next?.item.kind === "countdown" && state.counted.length === 0) newDate();
+      then();
     };
     const alone = (i?: LayoutItem) => !!i && i.item.kind !== "iconZone";
     if (alone(next) || alone(open)) smoothly(change);
@@ -244,11 +257,11 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const add = (kind: Kind) => {
     const there = ONLY_ONE.includes(kind) && layout.items.find((i) => i.item.kind === kind);
     // There is one calendar component, for all calendars: adding a calendar connects one more to it.
-    if (there) return show(there.id, false, kind === "calendar");
+    if (there) return show(there.id, { connect: kind === "calendar" });
     const made = withNew(kind, layout, state);
     if (!made) return setNoRoom(kind);
     desk.edit(made.layout);
-    show(made.id, true);
+    show(made.id, { isNew: true });
     say(`Added ${A_NEW[kind]}.${made.narrowed ? " The calendar made room for it." : ""}`, true);
   };
   const remove = (gone: LayoutItem) => {
@@ -284,6 +297,13 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   };
   /** Opens the box for something to count down to. */
   const newDate = () => openEvent({ calendar: mine, index: null, event: { title: "", date: "", start: "", end: "", countdown: true }, on: "", beside: null, guessed: true });
+  addNow.current = () => {
+    // What is being typed isn't thrown away for it.
+    if (draft) return;
+    const box = () => (setConnecting(false), newEvent(today));
+    if (calendar) show(calendar.id, { then: box });
+    else box();
+  };
   const openEvent = (next: Draft) => {
     // It opens beside its day, if that is in sight.
     const day = document.querySelector(`.calendar-stage [data-date="${next.on}"]`)?.getBoundingClientRect();
@@ -451,7 +471,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       viewScale={scale}
       selectedId={selected}
       onSelect={setSelected}
-      onOpen={state.firstRun ? undefined : show}
+      onOpen={state.firstRun ? undefined : (id) => show(id)}
       onRemove={(id) => {
         const gone = layout.items.find((i) => i.id === id);
         if (gone) remove(gone);
@@ -654,7 +674,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     );
 
   return frame(
-    <Sidebar items={layout.items} view={here} selected={selected} naming={naming} trouble={trouble} options={openCalendar ? options : null} onOpen={show} onOptions={() => setOptions(!options)} onNaming={(item) => setNaming(item.id)} onRename={rename} onRemove={remove}>
+    <Sidebar items={layout.items} view={here} selected={selected} naming={naming} trouble={trouble} options={openCalendar ? options : null} onOpen={(to) => show(to)} onOptions={() => setOptions(!options)} onNaming={(item) => setNaming(item.id)} onRename={rename} onRemove={remove}>
       {details}
     </Sidebar>,
     bar,

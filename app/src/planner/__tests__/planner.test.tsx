@@ -383,6 +383,21 @@ describe("Backlith itself", () => {
     expect(await screen.findByText(/there is nothing to put back/)).toBeInTheDocument();
   });
 
+  test("a new event from the tray opens with its box, also in a window that is open, but not over what is being typed", async () => {
+    location.hash = "#new-event";
+    const core = setup();
+    expect(await screen.findByRole("dialog", { name: "New event" })).toBeInTheDocument();
+    expect(current()).toContain("Calendar");
+    expect(screen.getByLabelText("Title")).toHaveFocus();
+    fireEvent.keyDown(screen.getByLabelText("Title"), { key: "Escape" });
+    location.hash = "";
+    await open("My desktop");
+    act(() => core.hear.newEvent());
+    fireEvent.change(await screen.findByLabelText("Title"), { target: { value: "Dentist" } });
+    act(() => core.hear.newEvent());
+    expect(screen.getByLabelText("Title")).toHaveValue("Dentist");
+  });
+
   test("starting with Windows is switched at once", async () => {
     const core = setup();
     await open("Settings");

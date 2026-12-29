@@ -124,7 +124,7 @@ function shownEvents(state: PlannerState, week: WeekView): Pick<PlannerState, "c
 export function fakeCore(start: Partial<PlannerState> = {}, planned: PlannedEvent[] = [], extra: Partial<Record<keyof Api, unknown>> = {}) {
   const core = { state: { ...plannerState(), ...start }, calls: [] as string[] };
   if (planned.length > 0 && !core.state.settings.calendars.some(isMine)) withEvents(core.state, "mine", "My events", planned);
-  const hear = { drawing: () => {}, drawn: (_problem: string | null) => {}, paused: () => {}, close: () => false as boolean };
+  const hear = { drawing: () => {}, drawn: (_problem: string | null) => {}, paused: () => {}, newEvent: () => {}, close: () => false as boolean };
   const listen = <K extends keyof typeof hear>(what: K) => vi.fn(async (handler: (typeof hear)[K]) => ((hear[what] = handler), () => {}));
   const set = (patch: Partial<PlannerState["settings"]>) => (core.state = { ...core.state, settings: { ...core.state.settings, ...patch } });
   const draw = () => {
@@ -160,6 +160,7 @@ export function fakeCore(start: Partial<PlannerState> = {}, planned: PlannedEven
     pause: vi.fn(async () => void set({ paused: true })),
     resume: vi.fn(async () => (set({ paused: false }), draw())),
     onPausedChanged: listen("paused"),
+    onNewEvent: listen("newEvent"),
     onDrawing: listen("drawing"),
     onDrawn: listen("drawn"),
     onCloseRequested: listen("close"),

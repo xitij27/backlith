@@ -32,26 +32,33 @@ pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartSc
 /// here, in answer to the tray or a second start, its window could be made in the
 /// middle of making the one that draws the wallpaper, and WebView2 then waits for
 /// ever, with all of Backlith (see `WebviewWindowBuilder::new` on event handlers).
-pub fn open_planner(app: &AppHandle) {
+/// With `new_event`, it opens with the box for one.
+pub fn open_planner(app: &AppHandle, new_event: bool) {
     let app = app.clone();
     std::thread::spawn(move || {
         // One at a time: a double click on the tray icon would otherwise make two windows at once.
         static OPENING: std::sync::Mutex<()> = std::sync::Mutex::new(());
         let _opening = OPENING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Err(e) = show_planner(&app) {
+        if let Err(e) = show_planner(&app, new_event) {
             eprintln!("Backlith could not open the planner: {e}");
         }
     });
 }
 
 /// Closing the planner destroys its window, so its web engine is not kept running.
-fn show_planner(app: &AppHandle) -> tauri::Result<()> {
+fn show_planner(app: &AppHandle, new_event: bool) -> tauri::Result<()> {
     if let Some(window) = app.get_webview_window("planner") {
+        // Minimized, it would stay so: only then can it take the focus.
+        window.unminimize()?;
         window.show()?;
         window.set_focus()?;
+        if new_event {
+            app.emit_to("planner", "new-event", ())?;
+        }
         return Ok(());
     }
-    WebviewWindowBuilder::new(app, "planner", WebviewUrl::App("index.html".into()))
+    let page = if new_event { "index.html#new-event" } else { "index.html" };
+    WebviewWindowBuilder::new(app, "planner", WebviewUrl::App(page.into()))
         .title(format!("Backlith planner {}", app.package_info().version))
         .center()
         .inner_size(1280.0, 820.0)
@@ -138,6 +145,7 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
             &MenuItem::with_id(app, "version", format!("Backlith {}", app.package_info().version), false, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &item("open", "Open planner")?,
+            &item("event", "New event")?,
             &item("redraw", "Redraw now")?,
             &pause,
             &PredefinedMenuItem::separator(app)?,
@@ -157,7 +165,7 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
-                open_planner(tray.app_handle());
+                open_planner(tray.app_handle(), false);
             }
         })
         .on_menu_event(move |app, event| {
@@ -167,7 +175,8 @@ fn build_tray(app: &AppHandle, core: Arc<AppCore>, paused: bool) -> tauri::Resul
                 }
             };
             match event.id().as_ref() {
-                "open" => open_planner(app),
+                "open" => open_planner(app, false),
+                "event" => open_planner(app, true),
                 "redraw" => core.mark_dirty(),
                 "pause" => {
                     let paused = core.toggle_pause();
@@ -244,7 +253,7 @@ pub fn run() {
     let for_setup = core.clone();
     tauri::Builder::default()
         // First, so a second copy hands over before starting anything: it opens the planner here and exits.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| open_planner(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| open_planner(app, false)))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(core)
         .invoke_handler(tauri::generate_handler![
@@ -302,7 +311,7 @@ pub fn run() {
                 }
             }
             if for_setup.is_first_run() {
-                open_planner(app.handle());
+                open_planner(app.handle(), false);
             }
             timers::spawn(app.handle().clone(), for_setup.clone());
             updates::spawn(app.handle().clone());

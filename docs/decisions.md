@@ -1565,6 +1565,12 @@ Rulings (Claude):
 - No order by day: a board is in the order it was put in.
 - No reminder yet. An event with one does that today.
 
+### New event from the tray
+
+Quick entry is what people praise in Todoist, and adding an event is what the planner is opened for most. The tray's menu has "New event" now; the planner opens on the calendar with the box, and a line like "Dentist tomorrow 8:15" and Enter are all it takes. A window that isn't open yet learns of it from its address (`#new-event`), an open one from an event. If something is being typed there, it only comes to the front. No global shortcut: it would need another dependency and could take a key from another program.
+
+**Found on the way: a minimised planner never came back from the tray.** `set_focus` in tao, Tauri's window library, does nothing for a minimised window, and `show` leaves it minimised. The planner is restored first now. Read in tao's source (0.37.3), not tried on Windows yet.
+
 ## A colour for each subject (29 December 2026)
 
 Every timetable app colours each subject, and the author's semester, with work in the same file, came in one colour. An event can now have a `color` of its own in the schedule format, picked in its box, and "A colour for each subject" in a calendar's options gives all of them one.

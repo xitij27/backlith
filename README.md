@@ -96,6 +96,7 @@ Right-click the tray icon:
 |---|---|
 | **Backlith <version>** | Shows the version that's running (greyed out). The planner's title bar shows it too. |
 | **Open planner** | The same as clicking the icon: add events, tick off cards, or change what's on your desktop. |
+| **New event** | Opens the planner with the box for one: type "Dentist tomorrow 8:15" and press Enter. |
 | **Redraw now** | Draw the wallpaper again straight away. |
 | **Pause** | Stop changing the wallpaper and moving icons. Reminders go on. |
 | **Put my icons back** | Return every icon to where it was before Backlith. |

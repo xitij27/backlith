@@ -33,6 +33,8 @@ export const api = {
   resume: () => invoke<void>("resume"),
   /** Calls `handler` when Backlith pauses or resumes, from the tray or by itself. */
   onPausedChanged: (handler: () => void) => listen("paused-changed", handler),
+  /** Calls `handler` when the tray asks an open planner for a new event. One that isn't open yet opens at `#new-event`. */
+  onNewEvent: (handler: () => void) => listen("new-event", handler),
   /** Calls `handler` when the wallpaper starts being drawn again. */
   onDrawing: (handler: () => void) => listen("drawing", handler),
   /** Calls `handler` when it is on the desktop, or with why it can't be. */
