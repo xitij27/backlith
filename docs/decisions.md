@@ -1645,7 +1645,7 @@ Worked:
 - The planner opened at seven moments while the wallpaper was being drawn: never stuck. Closed with a change not saved yet: it was saved, and drawn.
 - 6 processes and 131 MB with the planner open; no web engine and 8 to 11 MB without.
 
-Found, and fixed (seen again on the PC, but for the last):
+Found, and fixed, and all seen again on the PC:
 - **By a 12-hour clock the end of an event was cut off** ("9:00 am – 5:00 …"). A whole hour is said without its minutes now, and am or pm once if both have the same. An end that doesn't fit is left out: "9 – 1…" reads like nine to one.
 - **Cards that are due made days with three all-day events common,** and beside each other they were "R…". In the time grid each has a line of its own now, and its head grows with the fullest day: up to three, or six in the planner. The other styles have one line: in a narrow day, one that can be read and "+2".
 - **Day stacks and Skyline broke at half the width,** which added components make common: "4h 30m" went onto two lines and over the first event. Its size follows the day's width now (`hoursFontPx`).
@@ -1666,6 +1666,8 @@ Seen on the way, and left:
 The README's picture had cards with a day that were neither on the calendar nor on the countdown, where the app puts them. It has one such card now, in all three places.
 
 For the next run: the tray's menu can be pressed without a mouse by posting `WM_COMMAND` to the window of class `tray_icon_app`. Its numbers count from 1000 in the order `build_tray` makes the items: 1004 is Open planner, 1005 New event, 1011 Quit.
+
+**Merged into `main`, pushed and tagged as 1.6.0** at that word. The tag makes a draft; publishing it needs the author's.
 
 ## Sources
 

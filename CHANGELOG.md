@@ -2,7 +2,7 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
-## Not released yet — events you can change, three new components, and a quieter window
+## 1.6.0 — events you can change, three new components, and a quieter window (29 December 2026)
 
 ### New components
 
