@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The README's screenshot: the mockup week drawn by Backlith's own renderer
-// over a landscape base picture, staged as a Windows 11 desktop with icons in
-// the zone and a taskbar whose clock matches the "now" line. Dev-only (not in
-// the build); see docs/development.md for how to capture it.
+// The README's screenshot: a made-up week and one of each component, drawn by
+// Backlith's own renderer over a landscape base picture and staged as a Windows
+// 11 desktop with icons in the zone and a taskbar whose clock matches the "now"
+// line. Dev-only (not in the build); see docs/development.md for how to capture it.
 import { createRoot } from "react-dom/client";
 import type { CSSProperties, ReactNode } from "react";
 import "@fontsource/inter/400.css";
@@ -17,6 +17,14 @@ const W = 1920;
 const H = 1080;
 const TASKBAR = 48;
 
+// It is the sample week's Wednesday, so that what is due then says "Today".
+const NOW = new Date("2026-11-25T13:40").getTime();
+window.Date = class extends Date {
+  constructor(...args: [] | [number]) {
+    super(...((args.length > 0 ? args : [NOW]) as [number]));
+  }
+} as DateConstructor;
+
 const input = structuredClone(mockup) as unknown as RenderInput;
 const wa = input.workArea;
 const frac = (x: number, y: number, w: number, h: number) => ({ x: x / wa.w, y: y / wa.h, w: w / wa.w, h: h / wa.h });
@@ -27,9 +35,38 @@ for (const item of input.layout.items) {
     item.item.name = "Desktop";
     item.rect = frac(ZONE.x, ZONE.y, ZONE.w, ZONE.h);
   } else {
-    item.rect = frac(140, 16, wa.w - 156, wa.h - 32);
+    item.rect = frac(140, 16, 1368, 668);
   }
 }
+input.layout.items.push(
+  { id: "up", rect: frac(1524, 16, 380, 412), item: { kind: "upNext" } },
+  { id: "count", rect: frac(1524, 444, 380, 240), item: { kind: "countdown" } },
+  {
+    id: "internship",
+    rect: frac(140, 700, 810, 316),
+    item: {
+      kind: "board",
+      name: "Internship",
+      columns: [
+        { name: "To do", cards: ["Write the weekly report (due 2026-11-27)", "Book a room for the demo", "Ask Sam about the test data"] },
+        { name: "Doing", cards: ["Slides for the design review (due 2026-11-25)", "Fix the import of old files"] },
+        { name: "Done", cards: ["Set up the laptop", "Read the handbook", "First pull request"] },
+      ],
+    },
+  },
+  { id: "house", rect: frac(966, 700, 542, 316), item: { kind: "board", name: "House", columns: [{ name: "To do", cards: ["Pay the rent (due 2026-12-01)", "Laundry", "Buy a new lamp", "Call the plumber (due 2026-11-26)"] }] } },
+  { id: "note", rect: frac(1524, 700, 380, 316), item: { kind: "note", name: "Shopping", text: "Oat milk\nEggs\nBread\nWashing-up liquid" } },
+);
+const { days, nowMinute } = input.week;
+const rooms: Record<string, string> = { "Project sync": "Room 4.12", "Lecture · Machine Learning": "Room A1", Dentist: "Main Street 8" };
+for (const day of days) for (const e of day.events) e.location = rooms[e.title] ?? null;
+const today = days.findIndex((d) => d.isToday);
+input.coming = days
+  .slice(today)
+  .flatMap((day, inDays) => day.events.map((e) => ({ ...e, date: day.date, inDays, now: inDays === 0 && e.startMinute <= nowMinute })))
+  .filter((e) => e.inDays > 0 || e.endMinute > nowMinute);
+const counted = (title: string, date: string, inDays: number, minute: number | null = null) => ({ calendarId: "personal", title, location: null, date, inDays, startMinute: minute, endMinute: minute, now: false });
+input.counted = [counted("Hand in the essay", "2026-12-04", 9, 17 * 60), counted("Rome", "2026-12-18", 23), counted("Exam: Databases", "2027-02-12", 79, 9 * 60)];
 
 /** A dusk landscape: sky, a low sun and layered ridges, drawn so the repository holds no photo. */
 function landscape(): string {

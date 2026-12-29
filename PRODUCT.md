@@ -53,7 +53,7 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 
 ## Evidence on Hand
 
-- `docs/images/wallpaper-time-grid.png`: a wallpaper drawn by the renderer from a made-up sample week.
+- `docs/images/wallpaper.png`: a wallpaper with one of each component, drawn by the renderer from made-up data.
 - The calendar style mockups in `docs/mockups/`.
 - No testimonials, user counts or reviews exist; do not invent them.
 

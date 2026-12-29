@@ -128,16 +128,16 @@ The updater's signing key isn't in the repository. The workflow reads it from th
 
 ## The README screenshot
 
-`docs/images/wallpaper-time-grid.png` is the mockup week drawn by the real renderer, staged as a Windows 11 desktop (landscape base picture, icons in the zone, taskbar) by `app/readme-shot.html`. That page is dev-only and not in the build. To redo it from WSL, run `pnpm dev` in `app/`, then:
+`docs/images/wallpaper.png` is the mockup week and one of each component, drawn by the real renderer and staged as a Windows 11 desktop (landscape base picture, icons in the zone, taskbar) by `app/readme-shot.html`. That page is dev-only and not in the build. To redo it from WSL, run `pnpm dev` in `app/`, then:
 
 ```bash
 "/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --hide-scrollbars \
   --user-data-dir='C:\Temp\edge-shot' --force-device-scale-factor=1 --window-size=1920,1080 \
-  --virtual-time-budget=8000 --screenshot="$(wslpath -w docs/images/wallpaper-time-grid.png)" \
+  --virtual-time-budget=8000 --screenshot="$(wslpath -w docs/images/wallpaper.png)" \
   http://localhost:1420/readme-shot.html
 ```
 
-Windows' Edge supplies the real Segoe UI and Segoe Fluent Icons fonts the taskbar and icon labels use.
+Windows' Edge supplies the real Segoe UI and Segoe Fluent Icons fonts the taskbar and icon labels use. A Chromium on Linux does as well, if the page gets the two from `/mnt/c/Windows/Fonts` by `@font-face`; the picture of 29 December 2026 was made that way.
 
 ## Project layout
 

@@ -22,9 +22,9 @@ Your whole week, on your wallpaper.
 Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it useful: it turns your Windows wallpaper into a set of tools, laid out as one background, not as a pile of widgets, so nothing has to be placed by hand. A calendar shows the coming days from all of your calendars, and how busy each is going to be. Boards keep your to-dos. And if you like, there is what's up next, the days left to an exam, or a note to yourself.
 
 <p align="center">
-  <img src="docs/images/wallpaper-time-grid.png" alt="A Windows 11 desktop with a Backlith wallpaper: a dusk mountain landscape behind the week of 23–29 November in the Time grid style, with events from a work and a personal calendar, a fullness bar for each day and a line marking now. Desktop icons sit in a zone named Desktop on the left, and the taskbar runs along the bottom." width="900">
+  <img src="docs/images/wallpaper.png" alt="A Windows 11 desktop with a Backlith wallpaper over a dusk mountain landscape. In the middle, the week of 23–29 November with events from a work and a personal calendar, a bar for how full each day is and a line marking now. To its right, what is on now and what comes next, and a countdown: 9 days to an essay, with Rome and an exam below it. Under them, a board named Internship with the columns To do, Doing and Done, a list named House and a shopping note. Desktop icons sit in a zone on the left, and the taskbar runs along the bottom." width="900">
   <br>
-  <sub>The Time grid style over a landscape picture, drawn by Backlith's own renderer from a sample week and staged as a Windows 11 desktop. Icons sit in the zone on the left.</sub>
+  <sub>One of each component, drawn by Backlith's own renderer from made-up data and staged as a Windows 11 desktop. Take the ones you want, and put them where you like.</sub>
 </p>
 
 ## Features

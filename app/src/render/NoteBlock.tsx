@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A note: its heading, if it has one, and its text, as large as there is room
-// for. So a few words can be read from across the room, and a long list fits.
+// for. So a few words are read at a glance, and a long list fits.
 import { useLayoutEffect, useRef } from "react";
 import type { NoteSettings } from "../generated/NoteSettings";
 import type { Box } from "./geometry";
 import { heading, lines, Nothing, Panel } from "./Panel";
 
-const SIZES = [32, 26, 21, 17.5, 15, 13];
+const SIZES = [26, 22, 19, 16.5, 14.5, 13];
 const LINE = 1.4;
 
 export function NoteBlock({ id, note, box }: { id: string; note: NoteSettings; box: Box }) {
