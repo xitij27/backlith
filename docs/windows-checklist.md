@@ -42,6 +42,12 @@ Before you start: note the Windows version and system type (Settings › System 
 - [ ] Open a board, type three cards, tick one off and drag another by mouse and, on a touchscreen, by finger. **Expect:** the wallpaper follows within seconds.
 - [ ] Make it one list, beside the board's name. **Expect:** on the wallpaper too, the cards stand right under the board's name, without "To do". A card that is ticked off goes, and Undo brings it back.
 
+- [ ] Add Up next with an event two minutes from now. **Expect:** it stands under "Next" with its time and place, and as that minute starts, under "Now" with "Until …", within a minute and without touching anything.
+- [ ] Add a countdown, type "Rome on 14 Feb" and press Enter. **Expect:** the box is there by itself, and the wallpaper shows the days left. Take it off with the × beside it: it stays in the calendar.
+- [ ] Add a note, type two words, then a whole page. **Expect:** on the wallpaper the two words are large and the page is small enough to fit, or ends in "…".
+- [ ] Make each of these as small as it goes, one icon cell, and as wide as the screen. **Expect:** no line is cut in half.
+- [ ] Look at their glyphs in the sidebar on Windows 10 too. **Expect:** a clock, a stopwatch and a note, no empty boxes.
+
 - [ ] Connect an AI agent as the README says, with the planner closed, and ask it for a board with three cards and an event with a reminder. **Expect:** the wallpaper shows them within seconds. With the planner open, the agent says to close it first; with Backlith quit, that it isn't running.
 - [ ] Open the planner with a click on the tray icon the moment the agent has changed something, while the wallpaper is being redrawn. Try it a few times. **Expect:** the planner opens each time, and the tray keeps answering. A right click shows the menu.
 

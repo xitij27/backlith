@@ -4,7 +4,7 @@
 import { useState } from "react";
 import logo from "../../icon-source.svg";
 import { type Desk } from "./desk";
-import { KINDS, withNew, without, type Kind } from "./kinds";
+import { FIRST_KINDS, KINDS, withNew, without, type Kind } from "./kinds";
 import { Problem, Toggle } from "./ui";
 
 export function Welcome({ desk, onStart }: { desk: Desk; onStart: () => void }) {
@@ -27,7 +27,7 @@ export function Welcome({ desk, onStart }: { desk: Desk; onStart: () => void }) 
       <img src={logo} alt="Backlith" width={44} height={44} />
       <h1>What would you like on your desktop?</h1>
       <div role="group" aria-label="Components">
-        {KINDS.map(({ kind, label, about }) => (
+        {KINDS.filter(({ kind }) => FIRST_KINDS.includes(kind)).map(({ kind, label, about }) => (
           <Toggle key={kind} label={label} hint={about} checked={layout.items.some((i) => i.item.kind === kind)} onChange={() => toggle(kind)} />
         ))}
       </div>

@@ -424,6 +424,8 @@ describe("the first start", () => {
   test("is one question and one button, and then asks where the calendar is", async () => {
     const core = setup(fresh());
     expect(await screen.findByRole("heading", { name: "What would you like on your desktop?" })).toBeInTheDocument();
+    // Three things to choose from. What needs events first can be added later.
+    expect(screen.getAllByRole("switch").map((s) => s.closest("label")!.querySelector("span")!.firstChild!.textContent)).toEqual(["Calendar", "Board", "Icon zone"]);
     // An example, so that it doesn't look empty, and it is said to be one.
     expect(screen.getAllByText("Team stand-up").length).toBeGreaterThan(0);
     expect(screen.getByText("Your screen, with made-up events")).toBeInTheDocument();

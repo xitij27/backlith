@@ -5,6 +5,7 @@ import type { WeekView } from "../../generated/WeekView";
 import type { Box } from "../geometry";
 import { theme } from "../theme";
 import { DayStacks } from "./DayStacks";
+import { colorsOf } from "./parts";
 import { Skyline } from "./Skyline";
 import { TimeGrid } from "./TimeGrid";
 import { WeekRows } from "./WeekRows";
@@ -14,7 +15,7 @@ const PAD = 24;
 /** `plain`: with less on it, for the planner, where the calendar is worked on rather than glanced at. */
 export function CalendarBlock(props: { settings: CalendarToolSettings; week: WeekView; calendars: CalendarSource[]; box: Box; locale?: string; plain?: boolean }) {
   const { settings, week, calendars, box, locale, plain } = props;
-  const colors = new Map(calendars.map((c) => [c.id, c.color]));
+  const colors = colorsOf(calendars);
   const height = Math.max(0, box.height - 2 * PAD);
   const body = { week, settings, colors, height, locale, plain };
   return (

@@ -123,6 +123,15 @@ pub struct BoardSettings {
     pub columns: Vec<BoardColumn>,
 }
 
+/// A few lines of text, with a heading if they need one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct NoteSettings {
+    /// Its heading. Can be empty.
+    pub name: String,
+    pub text: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[ts(export)]
@@ -130,6 +139,11 @@ pub enum ItemKind {
     Calendar(CalendarToolSettings),
     IconZone(ZoneSettings),
     Board(BoardSettings),
+    /// What is on now and what comes next, in every calendar that is on.
+    UpNext,
+    /// The days left to deadlines, and to events that say so.
+    Countdown,
+    Note(NoteSettings),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -159,8 +173,8 @@ pub struct Layout {
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum LayoutError {
-    #[error("A layout can hold only one calendar.")]
-    TwoCalendars,
+    #[error("A layout can hold only one {0}.")]
+    Two(&'static str),
     #[error("“{0}” and “{1}” overlap.")]
     Overlap(String, String),
     #[error("“{0}” goes past the edge of the screen.")]
@@ -223,16 +237,22 @@ fn snap_span(start: i32, end: i32, cell: i32, lo: i32, hi: i32) -> (i32, i32) {
     (a, b)
 }
 
-/// Room for a new board, for when the planner isn't there to place it: the
+/// Room for something new, for when the planner isn't there to place it: the
 /// first free spot, row by row on the icon grid, or else the calendar's right
 /// end, with the calendar narrowed for it. What's left under it goes to it when
-/// that's too low for another board. None when making room would leave the
+/// that's too low for another one. None when making room would leave the
 /// calendar under 8 cells wide, or it is too short. Keep in step with
-/// boardSize, findFreeSpot, fill and makeRoom in app/src/planner/geometry.ts.
-pub fn room_for_board(layout: &Layout, work_area: &RectPx, grid: &IconGrid) -> Option<(Layout, RectPx)> {
+/// NEW_PX, findFreeSpot, fill and makeRoom in app/src/planner/geometry.ts.
+pub fn room_for(item: &ItemKind, layout: &Layout, work_area: &RectPx, grid: &IconGrid) -> Option<(Layout, RectPx)> {
+    // In CSS px. The planner places calendars and icon zones itself.
+    let (w, h) = match item {
+        ItemKind::Board(_) => (440.0, 300.0),
+        ItemKind::UpNext => (300.0, 300.0),
+        _ => (300.0, 200.0),
+    };
     let cells = |css: f64, cell: i32| (css * grid.scale / f64::from(cell)).ceil() as i32 * cell;
     let (cw, ch) = (grid.cell_w.max(1), grid.cell_h.max(1));
-    let (w, h) = (cells(440.0, cw), cells(300.0, ch));
+    let (w, h) = (cells(w, cw), cells(h, ch));
     let (right, bottom) = (work_area.x + work_area.w, work_area.y + work_area.h);
     let taken: Vec<RectPx> = layout.items.iter().map(|i| to_px(&i.rect, work_area)).collect();
     let fill = |room: i32| if room - h < h { room } else { h };
@@ -276,8 +296,16 @@ pub fn find_overlaps(layout: &Layout) -> Vec<(String, String)> {
 }
 
 pub fn validate_layout(layout: &Layout) -> Result<(), LayoutError> {
-    if layout.items.iter().filter(|i| matches!(i.item, ItemKind::Calendar(_))).count() > 1 {
-        return Err(LayoutError::TwoCalendars);
+    // They show all there is, so a second one would only repeat the first.
+    let count = |is: fn(&ItemKind) -> bool| layout.items.iter().filter(|i| is(&i.item)).count();
+    for (n, name) in [
+        (count(|i| matches!(i, ItemKind::Calendar(_))), "calendar"),
+        (count(|i| matches!(i, ItemKind::UpNext)), "Up next"),
+        (count(|i| matches!(i, ItemKind::Countdown)), "countdown"),
+    ] {
+        if n > 1 {
+            return Err(LayoutError::Two(name));
+        }
     }
     if layout.items.iter().any(|i| matches!(&i.item, ItemKind::Calendar(c) if c.day_start_hour >= c.day_end_hour || c.day_end_hour > 24)) {
         return Err(LayoutError::DayHours);
@@ -365,7 +393,12 @@ pub(crate) mod tests {
     #[test]
     fn layout_rules() {
         let two = layout(vec![calendar("a", f(0.0, 0.0, 0.4, 1.0)), calendar("b", f(0.5, 0.0, 0.4, 1.0))]);
-        assert_eq!(validate_layout(&two), Err(LayoutError::TwoCalendars));
+        assert_eq!(validate_layout(&two), Err(LayoutError::Two("calendar")));
+        let item = |id: &str, x: f64, item: &ItemKind| LayoutItem { id: id.into(), rect: f(x, 0.0, 0.2, 0.2), item: item.clone() };
+        let pair = |kind: ItemKind| validate_layout(&layout(vec![item("a", 0.0, &kind), item("b", 0.5, &kind)]));
+        assert_eq!(pair(ItemKind::UpNext), Err(LayoutError::Two("Up next")));
+        assert_eq!(pair(ItemKind::Countdown), Err(LayoutError::Two("countdown")));
+        assert_eq!(pair(ItemKind::Note(NoteSettings { name: String::new(), text: "Milk".into() })), Ok(()));
         let none_new = layout(vec![zone("z", f(0.0, 0.0, 0.2, 1.0), false, &[])]);
         assert_eq!(validate_layout(&none_new), Err(LayoutError::NewIconsZone));
         let two_new = layout(vec![zone("z1", f(0.0, 0.0, 0.2, 0.5), true, &[]), zone("z2", f(0.0, 0.5, 0.2, 0.5), true, &[])]);
@@ -399,10 +432,11 @@ pub(crate) mod tests {
         let px = |x, w| f(f64::from(x) / 1920.0, 0.0, f64::from(w) / 1920.0, 1.0);
         let mut l = layout(vec![zone("zone", px(0, 100), true, &[]), calendar("cal", px(200, 1720))]);
         let mut spots = Vec::new();
+        let board = ItemKind::Board(BoardSettings { name: String::new(), columns: Vec::new() });
         for n in 0..3 {
-            let (next, spot) = room_for_board(&l, &WA, &GRID).unwrap();
+            let (next, spot) = room_for(&board, &l, &WA, &GRID).unwrap();
             l = next;
-            l.items.push(LayoutItem { id: format!("b{n}"), rect: to_fraction(&spot, &WA), item: ItemKind::Board(BoardSettings { name: String::new(), columns: Vec::new() }) });
+            l.items.push(LayoutItem { id: format!("b{n}"), rect: to_fraction(&spot, &WA), item: board.clone() });
             spots.push(spot);
         }
         // The last one takes the 132 px left under it, too low for another.
@@ -410,7 +444,10 @@ pub(crate) mod tests {
         assert_eq!(to_px(&l.items[1].rect, &WA), RectPx { x: 200, y: 0, w: 1200, h: 1032 });
         assert_eq!(validate_layout(&l), Ok(()));
         // A fourth would leave the calendar 700 px, under 8 cells.
-        assert_eq!(room_for_board(&l, &WA, &GRID), None);
+        assert_eq!(room_for(&board, &l, &WA, &GRID), None);
+        // The same sizes as in "what is new is as large on every way onto the desktop" there.
+        let size = |item: ItemKind| room_for(&item, &layout(vec![]), &WA, &GRID).map(|(_, r)| (r.w, r.h));
+        assert_eq!([size(board), size(ItemKind::UpNext), size(ItemKind::Countdown), size(ItemKind::Note(NoteSettings { name: String::new(), text: String::new() }))], [(500, 300), (300, 300), (300, 200), (300, 200)].map(Some));
     }
 
     #[test]

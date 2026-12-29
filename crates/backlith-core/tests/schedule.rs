@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-use backlith_core::{check_schedule, due_reminders, expand_schedule, llm_prompt, DateRange, MAX_SCHEDULE_BYTES};
+use backlith_core::{check_schedule, counted_down, due_reminders, expand_schedule, llm_prompt, DateRange, MAX_SCHEDULE_BYTES};
 use chrono::{NaiveDate, NaiveDateTime};
 use serde_json::{json, Value};
 
@@ -172,6 +172,33 @@ fn a_colour_of_its_own() {
         assert!(!schema_accepts(&gym(json!({ "color": bad }))));
         assert_eq!(errors(gym(json!({ "color": bad }))), vec![format!("Event 1 (Gym): `color` \"{bad}\" is not a colour like #5A8CF0.")]);
     }
+}
+
+#[test]
+fn a_deadline_or_an_event_that_says_so_is_counted_down_to() {
+    let on = |now: &str, event: Value| {
+        assert!(schema_accepts(&one(event.clone())), "{event}");
+        let file = check_schedule(one(event).to_string().as_bytes()).unwrap();
+        counted_down(&file, "c", chrono_tz::Europe::Berlin, at(now)).iter().map(|o| o.start.format("%Y-%m-%dT%H:%M").to_string()).collect::<Vec<_>>().join(" ")
+    };
+    let essay = json!({ "title": "Essay", "date": "2026-12-18", "due": "17:00" });
+    assert_eq!(on("2026-11-25T10:00", essay.clone()), "2026-12-18T17:00", "a deadline by itself");
+    assert_eq!(on("2026-12-18T16:59", essay.clone()), "2026-12-18T17:00");
+    assert_eq!(on("2026-12-18T17:00", essay), "", "over");
+    assert_eq!(on("2026-11-25T10:00", json!({ "title": "Essay", "date": "2026-12-18", "due": "17:00", "countdown": false })), "");
+    // One that comes back is a chore, and an event is only what is on.
+    assert_eq!(on("2026-11-25T10:00", json!({ "title": "Bins", "date": "2026-11-26", "due": "08:00", "repeat": "weekly" })), "");
+    assert_eq!(on("2026-11-25T10:00", json!({ "title": "Exam", "date": "2027-02-12", "start": "09:00", "end": "11:00" })), "");
+    assert_eq!(on("2026-11-25T10:00", json!({ "title": "Exam", "date": "2027-02-12", "start": "09:00", "end": "11:00", "countdown": true })), "2027-02-12T09:00");
+    // A birthday counts to the next one, and a trip to its first day.
+    assert_eq!(on("2026-11-25T10:00", json!({ "title": "Mia", "date": "2004-05-03", "repeat": "yearly", "allDay": true, "countdown": true })), "2027-05-03T00:00");
+    let rome = json!({ "title": "Rome", "date": "2026-12-04", "repeat": "daily", "until": "2026-12-08", "allDay": true, "countdown": true });
+    assert_eq!(on("2026-11-25T10:00", rome.clone()), "2026-12-04T00:00");
+    assert_eq!(on("2026-12-04T10:00", rome.clone()), "2026-12-04T00:00");
+    assert_eq!(on("2026-12-05T10:00", rome), "");
+    let wrong = gym(json!({ "countdown": "yes" }));
+    assert!(!schema_accepts(&wrong));
+    assert_eq!(errors(wrong), vec!["Event 1 (Gym): `countdown` must be true or false."]);
 }
 
 #[test]

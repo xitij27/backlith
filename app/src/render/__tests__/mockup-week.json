@@ -425,6 +425,8 @@
     "nowMinute": 820,
     "eventsVersion": 0
   },
+  "coming": [],
+  "counted": [],
   "calendars": [
     {
       "id": "work",

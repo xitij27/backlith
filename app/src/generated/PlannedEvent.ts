@@ -37,6 +37,10 @@ skip?: Array<string>, location?: string, notes?: string,
  */
 color?: string, 
 /**
+ * Whether Countdown shows the days left to it. When it doesn't say, a deadline that comes once does.
+ */
+countdown?: boolean, 
+/**
  * Minutes before the start to show a notification.
  */
 remind?: number, };

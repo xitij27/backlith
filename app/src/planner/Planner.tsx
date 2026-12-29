@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The planner window: the sidebar with everything there is, and the stage with
 // what is open. At first that is the user's own desktop, where a click on a
-// component opens it. The calendar or a board then has the stage to itself.
+// component opens it. It then has the stage to itself, but for an icon zone, whose
+// icons are on the desktop.
 // Every change goes onto the real desktop by itself (see desk.ts). Whatever
 // isn't needed right now stays out of sight: options until they are asked for,
 // Undo until there is something to undo.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { api as realApi, type Api } from "../api";
+import type { ComingEvent } from "../generated/ComingEvent";
 import type { LayoutItem } from "../generated/LayoutItem";
 import type { WeekView } from "../generated/WeekView";
+import { colorsOf } from "../render/calendar/parts";
 import { dayOfMonth, formatTime, rangeLabel, weekdayShort } from "../render/format";
 import { BoardEditor } from "./BoardEditor";
 import { CalendarStage, type Hit, type Place, type Slot } from "./CalendarStage";
@@ -18,10 +21,12 @@ import { Connect } from "./Connect";
 import { Desk, errorText } from "./desk";
 import { AddDetails, CalendarDetails, isKind, SettingsDetails, ZoneDetails } from "./Details";
 import { EventCard, type Draft } from "./EventCard";
-import { addDays, change, daysBetween, endOf, isMine, isoDate, isSeries, isStay, LAST_MINUTE, once, shift, toMinute, toTime, whenIs, type Edit, type Scope } from "./events";
-import { itemName, withItem, withNew, without, type Kind } from "./kinds";
+import { addDays, change, countsByItself, daysBetween, endOf, isMine, isoDate, isSeries, isStay, LAST_MINUTE, once, shift, toMinute, toTime, whenIs, type Edit, type Scope } from "./events";
+import { itemName, ONLY_ONE, withItem, withNew, without, type Kind } from "./kinds";
+import { NoteEditor } from "./NoteEditor";
 import { nextColor } from "./palette";
 import { SAMPLE_CALENDAR, sampleWeek } from "./sample";
+import { ShownEvents } from "./ShownEvents";
 import { Sidebar, type View } from "./Sidebar";
 import { GLYPH, Icon, ToastBar, type Toast } from "./ui";
 import { CLICK_PX } from "./usePointerDrag";
@@ -33,6 +38,8 @@ const BAR_PX = 64;
 const PAD_PX = 32;
 /** Windows' own time for a double-click. */
 const DOUBLE_CLICK_MS = 500;
+/** What a component is called when it is added. */
+const A_NEW: Record<Kind, string> = { calendar: "a calendar", upNext: "Up next", countdown: "a countdown", board: "a board", note: "a note", iconZone: "an icon zone" };
 /** How far ahead the calendar can look. */
 const MAX_DAYS_AHEAD = 56;
 
@@ -227,19 +234,22 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       setConnecting(next?.item.kind === "calendar" && (connect || calendars.length === 0));
       // At the weekend most of a Monday-to-Sunday week is past, so the calendar opens on the next one.
       setAhead(next?.item.kind === "calendar" && next.item.week.mode === "thisWeek" && [0, 6].includes(new Date().getDay()) ? 1 : 0);
+      // A countdown to nothing: what to?
+      if (isNew && next?.item.kind === "countdown" && state.counted.length === 0) newDate();
     };
-    const alone = (i?: LayoutItem) => i?.item.kind === "calendar" || i?.item.kind === "board";
+    const alone = (i?: LayoutItem) => !!i && i.item.kind !== "iconZone";
     if (alone(next) || alone(open)) smoothly(change);
     else change();
   };
   const add = (kind: Kind) => {
+    const there = ONLY_ONE.includes(kind) && layout.items.find((i) => i.item.kind === kind);
     // There is one calendar component, for all calendars: adding a calendar connects one more to it.
-    if (kind === "calendar" && calendar) return show(calendar.id, false, true);
+    if (there) return show(there.id, false, kind === "calendar");
     const made = withNew(kind, layout, state);
     if (!made) return setNoRoom(kind);
     desk.edit(made.layout);
     show(made.id, true);
-    say(`Added ${kind === "iconZone" ? "an icon zone" : `a ${kind}`}.${made.narrowed ? " The calendar made room for it." : ""}`, true);
+    say(`Added ${A_NEW[kind]}.${made.narrowed ? " The calendar made room for it." : ""}`, true);
   };
   const remove = (gone: LayoutItem) => {
     desk.edit(without(layout, gone));
@@ -250,13 +260,15 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     say(
       item.kind === "calendar"
         ? "The calendar is off your desktop. Your events are kept."
-        : `Removed “${itemName(gone)}”${cards > 0 ? ` and its ${cards === 1 ? "card" : `${cards} cards`}` : ""}.${item.kind === "iconZone" ? " Its icons stay on your desktop." : ""}`,
+        : `Removed “${itemName(gone)}”${cards > 0 ? ` and its ${cards === 1 ? "card" : `${cards} cards`}` : ""}.${item.kind === "iconZone" ? " Its icons stay on your desktop." : item.kind === "countdown" && state.counted.length > 0 ? " Its dates stay in your calendar." : ""}`,
       true,
     );
   };
-  const rename = ({ id, item }: LayoutItem, name: string) => {
+  const rename = (renamed: LayoutItem, name: string) => {
     setNaming(null);
-    if (item.kind !== "calendar" && name !== item.name) desk.edit(withItem(desk.layout!, id, { ...item, name }));
+    const { id, item } = renamed;
+    // One without a name goes by its kind's, which isn't to become its own.
+    if ("name" in item && name !== itemName(renamed)) desk.edit(withItem(desk.layout!, id, { ...item, name }));
   };
 
   const today = isoDate(new Date());
@@ -270,6 +282,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     const times = allDay ? { start: "", end: "" } : { start: toTime(from), end: toTime(end ?? Math.min(LAST_MINUTE, from + 60)) };
     openEvent({ calendar: mine, index: null, event: { title: "", date, ...times }, on: date, beside, guessed: start === null && !allDay });
   };
+  /** Opens the box for something to count down to. */
+  const newDate = () => openEvent({ calendar: mine, index: null, event: { title: "", date: "", start: "", end: "", countdown: true }, on: "", beside: null, guessed: true });
   const openEvent = (next: Draft) => {
     // It opens beside its day, if that is in sight.
     const day = document.querySelector(`.calendar-stage [data-date="${next.on}"]`)?.getBoundingClientRect();
@@ -278,13 +292,15 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     setTyped({ event: next.event, day: next.on });
     setDraft({ ...next, beside: next.beside ?? day ?? null });
   };
-  /** The event Backlith can change that is drawn there. None for one it only reads, or while the calendar is about to show another state. */
-  const drawn = ({ calendarId, event }: Hit): Omit<Draft, "beside"> | undefined => {
-    const list = event && shown.eventsVersion === state.week.eventsVersion ? state.events.find((l) => l.calendarId === calendarId) : undefined;
+  /** The event of Backlith's own that this is. None for one it only reads. */
+  const own = ({ calendarId, event }: Pick<Hit, "calendarId" | "event">): Omit<Draft, "beside"> | undefined => {
+    const list = event && state.events.find((l) => l.calendarId === calendarId);
     const found = list?.events[event!.index];
     // A trip is opened as a whole, whichever of its days was pressed.
     return found && { calendar: calendarId, index: event!.index, event: found, on: isStay(found) ? found.date : event!.date, timeZone: list!.timeZone };
   };
+  /** The same for one that is drawn on the calendar, but not while that is about to show another state. */
+  const drawn = (hit: Hit) => (shown.eventsVersion === state.week.eventsVersion ? own(hit) : undefined);
   /** Saves what a change makes of the event's calendar, and of the one it goes to if that is another. Without an `edit` it is deleted. */
   const saveEvent = async (from: Omit<Draft, "beside">, edit: Edit | null, scope: Scope, to = from.calendar) => {
     // A new one has the colour of those that are called the same.
@@ -349,27 +365,52 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   };
   const onSlot = ({ date, start, end, allDay, hit, at }: Slot) => {
     if (!hit) return newEvent(date, start, end, at, allDay);
-    const own = drawn(hit);
-    if (own) return openEvent({ ...own, beside: at });
+    const mineThere = drawn(hit);
+    if (mineThere) return openEvent({ ...mineThere, beside: at });
     if (hit.event) return;
-    const source = calendars.find((c) => c.id === hit.calendarId);
-    const when = allDay ? "all day" : hit.start === hit.end ? `due ${formatTime(hit.start, locale)}` : `${formatTime(hit.start, locale)} – ${formatTime(hit.end % 1440, locale)}`;
-    setNote({
-      // A file has no "there".
-      text: `“${hit.title}”, ${when}, is from ${source?.name ?? "another calendar"}. ${source && source.kind.kind !== "link" ? "To change it, add that calendar again." : "Change it there."}`,
-      // At another calendar's deadline, the new event gets the usual hour rather than becoming a deadline too.
-      actions: [{ label: "Add my own here", run: () => newEvent(date, allDay ? null : hit.start, !allDay && hit.end > hit.start ? Math.min(LAST_MINUTE, hit.end) : null, at, allDay) }],
-    });
+    // At another calendar's deadline, the new event gets the usual hour rather than becoming a deadline too.
+    sayWhose(hit, allDay, [{ label: "Add my own here", run: () => newEvent(date, allDay ? null : hit.start, !allDay && hit.end > hit.start ? Math.min(LAST_MINUTE, hit.end) : null, at, allDay) }]);
   };
+  /** Of an event Backlith only reads: where it is from, and how it can be changed. */
+  const sayWhose = ({ calendarId, title, start, end }: Hit, allDay: boolean, actions?: Toast["actions"]) => {
+    const source = calendars.find((c) => c.id === calendarId);
+    const when = allDay ? "all day" : start === end ? `due ${formatTime(start, locale)}` : `${formatTime(start, locale)} – ${formatTime(end % 1440, locale)}`;
+    // A file has no "there".
+    setNote({ text: `“${title}”, ${when}, is from ${source?.name ?? "another calendar"}. ${source && source.kind.kind !== "link" ? "To change it, add that calendar again." : "Change it there."}`, actions });
+  };
+  /** Opens an event that Up next or Countdown shows. */
+  const openShown = (e: ComingEvent, beside: Draft["beside"]) => {
+    const found = own(e);
+    if (found) return openEvent({ ...found, beside });
+    sayWhose({ ...e, start: e.startMinute ?? 0, end: e.endMinute ?? 0, allDay: e.startMinute === null }, e.startMinute === null);
+  };
+  const stopCounting = async (e: ComingEvent) => {
+    const from = own(e);
+    if (!from) return;
+    try {
+      await saveEvent(from, { event: { ...from.event, countdown: countsByItself(from.event) ? false : undefined }, day: from.on }, "all");
+      say(`“${e.title}” is off the countdown. It stays in your calendar.`, true);
+    } catch (problem) {
+      say(errorText(problem));
+    }
+  };
+
+  /** What there is to add to what is open: the one button that stands out, and the key N. */
+  const addTo =
+    open?.item.kind === "countdown"
+      ? { label: "Add a date", title: "Or press N", run: newDate }
+      : open?.item.kind === "upNext" || (open?.item.kind === "calendar" && !connecting)
+        ? { label: "New event", title: open.item.kind === "calendar" ? "Or drag down a day, or press N" : "Or press N", run: () => newEvent(firstShown()) }
+        : null;
 
   keys.current = (e) => {
     // Text fields have their own undo; switches and lists don't, so there Ctrl+Z still takes back the last change.
     if (e.target instanceof Element && e.target.closest("input:not([type=radio], [type=checkbox], [type=color]), textarea, [role=dialog]")) return;
     const key = e.key.toLowerCase();
-    if (key === "n" && !e.ctrlKey && !e.metaKey && !e.altKey && open?.item.kind === "calendar" && !connecting && !(e.target instanceof Element && e.target.closest("select"))) {
+    if (key === "n" && !e.ctrlKey && !e.metaKey && !e.altKey && addTo && !(e.target instanceof Element && e.target.closest("select"))) {
       // Or the letter goes on into the title.
       e.preventDefault();
-      return newEvent(firstShown());
+      return addTo.run();
     }
     if (key === "escape" && options) return setOptions(false);
     if (key === "escape" && here !== "desktop") return show("desktop");
@@ -441,6 +482,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           key={JSON.stringify([draft.calendar, draft.index, draft.on, draft.event])}
           draft={draft}
           calendars={ownCalendars}
+          counting={layout.items.some((i) => i.item.kind === "countdown")}
           locale={locale}
           problem={draftProblem}
           onChange={setTyped}
@@ -478,6 +520,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const openCalendar = isKind(open, "calendar") ? open : null;
   const openBoard = isKind(open, "board") ? open : null;
   const openZone = isKind(open, "iconZone") ? open : null;
+  const openNote = isKind(open, "note") ? open : null;
   const weekly = settings?.week.mode === "thisWeek" || (settings?.week.days === 7 && settings.week.showWeekend);
   const [firstDay, lastDay] = [shown.days[0]?.date ?? today, shown.days.at(-1)?.date ?? today];
 
@@ -547,9 +590,9 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           <Icon glyph={GLYPH.redo} />
         </button>
       )}
-      {openCalendar && !connecting && (
-        <button type="button" className="btn main" title="Or drag down a day, or press N" onClick={() => newEvent(firstShown())}>
-          New event
+      {addTo && (
+        <button type="button" className="btn main" title={addTo.title} onClick={addTo.run}>
+          {addTo.label}
         </button>
       )}
     </>
@@ -580,6 +623,24 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           if (said) say(said, true);
         }}
       />
+    ) : openNote ? (
+      <NoteEditor key={openNote.id} note={openNote.item} onChange={(next, key) => desk.edit(withItem(desk.layout!, openNote.id, { ...next, kind: "note" }), `${openNote.id} ${key}`)} onDone={() => show("desktop")} />
+    ) : open?.item.kind === "upNext" || open?.item.kind === "countdown" ? (
+      <ShownEvents kind={open.item.kind} events={open.item.kind === "upNext" ? state.coming : state.counted} colors={colorsOf(calendars)} locale={locale} onOpen={openShown} onRemove={(e) => void stopCounting(e)}>
+        {/* While a date is being added, the box says what to do. */}
+        {draft ? null : open.item.kind === "countdown" ? (
+          <p>Deadlines show here by themselves. For an exam or a trip, add its date.</p>
+        ) : calendars.length > 0 ? (
+          <p>There is nothing in the next 7 days.</p>
+        ) : (
+          <>
+            <p>This shows what is in your calendars. There are none here yet.</p>
+            <button type="button" className="btn" onClick={() => add("calendar")}>
+              Connect a calendar
+            </button>
+          </>
+        )}
+      </ShownEvents>
     ) : (
       canvas()
     );

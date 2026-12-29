@@ -12,10 +12,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use backlith_core::{
-    build_week, check_schedule, day_name, decide_redraw, due_reminders, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
-    save_json, secret_key, settings_version, shown_days, validate_layout, Base, BoardColumn, CalendarSource, CalendarToolSettings, DateRange, DesktopIcon, IcsError,
-    IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Repeat, same_picture, ScheduleEvent, Settings, SettingsError, SourceKind, Times, UndoRecord,
-    WeekView, When, ZoneOverflow,
+    build_week, check_schedule, coming, counted_down, day_name, decide_redraw, due_reminders, expand_schedule, first_run_layout, llm_prompt, load_json, next_change, plan_icons, read_ics,
+    save_json, secret_key, settings_version, shown_days, validate_layout, Base, BoardColumn, CalendarSource, CalendarToolSettings, ComingEvent, DateRange, DesktopIcon, IcsError,
+    IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Repeat, same_picture, ScheduleEvent, ScheduleFile, Settings, SettingsError, SourceKind, Times,
+    UndoRecord, WeekView, When, ZoneOverflow,
 };
 use backlith_sources::{normalize_link, FetchOutcome, Fetcher, SecretStore, MAX_CALENDAR_BYTES};
 use chrono::{Duration, NaiveDate, NaiveDateTime, NaiveTime};
@@ -80,6 +80,10 @@ pub struct PlannedEvent {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub color: Option<String>,
+    /// Whether Countdown shows the days left to it. When it doesn't say, a deadline that comes once does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub countdown: Option<bool>,
     /// Minutes before the start to show a notification.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -134,7 +138,7 @@ impl From<ScheduleEvent> for PlannedEvent {
             Times::Due(due) => (time(due), time(due)),
             Times::AllDay => Default::default(),
         };
-        let event = Self { title: e.title, start, end, location: e.location, notes: e.notes, color: e.color, remind: e.remind, ..Self::default() };
+        let event = Self { title: e.title, start, end, location: e.location, notes: e.notes, color: e.color, countdown: e.countdown, remind: e.remind, ..Self::default() };
         match e.when {
             When::Once(date) => Self { date: day(date), ..event },
             When::Every(s) => Self {
@@ -177,6 +181,10 @@ pub struct PlannerState {
     pub week: WeekView,
     /// Every event the planner can change, as `week` shows them.
     pub events: Vec<EventList>,
+    /// What Up next shows, or would.
+    pub coming: Vec<ComingEvent>,
+    /// What Countdown shows, or would.
+    pub counted: Vec<ComingEvent>,
     pub sources: Vec<SourceStatus>,
     pub auto_arrange: bool,
     pub align_to_grid: bool,
@@ -377,17 +385,11 @@ impl AppCore {
     /// One source's occurrences within `range`.
     fn occurrences(&self, source: &CalendarSource, range: &DateRange) -> Vec<Occurrence> {
         let text = match &source.kind {
+            SourceKind::Schedule { .. } => return self.schedule(source).map(|file| expand_schedule(&file, &source.id, self.tz, range)).unwrap_or_default(),
             SourceKind::Link => self.fetcher.cached_text(&source.id),
-            SourceKind::IcsFile { file } | SourceKind::Schedule { file } => std::fs::read_to_string(self.calendars_dir().join(file)).ok(),
+            SourceKind::IcsFile { file } => std::fs::read_to_string(self.calendars_dir().join(file)).ok(),
         };
-        let Some(text) = text else { return Vec::new() };
-        match &source.kind {
-            SourceKind::Schedule { .. } => match check_schedule(text.as_bytes()) {
-                Ok(file) => expand_schedule(&file, &source.id, self.tz, range),
-                Err(_) => Vec::new(),
-            },
-            _ => read_ics(&text, &source.id, self.tz, range).unwrap_or_default(),
-        }
+        text.and_then(|t| read_ics(&t, &source.id, self.tz, range).ok()).unwrap_or_default()
     }
 
     fn week(&self, state: &CoreState, now: NaiveDateTime) -> WeekView {
@@ -413,6 +415,26 @@ impl AppCore {
             .flat_map(|s| self.occurrences(s, &range))
             .collect();
         WeekView { events_version: state.events_version, ..build_week(&occurrences, now, &tool.week, ahead) }
+    }
+
+    /// The events under way and those of the coming days, in every calendar
+    /// that is on. Seven days with today, so that a weekday's name says which.
+    fn coming(&self, state: &CoreState, now: NaiveDateTime) -> Vec<ComingEvent> {
+        let week = DateRange { from: now.date(), to: now.date() + Duration::days(7) };
+        let on = state.settings.calendars.iter().filter(|s| s.enabled);
+        coming(on.flat_map(|s| self.occurrences(s, &week)).filter(|o| !o.all_day).collect(), now)
+    }
+
+    /// What is counted down to in the calendars in Backlith's own format: in the others, nothing can say that it should be.
+    fn counted(&self, state: &CoreState, now: NaiveDateTime) -> Vec<ComingEvent> {
+        let days = state.settings.calendars.iter().filter(|s| s.enabled).filter_map(|s| Some(counted_down(&self.schedule(s)?, &s.id, self.tz, now)));
+        coming(days.flatten().collect(), now)
+    }
+
+    /// The file of a calendar in Backlith's own format. None for another, or when it can't be read.
+    fn schedule(&self, source: &CalendarSource) -> Option<ScheduleFile> {
+        let SourceKind::Schedule { file } = &source.kind else { return None };
+        check_schedule(&std::fs::read(self.calendars_dir().join(file)).ok()?).ok()
     }
 
     /// A schedule file's events, and its own fields (name, time zone) as they
@@ -527,10 +549,7 @@ impl AppCore {
                 .calendars
                 .iter()
                 .filter(|s| s.enabled)
-                .filter_map(|s| match &s.kind {
-                    SourceKind::Schedule { file } => check_schedule(&std::fs::read(self.calendars_dir().join(file)).ok()?).ok(),
-                    _ => None,
-                })
+                .filter_map(|s| self.schedule(s))
                 .flat_map(|file| due_reminders(&file, self.tz, after, now))
                 .collect();
             if !due.is_empty() {
@@ -566,6 +585,8 @@ impl AppCore {
             grid: self.desktop.icon_grid()?,
             week: self.week(&state, now),
             events: self.event_lists_in(&state),
+            coming: self.coming(&state, now),
+            counted: self.counted(&state, now),
             sources,
             auto_arrange: self.desktop.auto_arrange()?,
             align_to_grid: self.desktop.align_to_grid()?,
@@ -1069,9 +1090,12 @@ impl AppCore {
 
     pub fn render_input(&self, now: NaiveDateTime) -> anyhow::Result<RenderInput> {
         let state = self.lock();
+        let has = |kind: &ItemKind| state.settings.layout.items.iter().any(|i| i.item == *kind);
         Ok(RenderInput {
             layout: state.settings.layout.clone(),
             week: self.week(&state, now),
+            coming: if has(&ItemKind::UpNext) { self.coming(&state, now) } else { Vec::new() },
+            counted: if has(&ItemKind::Countdown) { self.counted(&state, now) } else { Vec::new() },
             calendars: state.settings.calendars.clone(),
             screen: self.desktop.screen()?,
             work_area: self.desktop.work_area()?,
@@ -1132,6 +1156,7 @@ impl AppCore {
             std::mem::take(&mut state.redraw.dirty)
         };
         let input = self.render_input(now).ok()?;
+        self.lock().redraw.next_change = next_change(&input.coming, now);
         let shown = self.lock().last_wallpaper.as_ref().is_some_and(|s| same_picture(&s.input, &input));
         if shown && !dirty {
             return None;

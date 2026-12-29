@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import type { PlannedEvent } from "../generated/PlannedEvent";
 import type { Repeat } from "../generated/Repeat";
 import { dayOfMonth, parseDate, weekdayShort } from "../render/format";
-import { addDays, DAYS, daysBetween, daysOf, isAllDay, isDue, isoDate, isSeries, isStay, LAST_MINUTE, once, toMinute, toTime, whichDays, type Day, type Edit, type Scope } from "./events";
+import { addDays, countsByItself, DAYS, daysBetween, daysOf, isAllDay, isDue, isoDate, isSeries, isStay, LAST_MINUTE, once, toMinute, toTime, whichDays, type Day, type Edit, type Scope } from "./events";
 import { readTitle, type Read } from "./typed";
 import { Cross, GLYPH, Icon, Select, Swatches } from "./ui";
 
@@ -34,6 +34,8 @@ type Props = {
   draft: Draft;
   /** The calendars it can be in. */
   calendars: { id: string | null; name: string; color: string }[];
+  /** Whether there is a countdown on the desktop, for it to be on. */
+  counting: boolean;
   locale?: string;
   /** Why the last try to save it failed. */
   problem: string | null;
@@ -51,9 +53,9 @@ type Kind = "timed" | "allDay" | "due";
 const kindOf = (e: PlannedEvent): Kind => (isAllDay(e) ? "allDay" : isDue(e) ? "due" : "timed");
 
 /** The fields an event needn't have, in the order they stand in. */
-const EXTRAS = ["kind", "repeat", "place", "remind", "color", "notes", "calendar"] as const;
+const EXTRAS = ["kind", "repeat", "place", "remind", "countdown", "color", "notes", "calendar"] as const;
 type Extra = (typeof EXTRAS)[number];
-const EXTRA_NAME: Record<Extra, string> = { kind: "all day", repeat: "repeat", place: "place", remind: "reminder", color: "colour", notes: "notes", calendar: "calendar" };
+const EXTRA_NAME: Record<Extra, string> = { kind: "all day", repeat: "repeat", place: "place", remind: "reminder", countdown: "countdown", color: "colour", notes: "notes", calendar: "calendar" };
 
 /** How it repeats and how many days, weeks, months or years apart. */
 const REPEATS = ["daily:1", "workdays", "weekly:1", "weekly:2", "monthly:1", "yearly:1"];
@@ -80,8 +82,10 @@ const Row = ({ label, said, children }: { label: string; /** Its value comes fro
   </label>
 );
 
-export function EventCard({ draft, calendars, locale, problem, onChange, onSave, onDelete, onClose }: Props) {
+export function EventCard({ draft, calendars, counting, locale, problem, onChange, onSave, onDelete, onClose }: Props) {
   const isNew = draft.index === null;
+  /** A new date to count down to: a name and a day are enough, and the rest stays behind the line. */
+  const justDate = isNew && !!draft.event.countdown;
   const [event, setEvent] = useState(draft.event);
   const [day, setDay] = useState(draft.on);
   const [calendar, setCalendar] = useState(draft.calendar);
@@ -90,8 +94,8 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
   const [last, setLast] = useState(isStay(draft.event) ? draft.event.until! : null);
   /** What it had when it was opened stays in sight; the rest stays behind the line, also once it is filled in. */
   const [has, setHas] = useState<Extra[]>(() => {
-    const { repeat, location, remind, color, notes } = draft.event;
-    const set: Record<Extra, boolean> = { kind: kindOf(draft.event) !== "timed", repeat: !!repeat && !isStay(draft.event), place: !!location, remind: remind != null, color: !!color, notes: !!notes, calendar: false };
+    const { repeat, location, remind, countdown, color, notes } = draft.event;
+    const set: Record<Extra, boolean> = { kind: kindOf(draft.event) !== "timed" && !justDate, repeat: !!repeat && !isStay(draft.event), place: !!location, remind: remind != null, countdown: countdown != null && !justDate, color: !!color, notes: !!notes, calendar: false };
     return EXTRAS.filter((x) => set[x]);
   });
   /** How it repeats is a sentence until it is pressed. */
@@ -131,7 +135,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
   /** Everything as it was before the title said otherwise. */
   const unread = useRef({ event, day, kind });
   if (!read) unread.current = { event, day, kind };
-  const said: Extra[] = !read ? [] : EXTRAS.filter((x) => ({ kind: read.kind !== undefined && read.kind !== "timed" && kind === read.kind, repeat: !!read.event.repeat && !read.trip, place: !!read.event.location, remind: false, color: false, notes: false, calendar: false })[x]);
+  const said: Extra[] = !read ? [] : EXTRAS.filter((x) => ({ kind: read.kind !== undefined && read.kind !== "timed" && kind === read.kind && !(justDate && kind === "allDay"), repeat: !!read.event.repeat && !read.trip, place: !!read.event.location, remind: false, countdown: false, color: false, notes: false, calendar: false })[x]);
 
   /** The event as it would be saved. */
   const made = (e = event, k = kind, title = read?.title ?? e.title): PlannedEvent => ({
@@ -209,7 +213,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
     now.title === ""
       ? "Give it a name."
       : day === "" || (kind !== "allDay" && event.start === "")
-        ? "Pick a day and a time."
+        ? `Pick a day${kind === "allDay" ? "" : " and a time"}.`
         : kind === "timed" && event.end <= event.start
           ? "It has to end after it starts, on the same day."
           : now.repeat && now.until && now.until < (isNew ? day : now.date)
@@ -248,7 +252,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
     change({ repeat, every: n === "1" ? undefined : Number(n), days: repeat === "weekly" && event.repeat === "weekly" && !onWorkdays ? event.days : undefined });
   };
   const stay = isStay(now);
-  const opened = `${weekdayShort(draft.on, locale)} ${dayOfMonth(draft.on)}`;
+  const opened = () => `${weekdayShort(draft.on, locale)} ${dayOfMonth(draft.on)}`;
   const days = event.repeat === "weekly" ? daysOf({ ...event, date: isNew ? day || event.date : event.date }) : [];
   const onWorkdays = event.repeat === "weekly" && !event.every && days.join() === WORKDAYS.join();
   const repeats = event.repeat && !stay ? `${event.repeat}:${event.every ?? 1}` : "";
@@ -359,6 +363,17 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
         </Select>
       </Row>
     ),
+    countdown: (counting || event.countdown != null) && !justDate && (
+      <Row key="countdown" label="Countdown">
+        <input
+          type="checkbox"
+          role="switch"
+          className="switch"
+          checked={event.countdown ?? countsByItself(now)}
+          onChange={(e) => change({ countdown: e.target.checked === countsByItself(now) ? undefined : e.target.checked })}
+        />
+      </Row>
+    ),
     color: (
       <div key="color" className="row">
         <span aria-hidden="true">Colour</span>
@@ -416,12 +431,12 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
           value={event.title}
           onChange={(e) => typeTitle(e.target.value)}
           onBlur={leaveTitle}
-          placeholder={draft.guessed ? "e.g. Gym tomorrow 18:00" : "What is it?"}
+          placeholder={justDate ? "e.g. Exam on 12 Feb" : draft.guessed ? "e.g. Gym tomorrow 18:00" : "What is it?"}
         />
         <Row label={stay ? "First day" : "Day"} said={!!read?.day}>
           <input type="date" className="field" value={day} onChange={(e) => changeDay(e.target.value)} />
         </Row>
-        {kind === "allDay" && (stay || !event.repeat) && (
+        {kind === "allDay" && (stay || (!event.repeat && !justDate)) && (
           <Row label="Last day" said={read?.trip}>
             <input
               type="date"
@@ -471,7 +486,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
               .filter((scope) => scope !== "one" || asking === "delete" || !otherPattern)
               .map((scope, i) => (
                 <button key={scope} type="button" className="btn" autoFocus={i === 0} onClick={() => (asking === "save" ? save(scope) : onDelete(scope))}>
-                  {scope === "one" ? `Only ${opened}` : scope === "later" ? `${opened} and later` : "All of them"}
+                  {scope === "one" ? `Only ${opened()}` : scope === "later" ? `${opened()} and later` : "All of them"}
                 </button>
               ))}
           </div>

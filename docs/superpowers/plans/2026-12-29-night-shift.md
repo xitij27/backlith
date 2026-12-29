@@ -20,7 +20,7 @@ And a little later: "also remember to update the README along the way".
 
 ## Where things stand
 
-Steps 1, 3 and 4 are done. Next: step 5; step 2 comes after step 5, as the author's own timetable is already in Backlith's format. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
+Steps 1, 3, 4 and 5 are done. Next: step 2, then step 6. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
 
 ## Steps
 
@@ -53,9 +53,9 @@ The format (`schemas/schedule-v1.json`) already knows weekdays, first and last d
 
 The author, 28 December 2026: "calendar, boards, and so many other things which you have they're supposed to be available as different options, like widgets".
 
-- [ ] **Up next:** what is on now and what comes next, when and where. Power Planner's tile does this for classes.
-- [ ] **Countdown:** days left to an exam, a deadline or a trip.
-- [ ] **Note:** a few lines of text on the desktop.
+- [x] **Up next:** what is on now and what comes next, when and where. Power Planner's tile does this for classes.
+- [x] **Countdown:** days left to an exam, a deadline or a trip.
+- [x] **Note:** a few lines of text on the desktop.
 
 ### 6. After that
 

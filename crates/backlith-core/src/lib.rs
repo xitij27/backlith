@@ -3,6 +3,7 @@
 //! schedules, layouts and icon zones. Everything here compiles for Windows
 //! and Linux alike and is tested on Linux.
 
+pub mod coming;
 pub mod icons;
 pub mod ics;
 pub mod layout;
@@ -12,6 +13,7 @@ pub mod settings;
 pub mod week;
 pub mod zones_windows;
 
+pub use coming::*;
 pub use icons::*;
 pub use ics::*;
 pub use layout::*;

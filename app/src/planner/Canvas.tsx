@@ -40,7 +40,7 @@ export function Canvas(props: Props) {
 
   const items = layout.items.map((i) => ({ item: i, rect: toPx(i.rect, wa) }));
   const placement = placeIcons(layout, state.icons, wa, grid);
-  const input: RenderInput = { layout, week: state.week, calendars: state.settings.calendars, screen, workArea: wa, scale: grid.scale };
+  const input: RenderInput = { layout, week: state.week, coming: state.coming, counted: state.counted, calendars: state.settings.calendars, screen, workArea: wa, scale: grid.scale };
   const minSize = { w: grid.cellW, h: grid.cellH };
   // What the work area leaves out of the screen: the taskbar, on whichever edge it sits.
   const taskbar = [

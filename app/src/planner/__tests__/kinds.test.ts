@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { Layout } from "../../generated/Layout";
 import { toPx } from "../../render/geometry";
-import { collides, findFreeSpot } from "../geometry";
-import { itemName, withNew, without } from "../kinds";
+import { collides, findFreeSpot, newSize } from "../geometry";
+import { itemName, KINDS, withNew, without } from "../kinds";
 import { plannerState, twoZones, withBoards } from "./fixture";
 
 const state = plannerState();
@@ -11,8 +11,9 @@ const px = (l: Layout, id: string) => toPx(l.items.find((i) => i.id === id)!.rec
 const zones = (l: Layout) => l.items.flatMap((i) => (i.item.kind === "iconZone" ? [i.item] : []));
 
 test("a free spot is looked for on the icon grid", () => {
-  expect(findFreeSpot(twoZones(), state.workArea, state.grid)).toEqual({ x: 1500, y: 400, w: 300, h: 632 });
-  expect(findFreeSpot(full(), state.workArea, state.grid)).toBeNull();
+  const size = newSize("iconZone", state.grid);
+  expect(findFreeSpot(twoZones(), state.workArea, state.grid, size)).toEqual({ x: 1500, y: 400, w: 300, h: 632 });
+  expect(findFreeSpot(full(), state.workArea, state.grid, size)).toBeNull();
 });
 
 test("a new component goes into free space", () => {
@@ -22,7 +23,7 @@ test("a new component goes into free space", () => {
 });
 
 test("on a full desktop the calendar makes room, and nothing overlaps", () => {
-  for (const kind of ["iconZone", "board"] as const) {
+  for (const { kind } of KINDS.filter((k) => k.kind !== "calendar")) {
     const made = withNew(kind, full(), state)!;
     expect(made.narrowed).toBe(true);
     expect(px(made.layout, "calendar").w).toBeLessThan(px(full(), "calendar").w);
@@ -45,6 +46,9 @@ test("a new component is ready to use: a board with its columns, a calendar in a
   const board = layout.items.find((i) => i.id === id)!;
   expect(board.item).toEqual({ kind: "board", name: "New board", columns: [{ name: "To do", cards: [] }, { name: "Doing", cards: [] }, { name: "Done", cards: [] }] });
   expect(withNew("board", layout, state)!.layout.items.map(itemName)).toEqual(expect.arrayContaining(["New board", "New board 2"]));
+
+  const note = withNew("note", full(), state)!;
+  expect(note.layout.items.find((i) => i.id === note.id)!.item).toEqual({ kind: "note", name: "", text: "" });
 
   const bare = without(full(), full().items.find((i) => i.item.kind === "calendar")!);
   const calendar = withNew("calendar", bare, state)!;

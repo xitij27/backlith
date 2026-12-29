@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! When to redraw the wallpaper: every 5 minutes, or every 15 on battery
-//! saver; at once after any change and at midnight; never while the
-//! session is locked or Backlith is paused. A timed redraw is skipped when
-//! the picture would come out the same ([`same_picture`]).
+//! saver; at once after any change, at midnight and when something Up next
+//! shows starts or ends; never while the session is locked or Backlith is
+//! paused. A timed redraw is skipped when the picture would come out the same
+//! ([`same_picture`]).
 
 use chrono::{Duration, NaiveDateTime, NaiveTime};
 
@@ -59,6 +60,8 @@ pub struct RedrawState {
     pub locked: bool,
     pub battery_saver: bool,
     pub paused: bool,
+    /// When something in the last picture starts or ends: `coming::next_change`.
+    pub next_change: Option<NaiveDateTime>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,7 +83,7 @@ pub fn decide_redraw(now: NaiveDateTime, state: &RedrawState) -> RedrawDecision 
     }
     let every = Duration::minutes(if state.battery_saver { 15 } else { 5 });
     let midnight = (last.date() + Duration::days(1)).and_time(NaiveTime::MIN);
-    let due = (last + every).min(midnight);
+    let due = (last + every).min(midnight).min(state.next_change.unwrap_or(midnight));
     if now >= due { RedrawDecision::Now } else { RedrawDecision::At(due) }
 }
 
@@ -105,6 +108,11 @@ mod tests {
         assert_eq!(decide_redraw(now, &drawn("2026-11-25T10:00")), RedrawDecision::At(at("2026-11-25T10:05")));
         assert_eq!(decide_redraw(now, &RedrawState { battery_saver: true, ..drawn("2026-11-25T10:00") }), RedrawDecision::At(at("2026-11-25T10:15")));
         assert_eq!(decide_redraw(at("2026-11-25T10:05"), &drawn("2026-11-25T10:00")), RedrawDecision::Now);
+        // What starts or ends shows at once, also on battery saver.
+        let next = |t: &str| RedrawState { battery_saver: true, next_change: Some(at(t)), ..drawn("2026-11-25T10:00") };
+        assert_eq!(decide_redraw(now, &next("2026-11-25T10:04")), RedrawDecision::At(at("2026-11-25T10:04")));
+        assert_eq!(decide_redraw(now, &next("2026-11-25T10:03")), RedrawDecision::Now);
+        assert_eq!(decide_redraw(now, &next("2026-11-25T11:00")), RedrawDecision::At(at("2026-11-25T10:15")));
     }
 
     /// The picture at `now` for a day with events 09:00–09:30 and 14:00–15:00
@@ -122,6 +130,8 @@ mod tests {
         RenderInput {
             layout: Layout { version: 1, base: Base::Color { hex: "#000000".into() }, items: vec![LayoutItem { id: "cal".into(), rect, item: ItemKind::Calendar(tool) }] },
             week: build_week(&occurrences, at(now), &options, 0),
+            coming: Vec::new(),
+            counted: Vec::new(),
             calendars: Vec::new(),
             screen: RectPx { x: 0, y: 0, w: 1920, h: 1080 },
             work_area: RectPx { x: 0, y: 0, w: 1920, h: 1032 },

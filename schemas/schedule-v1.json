@@ -37,6 +37,7 @@
         "due": { "$ref": "#/$defs/time", "description": "A deadline's time, instead of start and end. A deadline is a moment and books no time." },
         "allDay": { "type": "boolean" },
         "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "A colour of its own, #RRGGBB. Without it, the event has its calendar's." },
+        "countdown": { "type": "boolean", "description": "Whether to show the days left to it, such as to an exam. A deadline that comes once is counted down to unless this is false." },
         "remind": { "type": "integer", "minimum": 0, "description": "Minutes before the start, or the due time, to show a notification. 0 means at that time." }
       },
       "allOf": [

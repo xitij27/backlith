@@ -4,7 +4,7 @@
 // the desktop, as in a Windows folder: a click on the name of the open one, or
 // F2, lets you type it, and the cross or Delete removes it. The options of the
 // open calendar come under the list, but only when they are asked for.
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { LayoutItem } from "../generated/LayoutItem";
 import { itemName, KINDS } from "./kinds";
 import { Cross, GLYPH, Icon, NameField } from "./ui";
@@ -32,10 +32,12 @@ type Props = {
 };
 
 export function Sidebar({ items, view, selected, naming, trouble, options, onOpen, onOptions, onNaming, onRename, onRemove, children }: Props) {
+  // In a small window the list gives way to the options under it, and what is open must not go out of sight.
+  const list = useRef<HTMLElement>(null);
+  useEffect(() => void list.current?.querySelector("[data-here]")?.scrollIntoView?.({ block: "nearest" }), [view, options]);
   const row = (to: View, glyph: number, name: string, item?: LayoutItem) => {
     const here = view === to;
-    // There is one calendar component, so it needs no name of its own.
-    const rename = item && item.item.kind !== "calendar" ? () => onNaming(item) : undefined;
+    const rename = item && "name" in item.item ? () => onNaming(item) : undefined;
     return (
       <div key={to} className="nav-row" data-here={here || undefined} data-selected={(view === "desktop" && selected === to) || undefined}>
         {item && naming === to ? (
@@ -75,7 +77,7 @@ export function Sidebar({ items, view, selected, naming, trouble, options, onOpe
   };
   return (
     <aside className="sidebar">
-      <nav aria-label="Your desktop">
+      <nav ref={list} aria-label="Your desktop">
         {row("desktop", GLYPH.desktop, "My desktop")}
         {KINDS.flatMap(({ kind, glyph }) => items.filter((i) => i.item.kind === kind).map((i) => row(i.id, glyph, itemName(i), i)))}
         {row("add", GLYPH.add, "Add a component")}

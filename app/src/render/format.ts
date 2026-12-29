@@ -33,6 +33,17 @@ export function weekdayShort(iso: string, locale?: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: "short" }).format(parseDate(iso));
 }
 
+/** "Tomorrow", or the day's full name, which is enough within a week. */
+export function dayName(iso: string, inDays: number, locale?: string): string {
+  return inDays === 1 ? "Tomorrow" : new Intl.DateTimeFormat(locale, { weekday: "long" }).format(parseDate(iso));
+}
+
+/** "Fri 18 Dec" in en-GB, "Fri, Dec 18" in en-US, and with the year when that is another one. */
+export function dateLabel(iso: string, locale?: string): string {
+  const date = parseDate(iso);
+  return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).format(date);
+}
+
 export function dayOfMonth(iso: string): string {
   return String(parseDate(iso).getDate());
 }

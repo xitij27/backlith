@@ -24,7 +24,7 @@ const NTH = "(\\d{1,2})(?:st|nd|rd|th|\\.)?";
 const CLOCK = "(\\d{1,2}[:.]\\d{2}(?:\\s?[ap]m)?|\\d{1,2}\\s?[ap]m|noon|midnight)";
 const HOUR = "(\\d{1,2}(?:[:.]\\d{2})?(?:\\s?[ap]m)?|noon|midnight)";
 const TO = "\\s?(?:-|–|—|to|till|until)\\s?";
-const DATE = `(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}\\.\\d{1,2}\\.(?:\\d{4})?|${NTH}\\s(?:of\\s)?${MONTH}(?:,?\\s\\d{4})?|${MONTH}\\s${NTH}(?:,?\\s\\d{4})?|today|tonight|tomorrow|tmrw?|next\\sweek|in\\s(?:an?|\\d+)\\s(?:day|week|month)s?|(?:(?:on|this|next)\\s)?${WEEKDAY})`.replaceAll("(\\d{1,2})", "\\d{1,2}");
+const DATE = `(?:on\\s)?(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}\\.\\d{1,2}\\.(?:\\d{4})?|${NTH}\\s(?:of\\s)?${MONTH}(?:,?\\s\\d{4})?|${MONTH}\\s${NTH}(?:,?\\s\\d{4})?|today|tonight|tomorrow|tmrw?|next\\sweek|in\\s(?:an?|\\d+)\\s(?:day|week|month)s?|(?:(?:this|next)\\s)?${WEEKDAY})`.replaceAll("(\\d{1,2})", "\\d{1,2}");
 const LIST = `${WEEKDAY}s?(?:(?:,\\s?|\\s?(?:,\\s?)?(?:and|&)\\s?|\\s)${WEEKDAY}s?)*`;
 
 const weekday = (word: string): Day => word.slice(0, 3).toLowerCase() as Day;
@@ -50,7 +50,7 @@ function minuteOf(text: string, bare = false): number | null {
 
 /** The day a date stands for, seen from `today`: without a year the next one, counting today. */
 function dayOf(text: string, today: string): string | null {
-  const t = text.toLowerCase().trim().replace(/\s+/g, " ").replace(/^(on|this) /, "");
+  const t = text.toLowerCase().trim().replace(/\s+/g, " ").replace(/^on /, "").replace(/^this /, "");
   if (t === "today" || t === "tonight") return today;
   if (/^(tomorrow|tmrw?)$/.test(t)) return addDays(today, 1);
   /** From today to Monday. */
@@ -120,7 +120,7 @@ const WAYS: { says: string; weak?: boolean; take: (parts: string[], found: Found
   },
   {
     // "3-7 Jan", "3 Jan to 7 Jan"
-    says: `(?:from\\s)?(${DATE}|\\d{1,2})${TO}(${DATE})`,
+    says: `(?:(?:from|on)\\s)?(${DATE}|\\d{1,2})${TO}(${DATE})`,
     take([from, to], found, today) {
       if (found.day || found.repeat) return false;
       const last = dayOf(to, today);

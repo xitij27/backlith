@@ -193,7 +193,7 @@ Heading 24/30, the title of an event being typed 19/26, body 14/20, caption 12.5
 A fixed desktop window (1280 x 820 by default, 900 x 600 at least), in two parts on one ground:
 
 1. **The sidebar**, 248 px: My desktop, the components, "Add a component", and Settings at the bottom. The open component has a cross at the end of its row, and the calendar the word "Options" before it. The options come under the list when it is pressed, and go with Escape or another row.
-2. **The stage**, the rest: 64 px for the few controls of what is open, then the thing itself, 32 px from every other side. The screen keeps its shape and stands in the middle. The calendar fills the stage. A board is at most 1240 px wide, as one list 560 px.
+2. **The stage**, the rest: 64 px for the few controls of what is open, then the thing itself, 32 px from every other side. The screen keeps its shape and stands in the middle. The calendar fills the stage. A board is at most 1240 px wide, as one list 560 px; the lists of Up next and a countdown, and a note, 640 px. Only an icon zone has no stage of its own, as its icons are on the desktop.
 
 **The One Way Around Rule.** The sidebar's list is how you get anywhere. No second set of tabs, modes or menus to switch what the window does (the author's decision, 28 December 2026).
 
@@ -223,7 +223,7 @@ Flat. Only what floats and will go again has a shadow (`--shadow`): the event bo
 36 px high. **Main:** coral, one per screen. **Quiet:** text alone, a grey ground on hover; nearly all buttons. **Square:** a glyph alone, always named for screen readers. **Cross:** a small glyph beside a name. In a list it shows only under the pointer and on what is open, so there are one or two in sight and not a column of them. **Plain:** a grey ground, for a state that asks for something ("Backlith is off. Switch it on"). Disabled is 40% opaque, but what can't be used is better left out.
 
 ### The sidebar's rows
-40 px, a grey glyph and the name. The open one has a grey ground and its cross. As in a Windows folder, a click on the name of the open one or F2 turns it into a field, where Enter keeps what was typed and Escape doesn't, and Delete removes it. A new icon zone starts that way; a new board has its name typed on the board.
+40 px, a grey glyph and the name. The open one has a grey ground and its cross. As in a Windows folder, a click on the name of the open one or F2 turns it into a field, where Enter keeps what was typed and Escape doesn't, and Delete removes it. A new icon zone starts that way; a new board has its name typed on the board, and a new note its text. The calendar, Up next and the countdown have no name of their own, as there is one of each.
 
 ### Options
 Only the calendar has any. Its calendars come first: a box in the calendar's colour shows or hides it, a click on its name lets you type it and pick the colour, and the cross removes it. Then lists to pick from rather than pictures, as the stage beside them shows a change at once. "More options" keeps the rarest behind one line. A menu that repeats down a list has no box until the pointer is on it. What goes on below fades out.
@@ -243,6 +243,11 @@ A click elsewhere keeps what was typed; Escape and the cross in the corner don't
 
 ### A board, open
 Its name with "Make it one list" or "Use columns" across from it, and rows of a circle and a text. No boxes around cards; the one under the pointer gets a ground and a cross. Every part is changed in place. The card in hand leaves the list, and a dashed gap shows where it will go.
+
+### Up next, a countdown and a note, open
+The same slab as a board, at most 640 px wide. Up next is a list by day, a countdown a list by days left, both with their times or days in one column. A click on a line opens the event's box beside its name, and the cross under the pointer takes a date off the countdown. An empty one says in one line how something gets there. A note is its heading and its text, ready to type in when it opens; Escape goes back, as there is nothing to save. What there is to add is the coral button at the top: "New event", "Add a date".
+
+A new countdown with nothing to count to asks for it right away, with the box for a date: a name and a day, the rest behind the line.
 
 ### Messages
 "Updating your desktop" while it is, "On your desktop" for two seconds, and then nothing. Notes with an Undo stay for 8 seconds. What went wrong stays, with "Try again".

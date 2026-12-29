@@ -97,7 +97,7 @@ fn save_layout_refuses_bad_layouts() {
     let mut layout = e.core.planner_state(at("2026-11-25T13:40")).unwrap().settings.layout;
     let cal = layout.items.iter().find(|i| matches!(i.item, ItemKind::Calendar(_))).unwrap().clone();
     layout.items.push(backlith_core::LayoutItem { id: "second".into(), ..cal });
-    assert_eq!(e.core.save_layout(layout), Err(LayoutError::TwoCalendars.to_string()));
+    assert_eq!(e.core.save_layout(layout), Err(LayoutError::Two("calendar").to_string()));
 }
 
 #[test]
@@ -710,6 +710,56 @@ fn a_drawn_event_leads_to_the_one_in_its_file() {
     let before = state.week.events_version;
     e.core.save_planned_events(Some(&id), list.events[1..].to_vec()).unwrap();
     assert!(e.core.planner_state(at("2026-11-25T13:40")).unwrap().week.events_version > before);
+}
+
+/// The desktop with an icon-free corner for Up next or Countdown.
+fn with_component(e: &Env, item: ItemKind) {
+    let mut layout = e.core.settings().layout;
+    layout.items.retain(|i| matches!(i.item, ItemKind::IconZone(_)));
+    layout.items.push(LayoutItem { id: "small".into(), rect: RectF { x: 0.75, y: 0.75, w: 0.25, h: 0.25 }, item });
+    e.core.save_layout(layout).unwrap();
+}
+
+#[test]
+fn up_next_shows_what_is_on_and_coming_from_the_calendars_that_are_on() {
+    let e = env();
+    let id = e.core.upload("winter.json".into(), TIMETABLE.into(), false).unwrap().id;
+    e.core.save_planned_events(None, vec![planned("Gym", "2026-11-25", "13:00", "14:00"), planned("Party", "2026-12-02", "20:00", "22:00"), planned("Trip", "2026-11-26", "", "")]).unwrap();
+    let titles = |events: &[ComingEvent]| events.iter().map(|c| c.title.clone()).collect::<Vec<_>>().join(", ");
+    let state = e.core.planner_state(at("2026-11-25T12:30")).unwrap();
+    // The lecture is every other week, the trip has no time, and the party is a week from today.
+    assert_eq!(titles(&state.coming), "Tutorial, Gym, Essay, Databases, Rent");
+    assert!(state.coming[0].now && !state.coming[1].now);
+    assert!(drawn(&e).coming.is_empty(), "nothing on the desktop shows it");
+    with_component(&e, ItemKind::UpNext);
+    assert_eq!(titles(&drawn(&e).coming), "Gym, Essay, Databases, Rent");
+    e.core.update_source(id, "Winter".into(), "#5A8CF0".into(), false).unwrap();
+    assert_eq!(titles(&drawn(&e).coming), "Gym");
+}
+
+#[test]
+fn countdown_shows_the_days_to_deadlines_and_to_what_says_so() {
+    let e = env();
+    e.core.upload("winter.json".into(), TIMETABLE.into(), false).unwrap();
+    let rome = PlannedEvent { countdown: Some(true), ..planned("Rome", "2027-02-14", "", "") };
+    e.core.save_planned_events(None, vec![rome.clone(), planned("Gym", "2026-11-26", "18:00", "19:00")]).unwrap();
+    assert_eq!(e.core.planned_events()[0], rome, "it comes back as it was saved");
+    let said = |events: &[ComingEvent]| events.iter().map(|c| format!("{} in {}", c.title, c.in_days)).collect::<Vec<_>>().join(", ");
+    // The rent is due every month: a chore, not something to count to.
+    assert_eq!(said(&e.core.planner_state(at("2026-11-25T13:40")).unwrap().counted), "Essay in 2, Rome in 81");
+    assert!(drawn(&e).counted.is_empty());
+    with_component(&e, ItemKind::Countdown);
+    assert_eq!(said(&drawn(&e).counted), "Essay in 2, Rome in 81");
+}
+
+#[test]
+fn the_wallpaper_is_redrawn_the_minute_something_in_up_next_starts() {
+    let e = env();
+    e.core.save_planned_events(None, vec![planned("Gym", "2026-11-25", "13:42", "13:44")]).unwrap();
+    with_component(&e, ItemKind::UpNext);
+    e.core.apply_layout().unwrap();
+    let drawn_at: Vec<u32> = (40..46).filter(|m| e.core.tick(at(&format!("2026-11-25T13:{m}"))).is_some()).collect();
+    assert_eq!(drawn_at, [40, 42, 44]);
 }
 
 #[test]

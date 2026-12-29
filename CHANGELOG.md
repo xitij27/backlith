@@ -2,7 +2,14 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
-## Not released yet — events you can change, and a quieter window
+## Not released yet — events you can change, three new components, and a quieter window
+
+- **Up next, a new component:** what's on now and until when, what comes next with its time and room, and what follows. It is redrawn the minute something starts or ends, not only every 5 minutes.
+- **Countdown, a new component:** the days left to your deadlines, exams and trips. Deadlines are on it by themselves. For anything else, type "Rome on 14 Feb", or switch on Countdown in an event's box; the × beside a date takes it off again.
+- **Notes, a new component:** a heading if you want one, and your text, as large as there is room for.
+- They open, move and go like the calendar and the boards. AI agents can write notes, put up the other two, and say what to count down to.
+- In the [schedule format](schemas/), an event can have `countdown`: `true` for an exam, `false` for a deadline that shouldn't count.
+- Once one of them is on your desktop, Backlith 1.5.0 and older can't read your settings any more, and say so.
 
 - **Click any event of a timetable you added to change it,** such as a lecture's room or time. Until now only events added in the planner could be changed.
 - **Only this one, this and later, or all of them.** Changing, moving or deleting an event that repeats asks which you mean. A drag moves only the one you dragged, and the note offers to move them all.
@@ -22,7 +29,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - **A double-click does what a click does.** On an event it opened the box and closed it again, and on a card's × it deleted the next card too.
 - **Your calendars are ticked on and off** by a box in their own colour. Click a name to change it or its colour; the × beside it removes the calendar.
 - **Options open when you ask for them.** The open calendar has "Options" in its row: which calendars show, the style and the days. A board turns into one list, or back, with a button beside its name.
-- **The event box has an ×** that closes it without saving.
+- **The event box has an ×** that closes it without saving, and in a small window its buttons stay in sight.
 - **The open calendar shows just your days:** without how full each is, and with every second hour. Your wallpaper stays as it was.
 - **Adding an event asks for a title, a day and two times.** Repeats, reminders and deadlines are behind one line.
 - **Add a component › Calendar** connects another calendar. The background is in Settings.

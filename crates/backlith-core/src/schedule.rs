@@ -24,7 +24,7 @@ const EXAMPLE: &str = include_str!("../../../schemas/schedule-v1.example.json");
 
 const FILE_FIELDS: &[&str] = &["backlith", "name", "timezone", "events"];
 const EVENT_FIELDS: &[&str] =
-    &["title", "location", "notes", "date", "days", "from", "until", "every", "skip", "repeat", "start", "end", "due", "allDay", "color", "remind"];
+    &["title", "location", "notes", "date", "days", "from", "until", "every", "skip", "repeat", "start", "end", "due", "allDay", "color", "countdown", "remind"];
 const DAY_NAMES: &[(&str, Weekday)] = &[
     ("mon", Weekday::Mon),
     ("tue", Weekday::Tue),
@@ -91,6 +91,8 @@ pub struct ScheduleEvent {
     pub times: Times,
     /// `#RRGGBB`, when it isn't its calendar's.
     pub color: Option<String>,
+    /// Whether Countdown shows the days left to it. When it doesn't say, a deadline that comes once does.
+    pub countdown: Option<bool>,
     /// Minutes before the start (or due time) to show a notification.
     pub remind: Option<u32>,
 }
@@ -191,6 +193,14 @@ impl EventCheck<'_> {
         }
     }
 
+    fn flag(&mut self, obj: &Map<String, Value>, key: &str) -> Option<bool> {
+        let v = obj.get(key)?;
+        if !v.is_boolean() {
+            self.fail(format!("`{key}` must be true or false."));
+        }
+        v.as_bool()
+    }
+
     fn text(&mut self, obj: &Map<String, Value>, key: &str) -> Option<String> {
         match obj.get(key)? {
             Value::String(s) => Some(s.clone()),
@@ -239,14 +249,7 @@ fn check_event(number: usize, value: &Value, errors: &mut Vec<ScheduleError>) ->
     };
 
     // At what times.
-    let all_day = match obj.get("allDay") {
-        None => false,
-        Some(Value::Bool(b)) => *b,
-        Some(_) => {
-            c.fail("`allDay` must be true or false.");
-            false
-        }
-    };
+    let all_day = c.flag(obj, "allDay").unwrap_or(false);
     let has_times = obj.contains_key("start") || obj.contains_key("end");
     let times = if all_day {
         if has_times || obj.contains_key("due") {
@@ -284,6 +287,7 @@ fn check_event(number: usize, value: &Value, errors: &mut Vec<ScheduleError>) ->
     if let Some(color) = color.as_deref().filter(|s| !(s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|b| b.is_ascii_hexdigit()))) {
         c.fail(format!("`color` \"{color}\" is not a colour like #5A8CF0."));
     }
+    let countdown = c.flag(obj, "countdown");
     let remind = obj.get("remind").and_then(|v| {
         let minutes = v.as_u64().and_then(|n| u32::try_from(n).ok());
         if minutes.is_none() {
@@ -295,7 +299,7 @@ fn check_event(number: usize, value: &Value, errors: &mut Vec<ScheduleError>) ->
     if errors.len() > before {
         return None;
     }
-    Some(ScheduleEvent { title: title?, location, notes, when: when?, times: times?, color, remind })
+    Some(ScheduleEvent { title: title?, location, notes, when: when?, times: times?, color, countdown, remind })
 }
 
 /// An event with a `date`: once, or every day, week, month or year from it.
@@ -522,6 +526,25 @@ pub fn due_reminders(file: &ScheduleFile, viewer_tz: Tz, after: NaiveDateTime, n
     out
 }
 
+/// How far ahead a countdown looks.
+const COUNTED_DAYS: i64 = 10 * 365;
+
+/// The next day of each event Countdown shows the days left to, as far as it isn't over at `now`.
+pub fn counted_down(file: &ScheduleFile, calendar_id: &str, viewer_tz: Tz, now: NaiveDateTime) -> Vec<Occurrence> {
+    let zone = file.timezone.unwrap_or(viewer_tz);
+    let range = DateRange { from: now.date(), to: now.date() + Duration::days(COUNTED_DAYS) };
+    let counts = |ev: &ScheduleEvent| ev.countdown.unwrap_or(matches!((&ev.when, &ev.times), (When::Once(_), Times::Due(_))));
+    let next = |(i, ev): (usize, &ScheduleEvent)| {
+        // Once a trip or anything else on days in a row has begun, there is nothing left to count to.
+        let first = match &ev.when {
+            When::Every(s) if s.repeat == Repeat::Daily => Some(ScheduleEvent { when: When::Once(s.first), ..ev.clone() }),
+            _ => None,
+        };
+        expand_event(i, first.as_ref().unwrap_or(ev), zone, calendar_id, viewer_tz, &range).into_iter().find(|o| o.end > now)
+    };
+    file.events.iter().enumerate().filter(|(_, ev)| counts(ev)).filter_map(next).collect()
+}
+
 /// A prompt to paste into any LLM, followed by a timetable.
 pub fn llm_prompt() -> String {
     format!(
@@ -540,6 +563,7 @@ pub fn llm_prompt() -> String {
          - A deadline, such as an assignment or a form to hand in, has \"due\" (a 24-hour time like 23:59) instead of \"start\" and \"end\".\n\
          - \"skip\" lists dates, or ranges like 2026-12-21/2027-01-03, when a repeating event does not happen, such as holidays.\n\
          - \"remind\" is how many minutes before the event Backlith shows a reminder. Add it only if I ask for reminders.\n\
+         - An exam, or anything else worth counting the days to, has \"countdown\": true. A deadline is counted down to without it.\n\
          - Dates are written YYYY-MM-DD. Use only the fields the schema allows; \"location\" and \"notes\" are optional. Leave out \"color\" unless I ask for colours.\n\
          \n\
          The JSON Schema:\n\

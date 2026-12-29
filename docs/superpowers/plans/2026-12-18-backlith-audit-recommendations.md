@@ -61,6 +61,8 @@ Read-only. It settles how Task 1 finds "you" in a calendar.
 
 ## Task 2: Redraw when an event starts or ends
 
+> Done for Up next on 29 December 2026 (see "Up next, a countdown and notes" in `docs/decisions.md`). The calendar's own "now" line and past events still follow every 5 minutes.
+
 "Now and next" (Task 3) and the "now" line are only right if the picture changes at event boundaries, not up to 5 minutes later.
 
 **Files:** `crates/backlith-core/src/redraw.rs`, `crates/backlith-core/src/week.rs`, `app/src-tauri/src/core.rs`.
@@ -72,6 +74,8 @@ Read-only. It settles how Task 1 finds "you" in a calendar.
 - [ ] The timer already checks every minute (`timers.rs`), so a redraw lands within a minute of the boundary. Nothing to change there.
 
 ## Task 3: "Now and next" above the week
+
+> Built as a component of its own, Up next, on 29 December 2026, instead of a line over the week.
 
 **Files:** `crates/backlith-core/src/week.rs`, `app/src/render/calendar/WeekHeader.tsx` (or a new `NowNext.tsx` beside it), `app/src/render/calendar/CalendarBlock.tsx`, `app/src/render/format.ts`.
 

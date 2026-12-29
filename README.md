@@ -19,7 +19,7 @@ Your whole week, on your wallpaper.
 
 ---
 
-Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it useful: it turns your Windows wallpaper into a set of tools, laid out as one background, not as a pile of widgets, so nothing has to be placed by hand. One tool shows the coming days from all of your calendars, and how busy each is going to be. The other keeps your to-dos on boards.
+Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it useful: it turns your Windows wallpaper into a set of tools, laid out as one background, not as a pile of widgets, so nothing has to be placed by hand. A calendar shows the coming days from all of your calendars, and how busy each is going to be. Boards keep your to-dos. And if you like, there is what's up next, the days left to an exam, or a note to yourself.
 
 <p align="center">
   <img src="docs/images/wallpaper-time-grid.png" alt="A Windows 11 desktop with a Backlith wallpaper: a dusk mountain landscape behind the week of 23–29 November in the Time grid style, with events from a work and a personal calendar, a fullness bar for each day and a line marking now. Desktop icons sit in a zone named Desktop on the left, and the taskbar runs along the bottom." width="900">
@@ -29,17 +29,20 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 
 ## Features
 
-- **Only what you want.** The calendar, boards and icon zones are components: add the ones you want, and place them on a small copy of your screen. Whatever you change is on your desktop a moment later, and Undo takes it back.
+- **Only what you want.** The calendar, Up next, countdowns, boards, notes and icon zones are components: add the ones you want, and place them on a small copy of your screen. Whatever you change is on your desktop a moment later, and Undo takes it back.
 - **Your week on the desktop.** Every calendar in one view, with today highlighted, a line for "now", and a measure of how full each day is.
 - **Three calendar styles.** Day stacks, Skyline and Time grid.
 - **As many days as you want.** This week, just today, or up to the next 31 days, which are drawn as rows of weeks.
 - **Boards for what you have going on.** One for your internship, one for the house, one for your studies: each one plain list, or columns for To do, Doing and Done. Open a board in the planner to type cards, tick them off and drag them along; the wallpaper follows straight away.
+- **Up next.** What's on now and until when, what comes next and in which room, and what follows. It changes the minute something starts or ends.
+- **Countdown.** The days left to your exams, deadlines and trips. Deadlines are counted by themselves; for anything else, type "Rome on 14 Feb".
+- **Notes.** A few words to keep in sight, as large as there's room for: a goal, a shopping list, the Wi-Fi password.
 - **Any calendar.** Connect Google, Outlook, iCloud or any other with its private link; Backlith shows you where to find it, step by step. Or add a calendar file, or a timetable in Backlith's [schedule format](schemas/).
 - **Your own events.** Open the calendar in the planner and drag across the hours, as in Teams or Outlook. The event goes on the wallpaper straight away. Drag it to move it, or its lower edge to make it longer. Deadlines show as a line at the due time, and all-day events and trips over the hours.
 - **Type it as you'd say it.** "Gym tomorrow 18:00", "Essay due Fri", "Lab every Tue 10-12 until 12 Feb", "Lunch 12:30 @ Mensa": press N on the calendar, type, and press Enter. The day, the time and the rest fill in as you type.
 - **Timetables you can change.** Add your semester once, then click a lecture to change its room or time, move it, or cancel it: only that one, that one and later ones, or all of them. Events can repeat on any weekdays, every other week, every month or every year, with days left out for the holidays. Rooms show on the wallpaper, and one click gives each subject its own colour.
 - **Reminders.** Your own events and deadlines can remind you with a Windows notification that stays until you snooze or dismiss it.
-- **Set it up by talking to an AI agent.** Connect Claude, Cursor or another agent, and tell it what you have going on: it adds the events, reminders and boards ([how](#set-it-up-by-talking-to-an-ai-agent)).
+- **Set it up by talking to an AI agent.** Connect Claude, Cursor or another agent, and tell it what you have going on: it adds the events, reminders, boards and notes ([how](#set-it-up-by-talking-to-an-ai-agent)).
 - **Tidy icons.** Draw zones for your desktop icons. Backlith keeps icons inside them, moves new files into a zone within seconds, and puts them back after Explorer restarts or the display scaling changes.
 - **A plain wallpaper, not a running page.** Backlith draws the layout as a picture and sets it as the normal Windows wallpaper. No web engine stays running between redraws, so it idles at about 8 MB and 0% CPU ([measurements](docs/performance.md)).
 - **Easy to undo.** One click puts your icons and your old wallpaper back, and so does uninstalling.
@@ -73,15 +76,17 @@ Each CI run also builds both installers, which you can download from the run's a
 From then on, the planner's sidebar lists everything on your desktop. Click something to open it:
 
 - **Calendar:** drag down a day to add an event, or press over the hours for one that lasts all day. Click an event to change it, or drag it to move it; this also works for a timetable you added. **Options**, in its row, has your calendars, the style and the days shown.
+- **Up next** and **Countdown:** their events as a list; click one to change it. The × beside a date takes it off the countdown, not out of your calendar.
 - **A board:** type, tick off and drag cards. **Make it one list** drops the columns.
+- **A note:** just type. The heading can stay empty.
 - **My desktop:** drag things to move them, or an edge to resize them. They snap to the desktop's icon grid.
-- **Add a component:** another calendar, a board or an icon zone.
-- **To rename** a board or an icon zone, click its name in the list once more. **To remove** something from your desktop, press the × beside its name. Undo brings it back.
+- **Add a component:** another calendar, or any of the others.
+- **To rename** a board, a note or an icon zone, click its name in the list once more. **To remove** something from your desktop, press the × beside its name. Undo brings it back.
 - **Settings:** a picture or a colour behind it all, and whether Backlith starts with Windows.
 
 There is nothing to save: each change goes onto your desktop by itself.
 
-Backlith runs in the tray. Click its icon to open the planner. It redraws the wallpaper every 5 minutes, or straight away when something changes. Windows may hide the tray icon behind the **^** arrow.
+Backlith runs in the tray. Click its icon to open the planner. It redraws the wallpaper every 5 minutes, and straight away when you change something or when an event in Up next starts or ends. Windows may hide the tray icon behind the **^** arrow.
 
 ### The tray menu
 
@@ -102,7 +107,7 @@ Backlith starts when you sign in to Windows. You can turn that off in the planne
 
 ### Set it up by talking to an AI agent
 
-An AI agent that can use local tools (MCP servers), such as Claude Code, Claude Desktop, VS Code or Cursor, can set Backlith up while you talk to it. "Laundry every Saturday at 10, remind me an hour before." "Make a board for my internship with these tasks." "Here's my timetable as a PDF, add it." "Show the next two weeks."
+An AI agent that can use local tools (MCP servers), such as Claude Code, Claude Desktop, VS Code or Cursor, can set Backlith up while you talk to it. "Laundry every Saturday at 10, remind me an hour before." "Make a board for my internship with these tasks." "Here's my timetable as a PDF, add it." "Count the days to my exams." "Show the next two weeks."
 
 Connect it once, from version 1.4.0 on. The command is Backlith's own program with `--mcp`; put your Windows user name in the path.
 
@@ -123,7 +128,7 @@ Connect it once, from version 1.4.0 on. The command is Backlith's own program wi
   }
   ```
 
-The agent can read what's on in all your calendars, add a timetable, change its events and your own, add boards, change their cards, and change how the calendar looks. It can't move your icons, remove a board or a calendar, or see your calendar links. Backlith has to be running, with its planner closed: while the planner is open, an agent can only read. If the agent loses Backlith after an update, restart the agent's app.
+The agent can read what's on in all your calendars, add a timetable, change its events and your own, add boards, change their cards, read and write notes, put up Up next or a countdown, and change how the calendar looks. It can't move your icons, remove a component or a calendar, or see your calendar links. Backlith has to be running, with its planner closed: while the planner is open, an agent can only read. If the agent loses Backlith after an update, restart the agent's app.
 
 A chatbot on a website can't reach programs on your PC. For a timetable, it can still write one for you to paste: planner › Add a component › Calendar › "A photo, PDF or web page".
 
@@ -145,7 +150,7 @@ If you change the wallpaper yourself, Backlith notices and pauses instead of fig
 
 A secret ICS link gives full read access to a calendar, so Backlith treats it like a password. Links are kept only in the system's secret store: Windows Credential Manager, or the Secret Service on Linux. They are never written to Backlith's files or logs, and never drawn on the wallpaper.
 
-An AI agent reaches Backlith only if you connect one. What it then reads, such as the titles and times of your events, goes to the company that runs the agent. It never gets a calendar link.
+An AI agent reaches Backlith only if you connect one. What it then reads, such as your events, cards and notes, goes to the company that runs the agent. It never gets a calendar link.
 
 ## FAQ
 
@@ -155,8 +160,8 @@ The installers aren't code-signed yet, so SmartScreen doesn't know them. Choose 
 **How do updates work?**
 A minute after Backlith starts, and then once a day, it checks this repository's latest release. If there's a newer version, it downloads it, checks that it's signed with the project's key, installs it for your user and starts again. It waits while the planner is open, so you don't lose changes. To update straight away, choose **Check for updates** in the tray.
 
-**Can I click the calendar?**
-No, and neither can a board. They're part of the wallpaper, a plain picture. Click Backlith's icon in the tray, and click it there.
+**Can I click the calendar on my desktop?**
+No, nor anything else Backlith draws: it's all part of the wallpaper, a plain picture. Click Backlith's icon in the tray, and click it there.
 
 **When do reminders show?**
 At the time you chose, as a Windows notification, for events you added in Backlith. Backlith has to be running, which it is from when you sign in, unless you turned that off. If the PC was off or asleep, the reminder shows when it's back, up to a day late. Your notification settings in Windows apply to them. Google and Outlook send their own reminders for their events.
@@ -179,7 +184,8 @@ Not yet. Windows comes first; Ubuntu may follow.
 ## Known limitations
 
 - The main screen only.
-- One calendar component at most, showing all your calendars. Boards and icon zones: as many as fit.
+- One calendar, one Up next and one countdown at most, each for all your calendars. Boards, notes and icon zones: as many as fit.
+- A countdown shows dates you keep in Backlith, not those of a calendar link or an `.ics` file.
 - Calendars come from ICS links or uploaded files; signing in with Google or Microsoft isn't there yet.
 - Events from a calendar link or an `.ics` file can only be changed where they come from. Timetables in Backlith's own format can be changed in the planner.
 - A board is one list or three columns. The columns can be renamed, but not added to or removed one by one.
@@ -190,7 +196,7 @@ Not yet. Windows comes first; Ubuntu may follow.
 ## Roadmap
 
 - Sign in with Google and Microsoft, instead of pasting calendar links.
-- More tools on the background, beside the calendar and boards.
+- More tools on the background.
 - Ubuntu.
 
 Version 1.0.0 is the first Windows release; see the [changelog](CHANGELOG.md) for what each version brought.

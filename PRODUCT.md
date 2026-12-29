@@ -14,9 +14,9 @@ Non-technical Windows users, the public audience of the 1.0 release. They may no
 
 ## Product Purpose
 
-Backlith turns the Windows wallpaper into a set of tools laid out as one background: "a desktop background that's actually useful." One tool shows the coming days from all of the user's calendars and how busy each will be; the other keeps to-dos on boards, each one plain list or a Kanban board. The author wants it to be an everyday planner, "not just a timetable of sorts". Desktop icons are kept in zones so they never cover the tools.
+Backlith turns the Windows wallpaper into a set of tools laid out as one background: "a desktop background that's actually useful." The calendar shows the coming days from all of the user's calendars and how busy each will be; boards keep to-dos, each one plain list or a Kanban board; Up next, a countdown and notes keep in sight what matters now. The author wants it to be an everyday planner, "not just a timetable of sorts". Desktop icons are kept in zones so they never cover the tools.
 
-The planner is the app's one window. In it the user picks the components they want (the calendar, boards, icon zones), places them on a small copy of their screen, and clicks one to open and edit it. What they change is on the desktop a moment later. The components are equals: the calendar was the first, not the centre. Success: a new user gets from first launch to a wallpaper they like without help, and later finds the one thing they came to change at once.
+The planner is the app's one window. In it the user picks the components they want (the calendar, Up next, a countdown, boards, notes, icon zones), places them on a small copy of their screen, and clicks one to open and edit it. What they change is on the desktop a moment later. The components are equals: the calendar was the first, not the centre. Success: a new user gets from first launch to a wallpaper they like without help, and later finds the one thing they came to change at once.
 
 ## Positioning
 
@@ -34,8 +34,9 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 ## Capabilities and Constraints
 
 - Components, all optional: the calendar, at most one (styles Time grid, Day stacks, Skyline; this week, or 1 to 31 days from today; show the weekend; length of a full day; event titles on or off). Boards: any number, each with a name and cards, as one list of what's to do or in three columns (To do, Doing and Done, which can be renamed). A card ticked off a list goes; in columns it moves to the last one. Icon zones: add, rename, remove, choose the one that takes new icons, drag icons between zones, "Make bigger" when icons don't fit.
-- The user's own events and deadlines: once or every day, week or month, with an optional reminder as a Windows notification.
-- AI agents the user connects (Claude, Cursor and others, over MCP) can read the calendars and change events, boards, cards and the calendar's look. They can't touch icons, remove boards or calendars, or see calendar links.
+- Up next, at most one: what is on now, what comes next, and what follows within a week, from all calendars. A countdown, at most one: the days left to deadlines and to events that say so, of the calendars kept in Backlith's own format. Notes: any number, each a text and a heading if it needs one, drawn as large as there is room for.
+- The user's own events and deadlines, and those of an added timetable: once or repeating, with an optional reminder as a Windows notification.
+- AI agents the user connects (Claude, Cursor and others, over MCP) can read the calendars and change events, boards, cards, notes and the calendar's look. They can't touch icons, remove components or calendars, or see calendar links.
 - Calendars: secret ICS links (kept in Windows Credential Manager, never in files) and uploaded `.json` / `.ics` schedules, each with a colour, and shown or hidden by a box in it.
 - Background: a picture or a solid colour behind the tools.
 - Settings: on or off, and start with Windows.

@@ -1244,7 +1244,7 @@ The author: "how to let AI agents interact with this so I can setup stuff while 
 Rulings (Claude):
 - **A named pipe between the two processes, not a port.** Only programs of the same Windows user can write to it, and those can read Backlith's files anyway; web pages and other PCs can't reach it. It costs nothing while no agent is connected. The pipe's name holds the user's name, as pipe names are shared by everyone signed in to a PC.
 - **No changes while the planner is open,** as for updates: a layout being edited there would overwrite the agent's change at Apply, or the other way round. The agent is told to ask the user to close it. Cost if wrong: letting events and cards change under an open planner, which then has to follow.
-- **An agent's board goes on the wallpaper at once,** without an Apply. It is placed where "Add board" would put it (`room_for_board`, in step with `geometry.ts`), which never moves an icon.
+- **An agent's board goes on the wallpaper at once,** without an Apply. It is placed where "Add board" would put it (`room_for`, in step with `geometry.ts`), which never moves an icon.
 - **Not offered to agents:** removing boards and calendars, moving icons, the background, and adding a calendar by its link, since the link would go to the agent's company. The overview does include the titles and times of all calendars' events, as an agent can't plan around what it can't see. The README says where that goes.
 - **All or nothing, and the same call twice does no harm:** agents make mistakes and send calls again. Events have no ids, so an agent removes one by copying it whole.
 - **The protocol is written by hand,** about 50 lines, instead of adding the Rust SDK. It speaks both eras: the 2026-07-28 revision, where each request names its version, and `initialize` before it.
@@ -1290,7 +1290,7 @@ Rulings (Claude):
 - **Cards don't move between a saved board and one not applied yet.** If the new board were then discarded, the card would be lost. That was why a board had to be applied before it took any cards.
 - **One Undo for the last thing done,** whether an event or a card saved, or a change to the layout. A layout change ends the offer to take back what came before it.
 - **Without an icon zone, Apply doesn't ask about icons** and leaves them and Windows' icon settings alone.
-- **A new component takes the strip left under it** when that is too low for another one. Before, a board added under a calendar like the author's left about 230 px of nothing. `room_for_board` in Rust does the same for an agent's boards.
+- **A new component takes the strip left under it** when that is too low for another one. Before, a board added under a calendar like the author's left about 230 px of nothing. `room_for` in Rust does the same for what an agent adds.
 - **In the sidebar, a double-click counts as one click.** Many people double-click everything in Windows. The second click pressed whatever came under the pointer: with animations off it removed the board just opened, and "+ Board" always added two.
 - **The sidebar can't be hidden,** since it is the way around. Cost if wrong: at 150% scaling the preview of the whole screen is about 425 px wide.
 - **Agents are told when the calendar isn't on the wallpaper:** `calendarOnWallpaper` in `get_overview`, and in the answers of `change_events`, `add_timetable` and `change_calendar`.
@@ -1540,6 +1540,34 @@ Rulings (Claude):
 - **What stands in brackets doesn't make another subject.** "Databases (lecture)" and "Databases (tutorial)" share one.
 - **Picking the calendar's own colour is having none,** so such an event changes along with its calendar.
 - Only for calendars in Backlith's own format; events from links have their calendar's colour.
+
+## Up next, a countdown and notes (29 December 2026)
+
+The author, on 28 December: "calendar, boards, and so many other things which you have they're supposed to be available as different options, like widgets, you know". Of what was considered (`docs/feature-audit.md`, plan 3, and what student planners do), these three are useful from the first minute, need no account and no network, and read at a glance from a picture. Power Planner's tile shows the next class with its room; "now and next" was already second on Claude's list from the audit, and countdowns are what Momentum asks money for.
+
+Rulings (Claude):
+- **Up next is a component, not a line over the week** as plan 3 had it. It can stand beside boards with no calendar on the desktop at all, and the calendar stays as it is.
+- **Now and next are equally large.** When several are on at once, the one that began last counts: within a day at work, the meeting. Where there is room for one only, it is the next, as people know what they are in.
+- **It tells the time of day, never "in 25 minutes".** The picture is redrawn when something in Up next starts or ends, but not every minute. That redraw also happens on battery saver (plan 3 had it wait): at most two for each event, and showing the wrong room for 15 minutes is worse.
+- **Seven days with today,** so that a weekday's name says which day. All-day events aren't in it: they don't start.
+- **What is counted down to is written in the event** (`countdown` in the schedule format), not in the component. So a date is kept in one place, moves along when the event is moved, and an AI chatbot can mark the exams in a timetable. Cost: an event from a calendar link or an `.ics` file can't be counted down to.
+- **A deadline that comes once counts by itself; one that repeats doesn't.** "Bins, every Thursday" is a chore. Deadlines from links don't count either: university platforms export a moment for everything that opens or closes, and those would push the trip off the list.
+- **A trip is counted down to its first day, and a birthday to the next one.**
+- **A note is a heading and a text, like a board and its cards,** so it is renamed in the sidebar like everything with a name. Its text is drawn as large as there is room for, in place of a setting for its size.
+- **At most one Up next and one countdown,** like the calendar: each shows all there is.
+- **They take the stage when they are opened,** as a list in which every line can be changed. A first version marked them on the desktop and listed the events in the sidebar; that opened differently from the calendar and the boards, and put a long list where there should be little.
+- **The first start still asks about three things only.** The new ones have nothing to show before there is an event.
+- **What the calendar hides, they hide too.** "Show what events are" is for people who share their screen.
+- **`settings.json` says version 3 while one of them is in the layout,** as 2 did for boards, so an older Backlith refuses it instead of calling it damaged.
+- **AI agents read notes,** as they do cards and events. The README says where that goes. A new tool writes one note, and one puts up Up next or a countdown.
+
+Found out:
+- **`scrollIntoView` returns a promise in current Chromium.** Returned from a React effect it is taken for a clean-up function, and the whole window goes blank. Only a real browser shows it, as jsdom has no `scrollIntoView`.
+- **`position: sticky; bottom: 0` counts from inside a scrolling box's padding.** The event box's buttons need `bottom: -16px` to stand on its edge.
+- "Rome on 14 Feb" was read as "Rome on": "on" was only known before a weekday. Found by the first sentence tried on the countdown.
+- Reading a calendar link of 5,000 events takes about 30 ms, and a year of it hardly more than a week. So the planner's state reading it once more for Up next doesn't show.
+
+Checked: 220 Rust tests and 339 interface tests; in Chromium 12 new habits beside the 36 and 25 tasks from before, 72 pages with axe-core without a finding, 2,430 texts at 4.5:1 or more and 939 controls at least 44 px to a finger; the blocks at 34 sizes and states. **Not yet run on Windows.**
 
 ## Sources
 

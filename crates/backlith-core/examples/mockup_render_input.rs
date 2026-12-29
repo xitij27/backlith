@@ -51,6 +51,8 @@ fn main() {
     let input = RenderInput {
         layout,
         week,
+        coming: Vec::new(),
+        counted: Vec::new(),
         calendars: vec![
             CalendarSource { id: "work".into(), name: "Work · Outlook".into(), color: "#F5B65C".into(), enabled: true, kind: SourceKind::Link },
             CalendarSource { id: "personal".into(), name: "Personal · Google".into(), color: "#5A8CF0".into(), enabled: true, kind: SourceKind::Link },

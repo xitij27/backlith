@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Pieces the three styles share.
 import type { AllDayEvent } from "../../generated/AllDayEvent";
+import type { CalendarSource } from "../../generated/CalendarSource";
 import type { DayEvent } from "../../generated/DayEvent";
 import type { DayView } from "../../generated/DayView";
 import { dayOfMonth, formatTime, LEVEL_LABEL, weekdayShort } from "../format";
@@ -42,6 +43,8 @@ export function levelColor(day: DayView): string {
 
 export { LEVEL_LABEL };
 
+export const colorsOf = (calendars: CalendarSource[]) => new Map(calendars.map((c) => [c.id, c.color]));
+
 /** An event's own colour, or its calendar's. */
 export const colorOf = (e: AllDayEvent, colors: Map<string, string>) => e.color ?? colors.get(e.calendarId) ?? theme.fallbackCalendar;
 
@@ -61,7 +64,7 @@ export const isDeadline = (e: { startMinute: number; endMinute: number }) => e.s
 export const whenText = (start: number, end: number, locale?: string) => (start === end ? `Due ${formatTime(start, locale)}` : `${formatTime(start, locale)} – ${formatTime(end % 1440, locale)}`);
 
 /** Where an event is, if that says something at a glance: a meeting's link doesn't. */
-export const placeOf = (e: DayEvent) => (e.location && !/https?:/i.test(e.location) ? e.location.trim().replace(/\s+/g, " ") : "");
+export const placeOf = (e: { location: string | null }) => (e.location && !/https?:/i.test(e.location) ? e.location.trim().replace(/\s+/g, " ") : "");
 
 /** When an event is, and where. A place that doesn't fit beside the time goes onto the next line, or is cut off with it when there is only one: half a room's name helps nobody. */
 export function WhenWhere({ e, showPlace, lines, linePx, locale }: { e: DayEvent; showPlace: boolean; lines: number; linePx: number; locale?: string }) {
@@ -80,14 +83,19 @@ export const hiddenTitle = (start: number, end: number) => (start === end ? "Dea
 /** Text that stays on one line and ends in an ellipsis when too long. */
 export const oneLine = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const;
 
+/** In the colour of an event or its calendar: round, or a diamond for a deadline. */
+export const Dot = ({ e, color }: { e: { startMinute: number; endMinute: number }; color: string }) => (
+  <span style={{ flex: "none", width: 8, height: 8, borderRadius: isDeadline(e) ? 1 : 4, transform: isDeadline(e) ? "rotate(45deg) scale(0.9)" : undefined, background: color }} />
+);
+
 /** An event on one line, with the gap under it. */
 export const ROW_PX = 24;
 
-/** An event on one line: its calendar's dot, its start and its title. A deadline's dot is a diamond. */
+/** An event on one line: its calendar's dot, its start and its title. */
 export function EventRow({ e, color, showTitles, locale }: { e: DayEvent; color: string; showTitles: boolean; locale?: string }) {
   return (
     <div {...eventData(e)} style={{ height: ROW_PX - 4, marginBottom: 4, display: "flex", alignItems: "center", gap: 8, opacity: e.done ? dim(0.45) : 1, minWidth: 0 }}>
-      <span style={{ flex: "none", width: 8, height: 8, borderRadius: isDeadline(e) ? 1 : 4, transform: isDeadline(e) ? "rotate(45deg) scale(0.9)" : undefined, background: color }} />
+      <Dot e={e} color={color} />
       <span style={{ flex: "none", fontSize: 12, color: theme.muted }}>{isDeadline(e) ? `Due ${formatTime(e.startMinute, locale)}` : formatTime(e.startMinute, locale)}</span>
       <span data-testid="event-title" style={{ ...oneLine, fontSize: 13, color: theme.text }}>
         {showTitles ? e.title : hiddenTitle(e.startMinute, e.endMinute)}

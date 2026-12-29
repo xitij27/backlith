@@ -11,7 +11,7 @@ import type { PlannerState } from "../../generated/PlannerState";
 import type { RenderInput } from "../../generated/RenderInput";
 import type { WeekView } from "../../generated/WeekView";
 import mockup from "../../render/__tests__/mockup-week.json";
-import { happensOn, isAllDay, isMine, MY_EVENTS_FILE, toMinute } from "../events";
+import { addDays, countsByItself, happensOn, isAllDay, isMine, MY_EVENTS_FILE, toMinute } from "../events";
 
 const input = mockup as unknown as RenderInput;
 
@@ -31,6 +31,8 @@ export function plannerState(layout: Layout = structuredClone(input.layout)): Pl
     grid: { cellW: 100, cellH: 100, scale: 1 },
     week: structuredClone(input.week),
     events: [],
+    coming: [],
+    counted: [],
     sources: [],
     autoArrange: false,
     alignToGrid: false,
@@ -88,6 +90,27 @@ function drawnWeek({ week, events: lists }: PlannerState): WeekView {
   return drawn;
 }
 
+/** What Up next and Countdown show of that week, as the core works it out. */
+function shownEvents(state: PlannerState, week: WeekView): Pick<PlannerState, "coming" | "counted"> {
+  const now = week.days.findIndex((d) => d.isToday);
+  const coming = week.days.slice(now).flatMap((day, inDays) =>
+    day.events.filter((e) => inDays > 0 || e.endMinute > week.nowMinute).map((e) => ({ calendarId: e.calendarId, title: e.title, location: e.location, date: day.date, inDays, startMinute: e.startMinute, endMinute: e.endMinute, now: inDays === 0 && e.startMinute <= week.nowMinute, color: e.color, event: e.event })),
+  );
+  const today = week.days[now].date;
+  const counted = state.events.flatMap(({ calendarId, events }) =>
+    events.flatMap((e, index) => {
+      if (!(e.countdown ?? countsByItself(e))) return [];
+      for (let date = today, inDays = 0; inDays < 400; date = addDays(date, 1), inDays++) {
+        if (!happensOn(e, date)) continue;
+        const [startMinute, endMinute] = isAllDay(e) ? [null, null] : [toMinute(e.start), toMinute(e.end)];
+        return [{ calendarId, title: e.title, location: e.location ?? null, date, inDays, startMinute, endMinute, now: false, color: e.color, event: { index, date } }];
+      }
+      return [];
+    }),
+  );
+  return { coming, counted: counted.sort((a, b) => a.inDays - b.inDays) };
+}
+
 /** A stand-in for the core. It keeps what it is given, and draws the wallpaper at once; `calls` are its changes to the desktop, in order. `planned` is what "My events" holds. */
 export function fakeCore(start: Partial<PlannerState> = {}, planned: PlannedEvent[] = [], extra: Partial<Record<keyof Api, unknown>> = {}) {
   const core = { state: { ...plannerState(), ...start }, calls: [] as string[] };
@@ -109,7 +132,7 @@ export function fakeCore(start: Partial<PlannerState> = {}, planned: PlannedEven
     });
   const add = (source: CalendarSource) => (set({ calendars: [...core.state.settings.calendars, source] }), draw(), { id: source.id, ok: true, message: null, eventCount: 3 });
   const api = {
-    plannerState: vi.fn(async () => ({ ...structuredClone(core.state), week: drawnWeek(core.state) })),
+    plannerState: vi.fn(async () => ({ ...structuredClone(core.state), week: drawnWeek(core.state), ...shownEvents(core.state, drawnWeek(core.state)) })),
     saveLayout: change("save", (layout: Layout) => void set({ layout: structuredClone(layout) })),
     applyLayout: change("place icons", () => void (core.state = { ...core.state, firstRun: false, iconsLeftAlone: false, autoArrange: false, alignToGrid: false })),
     applyWithoutMovingIcons: change("leave icons", () => void (core.state = { ...core.state, firstRun: false, iconsLeftAlone: true })),

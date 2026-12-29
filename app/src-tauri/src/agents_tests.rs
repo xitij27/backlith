@@ -104,7 +104,7 @@ fn boards_are_placed_beside_the_calendar_until_the_screen_is_full() {
         assert_eq!(validate_layout(&core.settings().layout), Ok(()));
     }
     assert_eq!(run(&core, "add_board", json!({ "name": " house " })).unwrap_err(), "There is already a board called “house”.");
-    assert!(run(&core, "add_board", json!({ "name": "Hobbies" })).unwrap_err().starts_with("There is no room for another board"));
+    assert!(run(&core, "add_board", json!({ "name": "Hobbies" })).unwrap_err().starts_with("There is no room for it on the screen."));
     let ids: std::collections::HashSet<String> = core.settings().layout.items.iter().map(|i| i.id.clone()).collect();
     assert_eq!(ids.len(), core.settings().layout.items.len(), "every block has its own id");
 }
@@ -180,6 +180,33 @@ fn without_the_calendar_on_the_wallpaper_events_are_kept_and_the_agent_is_told()
     // A board needs no calendar, and the wallpaper is drawn without one.
     assert!(run(&core, "add_board", json!({ "name": "House" })).unwrap().ends_with("The wallpaper follows within a few seconds."));
     assert!(core.tick(at("2026-11-25T13:41")).is_some());
+}
+
+#[test]
+fn a_note_is_added_once_and_then_rewritten() {
+    let (core, _dir) = applied();
+    let note = |heading: &str, text: &str| run(&core, "write_note", json!({ "heading": heading, "text": text })).unwrap();
+    assert!(note("Shopping", "Oat milk").starts_with("Added the note “Shopping”. The wallpaper follows"));
+    assert!(note(" shopping ", "Oat milk\nEggs").starts_with("Rewrote the note “shopping”."));
+    assert!(run(&core, "write_note", json!({ "text": "Sleep" })).unwrap().starts_with("Added the note without a heading."));
+    assert_eq!(overview_of(&core)["notes"], json!([{ "heading": "Shopping", "text": "Oat milk\nEggs" }, { "heading": "", "text": "Sleep" }]));
+    assert_eq!(validate_layout(&core.settings().layout), Ok(()));
+    assert!(core.tick(at("2026-11-25T13:41")).is_some(), "the wallpaper is redrawn");
+}
+
+#[test]
+fn a_countdown_and_what_it_counts_to_can_be_put_up_together() {
+    let (core, _dir) = applied();
+    assert!(run(&core, "add_component", json!({ "kind": "countdown" })).unwrap().starts_with("Added it."));
+    assert!(run(&core, "add_component", json!({ "kind": "countdown" })).unwrap().starts_with("It is there already."));
+    assert!(run(&core, "add_component", json!({ "kind": "upNext" })).is_ok());
+    assert_eq!(run(&core, "add_component", json!({ "kind": "weather" })).unwrap_err(), "`kind` is “weather”; use upNext or countdown.");
+    let exam = json!({ "title": "Exam", "date": "2027-02-12", "start": "09:00", "end": "11:00", "countdown": true });
+    run(&core, "change_events", json!({ "add": [exam] })).unwrap();
+    let seen = overview_of(&core);
+    assert_eq!((&seen["ownEvents"], &seen["countdownOnWallpaper"], &seen["upNextOnWallpaper"]), (&json!([exam]), &json!(true), &json!(true)));
+    let drawn = core.render_input(at("2026-11-25T13:40")).unwrap();
+    assert_eq!((drawn.counted.len(), drawn.counted[0].in_days), (1, 79));
 }
 
 #[test]
@@ -283,6 +310,6 @@ fn every_tool_offered_exists() {
         assert!(tool["description"].as_str().unwrap().len() > 40);
         // Some agents' apps don't ask the user before a tool that only reads or adds.
         let (reads, adds) = (tool["annotations"]["readOnlyHint"] == true, tool["annotations"]["destructiveHint"] == false);
-        assert_eq!((reads, adds), (name == "get_overview", name == "add_board"), "{name}");
+        assert_eq!((reads, adds), (name == "get_overview", matches!(name, "add_board" | "add_component")), "{name}");
     }
 }

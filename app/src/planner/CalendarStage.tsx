@@ -18,7 +18,7 @@ import { endOf, LAST_MINUTE } from "./events";
 import { CLICK_PX } from "./usePointerDrag";
 
 /** An event as it is drawn, its times in minutes; an all-day event has none. `event` is which one of its calendar's own file it is, if it has one. */
-export type Hit = { calendarId: string; title: string; start: number; end: number; allDay: boolean; event: EventRef | null };
+export type Hit = { calendarId: string; title: string; start: number; end: number; allDay: boolean; event?: EventRef | null };
 /** What a press on the calendar picked: the day, the time when the style has an hours axis, and the event under the pointer if it wasn't dragged. */
 export type Slot = { date: string; start: number | null; end: number | null; /** Pressed over the hours, where all-day events are. */ allDay: boolean; hit: Hit | null; /** Where it is in the window, for what opens beside it. */ at: { left: number; top: number; right: number } };
 /** Where an event was dragged to. */

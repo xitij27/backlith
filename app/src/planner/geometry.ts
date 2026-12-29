@@ -8,6 +8,7 @@ import type { Layout } from "../generated/Layout";
 import type { PointPx } from "../generated/PointPx";
 import type { RectPx } from "../generated/RectPx";
 import { toFraction, toPx } from "../render/geometry";
+import type { Kind } from "./kinds";
 
 export type Handle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 export const HANDLES: Handle[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
@@ -158,26 +159,27 @@ type Size = { w: number; h: number };
 /** The height `h`, or all of `room` when what's left of it is too low for another one. */
 const fill = (h: number, room: number) => (room - h < h ? room : h);
 
-/** A new zone: 3 cells wide and 3 rows tall plus its label. */
-const zoneSize = (grid: IconGrid): Size => ({ w: 3 * grid.cellW, h: labelPx(grid) + 3 * grid.cellH });
-
 /**
- * A new board: at least 440 × 300 CSS px, in whole cells. Three fit under each
- * other on a 1080p screen. An AI agent's boards are placed by room_for_board in
- * crates/backlith-core/src/layout.rs, by the same rule as here and below.
+ * How large a new one is, in CSS px and then rounded up to whole cells. Three
+ * boards fit under each other on a 1080p screen. What an AI agent adds is placed
+ * by room_for in crates/backlith-core/src/layout.rs, by the same rule as here and
+ * below.
  */
-export const boardSize = (grid: IconGrid): Size => ({
-  w: Math.ceil((440 * grid.scale) / grid.cellW) * grid.cellW,
-  h: Math.ceil((300 * grid.scale) / grid.cellH) * grid.cellH,
-});
+const NEW_PX: Partial<Record<Kind, [number, number]>> = { board: [440, 300], upNext: [300, 300], countdown: [300, 200], note: [300, 200] };
+
+export function newSize(kind: Kind, grid: IconGrid): Size {
+  const px = NEW_PX[kind];
+  // A zone: 3 cells wide and 3 rows tall plus its label.
+  if (!px) return { w: 3 * grid.cellW, h: labelPx(grid) + 3 * grid.cellH };
+  return { w: Math.ceil((px[0] * grid.scale) / grid.cellW) * grid.cellW, h: Math.ceil((px[1] * grid.scale) / grid.cellH) * grid.cellH };
+}
 
 /**
- * The first free spot, scanning the grid row by row, for a new zone, or a
- * block of another size. Less than a cell from the screen's right edge, it
+ * The first free spot of this size, scanning the grid row by row. Less than a cell from the screen's right edge, it
  * reaches the edge, as makeRoom's does. With less room under it than another
  * like it needs, it takes that too, rather than leave a strip nothing fits in.
  */
-export function findFreeSpot(layout: Layout, workArea: RectPx, grid: IconGrid, { w, h }: Size = zoneSize(grid)): RectPx | null {
+export function findFreeSpot(layout: Layout, workArea: RectPx, grid: IconGrid, { w, h }: Size): RectPx | null {
   const taken = layout.items.map((i) => toPx(i.rect, workArea));
   const right = workArea.x + workArea.w;
   for (let y = workArea.y; y + h <= workArea.y + workArea.h; y += grid.cellH) {
@@ -201,7 +203,7 @@ const MIN_CALENDAR_CELLS = 8;
  */
 export function largestFreeSpot(layout: Layout, workArea: RectPx, grid: IconGrid): RectPx | null {
   const taken = layout.items.map((i) => toPx(i.rect, workArea));
-  const min = { w: MIN_CALENDAR_CELLS * grid.cellW, h: boardSize(grid).h };
+  const min = { w: MIN_CALENDAR_CELLS * grid.cellW, h: newSize("board", grid).h };
   let best: RectPx | null = null;
   for (const left of [workArea.x, ...taken.map((r) => r.x + r.w)]) {
     for (const right of [workArea.x + workArea.w, ...taken.map((r) => r.x)]) {
@@ -223,7 +225,7 @@ export function largestFreeSpot(layout: Layout, workArea: RectPx, grid: IconGrid
  * its own room instead of failing on a layout the calendar fills. Null when
  * there is no calendar, or it would get narrower than 8 columns or is too short for the block.
  */
-export function makeRoom(layout: Layout, workArea: RectPx, grid: IconGrid, { w, h }: Size = zoneSize(grid)): { layout: Layout; spot: RectPx } | null {
+export function makeRoom(layout: Layout, workArea: RectPx, grid: IconGrid, { w, h }: Size): { layout: Layout; spot: RectPx } | null {
   const calendar = layout.items.find((i) => i.item.kind === "calendar");
   if (!calendar) return null;
   const r = toPx(calendar.rect, workArea);

@@ -4,13 +4,20 @@
 import type { RenderInput } from "../generated/RenderInput";
 import { BoardBlock } from "./BoardBlock";
 import { CalendarBlock } from "./calendar/CalendarBlock";
+import { colorsOf } from "./calendar/parts";
+import { CountdownBlock } from "./CountdownBlock";
 import { toPx, type Box } from "./geometry";
+import { NoteBlock } from "./NoteBlock";
 import { inherited, theme } from "./theme";
+import { UpNextBlock } from "./UpNextBlock";
 import { ZonePanel } from "./ZonePanel";
 
 export function Wallpaper({ input, baseImageUrl, locale }: { input: RenderInput; baseImageUrl?: string; locale?: string }) {
   const scale = input.scale || 1;
-  const base = input.layout.base;
+  const { base, items } = input.layout;
+  const colors = colorsOf(input.calendars);
+  // Hidden on the calendar, what events are must not be told beside it.
+  const showTitles = !items.some((i) => i.item.kind === "calendar" && !i.item.showTitles);
   const box = (px: { x: number; y: number; w: number; h: number }): Box => ({
     left: (px.x - input.screen.x) / scale,
     top: (px.y - input.screen.y) / scale,
@@ -32,7 +39,7 @@ export function Wallpaper({ input, baseImageUrl, locale }: { input: RenderInput;
       {base.kind === "image" && baseImageUrl && (
         <img src={baseImageUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
       )}
-      {input.layout.items.map((item) => {
+      {items.map((item) => {
         const b = box(toPx(item.rect, input.workArea));
         switch (item.item.kind) {
           case "iconZone":
@@ -41,6 +48,12 @@ export function Wallpaper({ input, baseImageUrl, locale }: { input: RenderInput;
             return <BoardBlock key={item.id} id={item.id} board={item.item} box={b} />;
           case "calendar":
             return <CalendarBlock key={item.id} settings={item.item} week={input.week} calendars={input.calendars} box={b} locale={locale} />;
+          case "upNext":
+            return <UpNextBlock key={item.id} events={input.coming} colors={colors} showTitles={showTitles} box={b} locale={locale} />;
+          case "countdown":
+            return <CountdownBlock key={item.id} events={input.counted} colors={colors} showTitles={showTitles} box={b} locale={locale} />;
+          case "note":
+            return <NoteBlock key={item.id} id={item.id} note={item.item} box={b} />;
         }
       })}
     </div>

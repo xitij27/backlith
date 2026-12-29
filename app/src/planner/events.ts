@@ -79,6 +79,9 @@ export function shift(e: PlannedEvent, minutes: number, longer: number): { start
   return { start: toTime(start - days * 1440), end: isDue(e) ? toTime(start - days * 1440) : toTime(Math.min(LAST_MINUTE, until)), days };
 }
 
+/** Whether Countdown shows the days left to an event that doesn't say: a deadline that comes once. The same rule as counted_down in crates/backlith-core/src/schedule.rs. */
+export const countsByItself = (e: PlannedEvent) => isDue(e) && !e.repeat;
+
 /** All-day events on days in a row are one thing, such as a trip, not something that repeats. */
 export const isStay = (e: PlannedEvent) => isAllDay(e) && e.repeat === "daily" && !!e.until && !e.every;
 /** Whether a change can be for some of its days only. */

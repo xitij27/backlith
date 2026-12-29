@@ -54,6 +54,10 @@ test.each([
   ["Klausur 18.2. 9:00", "Klausur | 2027-02-18 | 09:00-10:00"],
   ["Klausur 18.02.2027", "Klausur | 2027-02-18 | all day"],
   ["Leap 29 Feb", "Leap | 2028-02-29 | all day"],
+  ["Exam on 12 Feb", "Exam | 2027-02-12 | all day"],
+  ["Exam on Feb 12 at 9", "Exam | 2027-02-12 | 09:00-10:00"],
+  ["Klausur on 18.2. 9:00", "Klausur | 2027-02-18 | 09:00-10:00"],
+  ["Rome on 3-7 Jan", "Rome | 2027-01-03 | all day | daily until 2027-01-07"],
   ["Rome 3-7 Jan", "Rome | 2027-01-03 | all day | daily until 2027-01-07"],
   ["Rome 29 Dec to 3 Jan", "Rome | 2026-12-29 | all day | daily until 2027-01-03"],
 ])("dates: %s", (text, says) => expect(read(text)).toBe(says));
