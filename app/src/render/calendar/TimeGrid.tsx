@@ -11,6 +11,8 @@ import { AllDayChips, colorOf, DayName, eventData, FullnessBar, hiddenTitle, isD
 const DAY_HEAD_PX = 92;
 /** Without the bar and the hours booked. */
 const PLAIN_HEAD_PX = 64;
+/** An all-day event, with the gap under it. */
+const CHIP_PX = 21;
 
 /** Up to `lines` lines, ending in "…" only if the text needs more; a word too long for the width breaks. */
 const clamp = (lines: number) => ({ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines, overflow: "hidden", overflowWrap: "break-word", hyphens: "auto" }) as const;
@@ -68,9 +70,11 @@ function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: Da
   );
 }
 
-export function TimeGrid({ week, settings, colors, height, locale, plain }: StyleProps) {
+export function TimeGrid({ week, settings, colors, height, dayPx, locale, plain }: StyleProps) {
   const [from, to] = visibleHours(week, settings.dayStartHour, settings.dayEndHour);
-  const headPx = plain ? PLAIN_HEAD_PX : DAY_HEAD_PX;
+  // The head grows by a line for each all-day event of the fullest day, as far as that leaves the hours their room.
+  const rows = Math.max(1, Math.min(plain ? 6 : 3, Math.floor(height / 5 / CHIP_PX), Math.max(0, ...week.days.map((d) => d.allDay.length))));
+  const headPx = (plain ? PLAIN_HEAD_PX : DAY_HEAD_PX) + (rows - 1) * CHIP_PX;
   const bodyHeight = Math.max(0, height - headPx);
   const hourPx = bodyHeight / Math.max(1, to - from);
   const columns = `repeat(${week.days.length}, minmax(0, 1fr))`;
@@ -85,7 +89,7 @@ export function TimeGrid({ week, settings, colors, height, locale, plain }: Styl
             <DayName day={day} locale={locale} />
             {!plain && <FullnessBar day={day} fullDay={settings.week.fullDayMinutes} />}
             {!plain && <div style={{ ...oneLine, fontSize: 12, color: levelColor(day) }}>{`${formatHours(day.bookedMinutes)} · ${LEVEL_LABEL[day.level]}`}</div>}
-            <AllDayChips day={day} colors={colors} showTitles={settings.showTitles} />
+            <AllDayChips day={day} colors={colors} showTitles={settings.showTitles} dayPx={dayPx} rows={rows} />
           </div>
         ))}
       </div>

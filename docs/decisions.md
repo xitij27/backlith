@@ -1629,6 +1629,37 @@ Found out:
 
 Checked: 220 Rust tests and 339 interface tests; in Chromium 12 new habits beside the 36 and 25 tasks from before, 72 pages with axe-core without a finding, 2,430 texts at 4.5:1 or more and 939 controls at least 44 px to a finger; the blocks at 34 sizes and states. **Not yet run on Windows.**
 
+## Tried on Windows, the night's work (29 December 2026)
+
+Asked whether to run it on their PC, then merge, push and draft 1.6.0, the author said: "just make the changes and proceed". Done as before: `%APPDATA%\Backlith` copied aside and compared by hash, the installed 1.5.0 stopped, a debug build of `c56d72e` driven over the DevTools port with made-up entries, without the author's mouse, keyboard or clipboard. **Stopped part-way: "stop testing stuff now cuz I need to present".** Everything was put back at once: 179 files the same by hash, every icon, the wallpaper setting, the `Run` value and the passwords as before, and the installed Backlith running again.
+
+Worked:
+- The author's real settings (version 1) load, and nothing is rewritten by that. Adding Up next makes them version 3.
+- An event of the author's own timetable, changed for one day in the box, and dragged to another day and hour: on the wallpaper in 0.8 s. Undone, all 20 events are what they were (the fields stand in another order).
+- Up next, a countdown ("Rome on 14 Feb") and a note: on the wallpaper in about 2 s, 0.4 s for a date. No icon moved. The icon font has every glyph used.
+- "Report by Friday", a pasted list of three, and a day picked for a card. Windows' own list of days opens right under its button.
+- **Up next changed at 08:56:01.3 and 08:58:00.8** for an event from 08:56 to 08:58, with the planner closed.
+- The tray icon brings back a minimised planner. "New event" in its menu opens the box with the title ready, with the planner minimised and closed.
+- A calendar file and a picture dropped with their real paths; a program is refused. Germany's holidays from Google in 2.4 s; the link is in no file.
+- The AI agents' new tools with the planner closed, and a clear no while it is open.
+- The planner opened at seven moments while the wallpaper was being drawn: never stuck. Closed with a change not saved yet: it was saved, and drawn.
+- 6 processes and 131 MB with the planner open; no web engine and 8 to 11 MB without.
+
+Found, and fixed (seen again on the PC, but for the last):
+- **By a 12-hour clock the end of an event was cut off** ("9:00 am – 5:00 …"). A whole hour is said without its minutes now, and am or pm once if both have the same. An end that doesn't fit is left out: "9 – 1…" reads like nine to one.
+- **Cards that are due made days with three all-day events common,** and beside each other they were "R…". In the time grid each has a line of its own now, and its head grows with the fullest day: up to three, or six in the planner. The other styles have one line: in a narrow day, one that can be read and "+2".
+- **Day stacks and Skyline broke at half the width,** which added components make common: "4h 30m" went onto two lines and over the first event. Its size follows the day's width now (`hoursFontPx`).
+- The two times in the event box stood out 7 px by a 12-hour clock. The box for a date was in the middle of the window, not of the stage.
+- **The country for holidays was the USA,** as Windows is in English. It goes by the time zone now (`Intl.Locale.getTimeZones`; in Chromium, each of the 62 has its own).
+
+Left to do:
+- All tests once more: after the country, only `connect.test.tsx` and the types were run. Before that all 374 interface tests passed. Nothing in Rust has changed.
+- On the PC: the first start, and an `.ics` calendar of 1.5.0 being taken over. Both are only tested by the unit tests.
+- Then `main`, the push and the 1.6.0 draft, which the author has said yes to if it works there. Publishing it needs their word.
+- In `%LOCALAPPDATA%\Temp`: `backlith-backup-160` (the author's data from before) and `backlith-test-components` (the test build), to be taken away at the end.
+
+For the next run: the tray's menu can be pressed without a mouse by posting `WM_COMMAND` to the window of class `tray_icon_app`. Its numbers count from 1000 in the order `build_tray` makes the items: 1004 is Open planner, 1005 New event, 1011 Quit.
+
 ## Sources
 
 - MCP, read 28 December 2026: https://modelcontextprotocol.io/specification/2026-07-28/changelog, https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning, https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio, https://modelcontextprotocol.io/specification/2026-07-28/server/tools. Connecting it: https://code.claude.com/docs/en/mcp-quickstart, https://modelcontextprotocol.io/docs/develop/connect-local-servers

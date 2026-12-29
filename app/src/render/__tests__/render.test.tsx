@@ -6,8 +6,8 @@ import type { RenderInput } from "../../generated/RenderInput";
 import type { WeekView } from "../../generated/WeekView";
 import { CalendarBlock } from "../calendar/CalendarBlock";
 import { DAY_STACK_HEAD_PX, DayStacks, ITEM_PX } from "../calendar/DayStacks";
-import { boardFit, eventText, fitCount, labelFontPx, lanes, skylineFillPx, visibleHours } from "../fit";
-import { formatHours, formatTime } from "../format";
+import { boardFit, eventText, fitCount, labelFontPx, lanes, hoursFontPx, skylineFillPx, visibleHours } from "../fit";
+import { formatHours, formatSpan, formatTime } from "../format";
 import { Wallpaper } from "../Wallpaper";
 import fixture from "./mockup-week.json";
 
@@ -29,9 +29,22 @@ test("formatHours", () => {
   expect(formatHours(0)).toBe("0h");
 });
 
+test("from when to when is said as short as people say it", () => {
+  const said = (from: number, to: number, locale = "en-US") => formatSpan(from, to, locale).replaceAll("\u00a0", " ");
+  expect(said(540, 630, "en-GB")).toBe("09:00 – 10:30");
+  expect(said(540, 1020)).toBe("9 AM – 5 PM");
+  expect(said(540, 630)).toBe("9 – 10:30 AM");
+  expect(said(690, 720)).toBe("11:30 AM – 12 PM");
+  expect(said(1320, 1440)).toBe("10 PM – 12 AM");
+  expect(said(540, 1020, "en-AU")).toBe("9 am – 5 pm");
+});
+
 test("formatTime follows the locale", () => {
   expect(formatTime(570, "en-GB")).toBe("09:30");
-  expect(formatTime(570, "en-US")).toBe("9:30 AM");
+  // Its AM stays with it: a time is never broken in two. A whole hour is said without its minutes, but not by a 24-hour clock.
+  expect(formatTime(570, "en-US")).toBe("9:30\u00a0AM");
+  expect(formatTime(540, "en-US")).toBe("9\u00a0AM");
+  expect(formatTime(540, "en-GB")).toBe("09:00");
 });
 
 test("time grid has a column per day and one now line", () => {
@@ -83,12 +96,16 @@ test("day stacks cut off with +N more", () => {
   expect(fitCount(600, 64, 8)).toEqual({ shown: 8, more: 0 });
   const settings = (withCalendar("dayStacks").layout.items.find((i) => i.item.kind === "calendar")!.item) as CalendarToolSettings;
   const colors = new Map(mockup.calendars.map((c) => [c.id, c.color]));
-  render(<DayStacks week={mockup.week} settings={settings} colors={colors} height={500} locale="en-GB" />);
+  render(<DayStacks week={mockup.week} settings={settings} colors={colors} height={500} dayPx={190} locale="en-GB" />);
   const wednesday = screen.getAllByTestId("day-card")[2];
   const items = mockup.week.days[2].events.length + mockup.week.days[2].freeGaps.length;
   const { more } = fitCount(500 - DAY_STACK_HEAD_PX, ITEM_PX, items);
   expect(more).toBeGreaterThan(0);
   expect(within(wednesday).getByText(`+${more} more`)).toBeInTheDocument();
+});
+
+test("how full a day is stays on one line in a narrow day", () => {
+  expect([245, 199, 134, 40].map((dayPx) => hoursFontPx(dayPx, 44))).toEqual([44, 36, 20, 14]);
 });
 
 test("skyline fill follows booked time", () => {
@@ -134,6 +151,38 @@ test("hidden titles hide all-day titles too", () => {
   expect(screen.getByText("All day")).toBeInTheDocument();
 });
 
+test("over the hours, each all-day event has a line of its own, and a day with too many says how many more", () => {
+  const input = withCalendar("timeGrid");
+  const chips = (...titles: string[]) => {
+    input.week.days[3].allDay = titles.map((title) => ({ calendarId: "uni", title }));
+    const { container, unmount } = render(<Wallpaper input={input} locale="en-GB" />);
+    const head = container.querySelector<HTMLElement>(`[data-head="${input.week.days[3].date}"]`)!;
+    const found = [[...head.lastElementChild!.children].map((c) => c.textContent).join(", "), head.parentElement!.style.height];
+    unmount();
+    return found;
+  };
+  // The room for them comes from the hours, and only when a day needs it.
+  expect(chips("Holiday")).toEqual(["Holiday", "92px"]);
+  expect(chips("New Year's Day", "Report", "Slides")).toEqual(["New Year's Day, Report, Slides", "134px"]);
+  expect(chips("New Year's Day", "Report", "Slides", "Fees")).toEqual(["New Year's Day, Report, +2", "134px"]);
+});
+
+test("on one line for them, a narrow day shows one all-day event that can be read rather than two that can't", () => {
+  const chips = (w: number, ...titles: string[]) => {
+    const input = withCalendar("dayStacks");
+    const calendar = input.layout.items.find((i) => i.item.kind === "calendar")!;
+    calendar.rect = { ...calendar.rect, w };
+    input.week.days[3].allDay = titles.map((title) => ({ calendarId: "uni", title }));
+    const { container, unmount } = render(<Wallpaper input={input} locale="en-GB" />);
+    const found = [...container.querySelector('[data-title="Report"]')!.parentElement!.children].map((c) => c.textContent).join(", ");
+    unmount();
+    return found;
+  };
+  expect(chips(0.9, "Report", "New Year's Day", "Slides")).toBe("Report, New Year's Day, +1");
+  expect(chips(0.5, "Report", "New Year's Day", "Slides")).toBe("Report, +2");
+  expect(chips(0.5, "Report", "New Year's Day")).toBe("Report, New Year's Day");
+});
+
 test("lanes split overlapping events", () => {
   const ev = (startMinute: number, endMinute: number) => ({ startMinute, endMinute });
   expect(lanes([ev(600, 660), ev(630, 720), ev(780, 840)])).toEqual([
@@ -170,6 +219,8 @@ test("an event shows only what fits its height", () => {
 test("a tall event's title wraps over the lines its height has room for", () => {
   expect(eventText(44)).toMatchObject({ titleLines: 1, timeLines: 1 });
   expect(eventText(90)).toMatchObject({ titleLines: 2, timeLines: 2 });
+  // Two for the time in a narrow column, and one for the place.
+  expect(eventText(122)).toMatchObject({ titleLines: 4, timeLines: 3 });
   for (const h of [44, 60, 90, 435]) {
     const f = eventText(h);
     expect(f.titleLines * 16.25 + f.timeLines * 15 + 2 * f.padY).toBeLessThanOrEqual(h);

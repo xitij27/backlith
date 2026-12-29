@@ -4,7 +4,8 @@ import type { AllDayEvent } from "../../generated/AllDayEvent";
 import type { CalendarSource } from "../../generated/CalendarSource";
 import type { DayEvent } from "../../generated/DayEvent";
 import type { DayView } from "../../generated/DayView";
-import { dayOfMonth, formatTime, LEVEL_LABEL, weekdayShort } from "../format";
+import { fitCount } from "../fit";
+import { dayOfMonth, formatSpan, formatTime, LEVEL_LABEL, weekdayShort } from "../format";
 import { dim, theme } from "../theme";
 
 export function TodayPill() {
@@ -61,17 +62,17 @@ export const eventData = (e: AllDayEvent & Partial<DayEvent>) => ({
 export const isDeadline = (e: { startMinute: number; endMinute: number }) => e.startMinute === e.endMinute;
 
 /** "09:00 – 10:30", or "Due 17:00" for a deadline. */
-export const whenText = (start: number, end: number, locale?: string) => (start === end ? `Due ${formatTime(start, locale)}` : `${formatTime(start, locale)} – ${formatTime(end % 1440, locale)}`);
+export const whenText = (start: number, end: number, locale?: string) => (start === end ? `Due ${formatTime(start, locale)}` : formatSpan(start, end, locale));
 
 /** Where an event is, if that says something at a glance: a meeting's link doesn't. */
 export const placeOf = (e: { location: string | null }) => (e.location && !/https?:/i.test(e.location) ? e.location.trim().replace(/\s+/g, " ") : "");
 
-/** When an event is, and where. A place that doesn't fit beside the time goes onto the next line, or is cut off with it when there is only one: half a room's name helps nobody. */
+/** When an event is, and where. What doesn't fit goes onto the next line, the end under the start and the place under both, or is cut off with it when there is none: half a room's name helps nobody, and "9 – 1…" isn't when it ends. */
 export function WhenWhere({ e, showPlace, lines, linePx, locale }: { e: DayEvent; showPlace: boolean; lines: number; linePx: number; locale?: string }) {
   const place = showPlace && placeOf(e);
   return (
     <div style={{ display: "flex", flexWrap: "wrap", columnGap: 8, maxHeight: lines * linePx, lineHeight: `${linePx}px`, overflow: "hidden", opacity: 0.8 }}>
-      <span style={{ ...oneLine, maxWidth: "100%" }}>{whenText(e.startMinute, e.endMinute, locale)}</span>
+      <span style={{ overflowWrap: "anywhere" }}>{whenText(e.startMinute, e.endMinute, locale)}</span>
       {place && <span style={{ ...oneLine, maxWidth: "100%" }}>{place}</span>}
     </div>
   );
@@ -104,17 +105,24 @@ export function EventRow({ e, color, showTitles, locale }: { e: DayEvent; color:
   );
 }
 
-/** All-day events. With titles hidden, each reads "All day": the switch is for people who share their screen. */
-export function AllDayChips({ day, colors, showTitles }: { day: DayView; colors: Map<string, string>; showTitles: boolean }) {
-  if (day.allDay.length === 0) return null;
+/**
+ * All-day events: each on one of the `rows` there are, or on a single one two side by side, and how many more there are. There, the longer
+ * name is cut first, and in a narrow day one that can be read says more than two that can't. With titles hidden, each reads "All day":
+ * the switch is for people who share their screen.
+ */
+export function AllDayChips({ day, colors, showTitles, dayPx, rows = 1 }: { day: DayView; colors: Map<string, string>; showTitles: boolean; dayPx: number; rows?: number }) {
+  const total = day.allDay.length;
+  if (total === 0) return null;
+  const stacked = rows > 1;
+  const shown = stacked ? fitCount(rows, 1, total).shown : total > 2 && dayPx < 160 ? 1 : 2;
   return (
-    <div style={{ display: "flex", gap: 4, minWidth: 0 }}>
-      {day.allDay.slice(0, 2).map((e, i) => (
-        <span key={i} {...eventData(e)} style={{ ...oneLine, fontSize: 11, padding: "2px 6px", borderRadius: 6, background: `${colorOf(e, colors).slice(0, 7)}3D`, minWidth: 0 }}>
+    <div style={{ display: "flex", flexDirection: stacked ? "column" : "row", alignItems: "flex-start", gap: stacked ? 3 : 4, minWidth: 0 }}>
+      {day.allDay.slice(0, shown).map((e, i) => (
+        <span key={i} {...eventData(e)} style={{ ...oneLine, boxSizing: "border-box", height: 18, lineHeight: "14px", fontSize: 11, padding: "2px 6px", borderRadius: 6, background: `${colorOf(e, colors).slice(0, 7)}3D`, ...(stacked ? { maxWidth: "100%" } : { flex: "1 1 0", minWidth: 0, maxWidth: "max-content" }) }}>
           {showTitles ? e.title : "All day"}
         </span>
       ))}
-      {day.allDay.length > 2 && <span style={{ fontSize: 11, color: theme.muted }}>+{day.allDay.length - 2}</span>}
+      {total > shown && <span style={{ flex: "none", fontSize: 11, lineHeight: "18px", color: theme.muted }}>+{total - shown}</span>}
     </div>
   );
 }

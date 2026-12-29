@@ -13,7 +13,7 @@ import type { ComingEvent } from "../generated/ComingEvent";
 import type { LayoutItem } from "../generated/LayoutItem";
 import type { WeekView } from "../generated/WeekView";
 import { colorsOf } from "../render/calendar/parts";
-import { dayOfMonth, formatTime, rangeLabel, weekdayShort } from "../render/format";
+import { dayOfMonth, formatSpan, formatTime, rangeLabel, weekdayShort } from "../render/format";
 import { BoardEditor } from "./BoardEditor";
 import { CalendarStage, type Hit, type Place, type Slot } from "./CalendarStage";
 import { Canvas } from "./Canvas";
@@ -433,7 +433,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   /** Of an event Backlith only reads: where it is from, and how it can be changed. */
   const sayWhose = ({ calendarId, title, start, end }: Hit, allDay: boolean, actions?: Toast["actions"]) => {
     const source = calendars.find((c) => c.id === calendarId);
-    const when = allDay ? "all day" : start === end ? `due ${formatTime(start, locale)}` : `${formatTime(start, locale)} – ${formatTime(end % 1440, locale)}`;
+    const when = allDay ? "all day" : start === end ? `due ${formatTime(start, locale)}` : formatSpan(start, end, locale);
     // A file has no "there".
     setNote({ text: `“${title}”, ${when}, is from ${source?.name ?? "another calendar"}. ${source && source.kind.kind !== "link" ? "To change it, add that calendar again." : "Change it there."}`, actions });
   };

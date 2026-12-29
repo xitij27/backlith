@@ -12,7 +12,7 @@ const PAD = 10;
 const HEAD_PX = 50;
 const CHIPS_PX = 24;
 
-export function WeekRows({ week, settings, colors, height, locale }: StyleProps) {
+export function WeekRows({ week, settings, colors, height, dayPx, locale }: StyleProps) {
   const columns = settings.week.showWeekend ? 7 : 5;
   const rows = Math.ceil(week.days.length / columns);
   const rowPx = (height - GAP * (rows - 1)) / rows;
@@ -28,7 +28,7 @@ export function WeekRows({ week, settings, colors, height, locale }: StyleProps)
             </div>
             {day.allDay.length > 0 && (
               <div style={{ height: CHIPS_PX }}>
-                <AllDayChips day={day} colors={colors} showTitles={settings.showTitles} />
+                <AllDayChips day={day} colors={colors} showTitles={settings.showTitles} dayPx={dayPx} />
               </div>
             )}
             {day.events.slice(0, shown).map((e, i) => (

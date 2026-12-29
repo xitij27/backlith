@@ -8,12 +8,19 @@ export function formatHours(minutes: number): string {
   return m ? `${h}h ${m}m` : `${h}h`;
 }
 
-/** A time of day in the locale's own style: "09:30" in en-GB, "9:30 AM" in en-US. */
+/** A time of day in the locale's own style: "09:30" in en-GB, "9:30 AM" in en-US, never broken before its AM, and for a whole hour "9 AM", as it is said. */
 export function formatTime(minuteOfDay: number, locale?: string): string {
   const cycle = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle;
   const hour = cycle === "h23" || cycle === "h24" ? "2-digit" : "numeric";
   const d = new Date(2000, 0, 1, Math.floor(minuteOfDay / 60), minuteOfDay % 60);
-  return new Intl.DateTimeFormat(locale, { hour, minute: "2-digit" }).format(d);
+  return new Intl.DateTimeFormat(locale, { hour, minute: "2-digit" }).format(d).replace(/\s/g, "\u00a0").replace(/:00(?=\s?[ap]\.?\s?m)/i, "");
+}
+
+/** From when to when: "09:00 – 10:30", or "9 – 10:30 am" and "10 am – 12 pm". */
+export function formatSpan(start: number, end: number, locale?: string): string {
+  const half = /\s?[ap]\.?\s?m\.?$/i;
+  const [from, to] = [formatTime(start, locale), formatTime(end % 1440, locale)];
+  return `${from.match(half)?.[0] === to.match(half)?.[0] ? from.replace(half, "") : from} – ${to}`;
 }
 
 export const LEVEL_LABEL: Record<Level, string> = {

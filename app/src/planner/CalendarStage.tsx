@@ -12,7 +12,7 @@ import type { CalendarToolSettings } from "../generated/CalendarToolSettings";
 import type { EventRef } from "../generated/EventRef";
 import type { WeekView } from "../generated/WeekView";
 import { CalendarBlock } from "../render/calendar/CalendarBlock";
-import { formatTime } from "../render/format";
+import { formatSpan, formatTime } from "../render/format";
 import { inherited, theme } from "../render/theme";
 import { endOf, LAST_MINUTE } from "./events";
 import { CLICK_PX } from "./usePointerDrag";
@@ -156,7 +156,7 @@ export function CalendarStage({ settings, week, calendars, width, height, locale
   /** A slot drawn over its day's column, whose hours run from `from` to `to`. */
   const over = (col: DOMRect, stage: DOMRect, from: number, to: number, [s, e]: [number, number]): Ghost => {
     const perMinute = col.height / (to - from);
-    return { left: col.left - stage.left, width: col.width, top: col.top - stage.top + (s - from) * perMinute, height: Math.max(3, (e - s) * perMinute), when: s === e ? formatTime(s, locale) : `${formatTime(s, locale)} – ${formatTime(e, locale)}` };
+    return { left: col.left - stage.left, width: col.width, top: col.top - stage.top + (s - from) * perMinute, height: Math.max(3, (e - s) * perMinute), when: s === e ? formatTime(s, locale) : formatSpan(s, e, locale) };
   };
   // The event being typed stays marked where it will be, also as its times are changed.
   useLayoutEffect(() => {

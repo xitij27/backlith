@@ -17,10 +17,13 @@ export const COUNTRIES = Object.keys(NAMES)
   .map((code) => ({ code, name: called.of(code)! }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
-/** The country this computer is set to, as far as its language tells. */
+/** The country this computer is in, as far as its time zone tells, and else its language: many people have Windows in English elsewhere. */
 export function likelyCountry(): string {
+  const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // TypeScript doesn't know it yet, nor does Node, where the tests run.
+  const zonesOf = (code: string) => (new Intl.Locale(`und-${code}`) as Intl.Locale & { getTimeZones?: () => string[] }).getTimeZones?.() ?? [];
   const region = new Intl.Locale(navigator.language).maximize().region ?? "";
-  return region in NAMES ? region : COUNTRIES[0].code;
+  return Object.keys(NAMES).find((code) => zonesOf(code).includes(zone)) ?? (region in NAMES ? region : COUNTRIES[0].code);
 }
 
 export const holidayLink = (code: string) => `https://calendar.google.com/calendar/ical/en.${NAMES[code]}.official%23holiday%40group.v.calendar.google.com/public/basic.ics`;

@@ -17,7 +17,7 @@ export function CalendarBlock(props: { settings: CalendarToolSettings; week: Wee
   const { settings, week, calendars, box, locale, plain } = props;
   const colors = colorsOf(calendars);
   const height = Math.max(0, box.height - 2 * PAD);
-  const body = { week, settings, colors, height, locale, plain };
+  const body = { week, settings, colors, height, dayPx: (box.width - 2 * PAD) / Math.min(7, Math.max(1, week.days.length)), locale, plain };
   return (
     <div
       data-testid="calendar"
@@ -54,6 +54,8 @@ export type StyleProps = {
   colors: Map<string, string>;
   /** CSS px available inside the panel. */
   height: number;
+  /** About how wide a day is. */
+  dayPx: number;
   locale?: string;
   /** The Time grid without how full each day is, and with every second hour. The other two are about how full days are. */
   plain?: boolean;

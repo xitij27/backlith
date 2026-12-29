@@ -1067,9 +1067,13 @@ ul:has(.source) + .btn {
 }
 .times {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 5px;
+}
+/* Two of "09:00 am" just fit. */
+.times .field {
+  padding-inline: 8px;
 }
 /* A time is typed; its little clock would leave no room for the time itself. */
 .times ::-webkit-calendar-picker-indicator {

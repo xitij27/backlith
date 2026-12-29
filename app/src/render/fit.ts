@@ -22,6 +22,9 @@ export function boardFit(width: number, height: number, count: number, gap: numb
   return { stacked, columnPx: Math.max(0, stacked ? (height - gap * (count - 1)) / count : height) };
 }
 
+/** How large a day's hours can be written, up to `most`, for "10h 30m" to fit on a line in a day `dayPx` wide: that is 4.3 times as wide as high, and its card has 44 px around it. */
+export const hoursFontPx = (dayPx: number, most: number): number => Math.max(14, Math.min(most, Math.floor((dayPx - 44) / 4.3)));
+
 /** The skyline's fill: 1.25 full days fill 65% of the column, never less than 88 px. */
 export function skylineFillPx(booked: number, fullDay: number, columnPx: number, scale: number): number {
   const share = Math.min(1, booked / (1.25 * Math.max(1, fullDay)));
@@ -79,8 +82,9 @@ export function lanes(events: { startMinute: number; endMinute: number }[]): { l
 export function eventText(heightPx: number): { lines: 0 | 1 | 2; fontPx: number; padY: number; titleLines: number; timeLines: number } {
   if (heightPx >= 44) {
     // A tall block lets a long title wrap instead of ending in "…": the title's lines are 12.5 × 1.3 px, the time's about 15.
+    // In a narrow column the time takes two, with the place under them.
     const room = heightPx - 2 * 6;
-    const timeLines = room >= 65 ? 2 : 1;
+    const timeLines = room >= 110 ? 3 : room >= 65 ? 2 : 1;
     return { lines: 2, fontPx: 12.5, padY: 6, titleLines: Math.max(1, Math.floor((room - timeLines * 15) / 16.25)), timeLines };
   }
   if (heightPx >= 21) return { lines: 1, fontPx: 12.5, padY: 2, titleLines: 1, timeLines: 0 };

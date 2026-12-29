@@ -2,7 +2,7 @@
 // One card per day: hours booked large, events in order, and gaps of an
 // hour or more shown as free time. docs/mockups/DayStacks.dc.html.
 import type { DayEvent } from "../../generated/DayEvent";
-import { fitCount } from "../fit";
+import { fitCount, hoursFontPx } from "../fit";
 import { formatHours } from "../format";
 import { dim, ink, theme, tint } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
@@ -17,7 +17,10 @@ type Item =
   | { kind: "event"; start: number; end: number; event: DayEvent }
   | { kind: "free"; start: number; end: number; done: boolean };
 
-export function DayStacks({ week, settings, colors, height, locale }: StyleProps) {
+export function DayStacks({ week, settings, colors, height, dayPx, locale }: StyleProps) {
+  /** Without room for "10h 30m" and "Packed" beside each other: then the level is under the hours on every day, so that the bars stay in line. */
+  const narrow = dayPx < 230;
+  const padX = narrow ? 8 : 12;
   return (
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${week.days.length}, minmax(0, 1fr))`, gap: 12, height }}>
       {week.days.map((day) => {
@@ -44,23 +47,22 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
               overflow: "hidden",
             }}
           >
-            <div style={{ height: DAY_STACK_HEAD_PX - 32, display: "flex", flexDirection: "column", gap: 8, opacity: day.isPast ? dim(0.55) : 1 }}>
+            <div style={{ height: DAY_STACK_HEAD_PX - 32, display: "flex", flexDirection: "column", gap: narrow ? 6 : 8, opacity: day.isPast ? dim(0.55) : 1 }}>
               <DayName day={day} locale={locale} />
-              {/* In a narrow column the level goes under the hours, rather than break "1h 30m" in two. */}
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 10 }}>
-                <span style={{ fontFamily: theme.display, fontSize: 32, fontWeight: 600, lineHeight: 1, color: day.level === "packed" ? theme.packed : theme.text }}>{formatHours(day.bookedMinutes)}</span>
-                <span style={{ fontSize: 13, fontWeight: 500, color: levelColor(day) }}>{LEVEL_LABEL[day.level]}</span>
+                <span style={{ fontFamily: theme.display, fontSize: hoursFontPx(dayPx, narrow ? 20 : 32), whiteSpace: "nowrap", fontWeight: 600, lineHeight: 1, color: day.level === "packed" ? theme.packed : theme.text }}>{formatHours(day.bookedMinutes)}</span>
+                <span style={{ flexBasis: narrow ? "100%" : undefined, lineHeight: "16px", fontSize: 13, fontWeight: 500, color: levelColor(day) }}>{LEVEL_LABEL[day.level]}</span>
               </div>
               <FullnessBar day={day} fullDay={settings.week.fullDayMinutes} />
-              <AllDayChips day={day} colors={colors} showTitles={settings.showTitles} />
+              <AllDayChips day={day} colors={colors} showTitles={settings.showTitles} dayPx={dayPx} />
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {items.slice(0, shown).map((it, i) => {
                 if (it.kind === "free") {
                   return (
-                    <div key={i} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: "8px 12px", borderRadius: 10, border: "1px dashed rgba(255,255,255,0.18)", display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, fontSize: 12, color: theme.muted, opacity: it.done ? dim(0.45) : 1 }}>
+                    <div key={i} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: `8px ${padX}px`, borderRadius: 10, border: "1px dashed rgba(255,255,255,0.18)", display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, fontSize: 12, color: theme.muted, opacity: it.done ? dim(0.45) : 1 }}>
                       <span style={{ fontWeight: 600, color: theme.soft }}>{`${formatHours(it.end - it.start)} free`}</span>
-                      <span style={oneLine}>{whenText(it.start, it.end, locale)}</span>
+                      <span style={{ maxHeight: 15, lineHeight: "15px", overflow: "hidden" }}>{whenText(it.start, it.end, locale)}</span>
                     </div>
                   );
                 }
@@ -68,7 +70,7 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
                 const color = colorOf(e, colors);
                 const due = it.start === it.end;
                 return (
-                  <div key={i} {...eventData(e)} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: due ? "8px 12px 8px 9px" : "8px 12px", borderRadius: 10, background: tint(color, e.countsAsBusy && !due ? 0.2 : 0.08), borderLeft: due ? `3px solid ${color}` : undefined, color: ink(color), opacity: e.done ? dim(0.45) : 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minWidth: 0 }}>
+                  <div key={i} {...eventData(e)} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: `8px ${padX}px 8px ${due ? padX - 3 : padX}px`, borderRadius: 10, background: tint(color, e.countsAsBusy && !due ? 0.2 : 0.08), borderLeft: due ? `3px solid ${color}` : undefined, color: ink(color), opacity: e.done ? dim(0.45) : 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minWidth: 0 }}>
                     <div style={{ fontSize: 12 }}>
                       <WhenWhere e={e} showPlace={settings.showTitles} lines={1} linePx={16} locale={locale} />
                     </div>

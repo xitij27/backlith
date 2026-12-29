@@ -26,7 +26,7 @@ export type Draft = {
   timeZone?: string;
   /** The time of a new one is only a guess, not picked on the calendar. */
   guessed?: boolean;
-  /** What the box opens next to, in window coordinates; without it, the middle. */
+  /** What the box opens next to, in window coordinates; without it, the middle of the stage. */
   beside: { left: number; top: number; right: number } | null;
 };
 
@@ -108,13 +108,14 @@ export function EventCard({ draft, calendars, counting, locale, problem, onChang
   const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
 
-  // Beside the slot, on the side with room, and inside the window, also as it grows.
+  // Beside the slot, on the side with room, and inside the window, also as it grows. Without one, in the middle of the stage.
   useLayoutEffect(() => {
     const place = () => {
       const { offsetWidth: w, offsetHeight: h } = box.current!;
       const [ww, wh] = [document.documentElement.clientWidth, document.documentElement.clientHeight];
       const b = draft.beside;
-      const left = !b ? (ww - w) / 2 : b.right + GAP + w <= ww - GAP ? b.right + GAP : Math.max(GAP, b.left - GAP - w);
+      const stage = document.querySelector("main")!.getBoundingClientRect();
+      const left = !b ? stage.left + (stage.width - w) / 2 : b.right + GAP + w <= ww - GAP ? b.right + GAP : Math.max(GAP, b.left - GAP - w);
       setAt({ left, top: Math.max(GAP, Math.min(b ? b.top : (wh - h) / 2, wh - h - GAP)) });
     };
     place();

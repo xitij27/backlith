@@ -23,9 +23,15 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - **Days off:** leave out the holidays, or a week you are ill, for a whole timetable at once. Calendar › Options › the timetable's name. There, one click also gives each subject its own colour.
 - **The calendar goes to any week,** back or ahead. The arrows turn one at a time, a click on the dates lets you pick a day, and Today leads back. Before, it stopped after eight weeks.
 - **Places show on the wallpaper,** beside the time where there is room: a lecture's room, for example. Links to online meetings don't.
-- **Public holidays** of 62 countries: Add a component › Calendar › Public holidays. Only days that are off.
+- **Public holidays** of 62 countries: Add a component › Calendar › Public holidays. Only days that are off. The country is picked by your time zone.
 - **Meetings you declined don't show any more,** nor count towards how full a day is. This works for Google calendars that are called by your address, as your main one is.
 - Press over the hours of a day to add an event that lasts all day. When you change when an event starts, its end goes along. A new event in the night starts at 9 am, not at the next hour.
+
+### The calendar on your wallpaper
+
+- **Every all-day event can be read:** over the hours, each has a line of its own, up to three on a day. Two or three beside each other used to end up as "R…".
+- **By a 12-hour clock, times are as short as people say them:** "9 am – 5 pm" and "9 – 10:30 am". In a narrow day the end used to be cut off.
+- **Day stacks and Skyline fit a narrower calendar,** as it is once other components are beside it. "4h 30m" no longer breaks in two and covers the first event.
 
 ### Boards
 

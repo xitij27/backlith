@@ -85,6 +85,8 @@ Left for later: planning a card into the calendar, more than three columns, a co
 
 ## What needs the author's word
 
+Given on 29 December for 1 to 3 ("just make the changes and proceed"), but not for publishing. The run on the PC was stopped part-way, as the author had to present: see "Tried on Windows, the night's work" in `docs/decisions.md` for what is left.
+
 1. Running it on their PC, as the build before 1.5.0 was: their data backed up first, and everything put back afterwards. A debug build is ready: `target/x86_64-pc-windows-msvc/debug/backlith.exe`.
 2. Merging `simpler` and `next` into `main`, and pushing.
 3. A draft release. With three new components it would be 1.6.0.

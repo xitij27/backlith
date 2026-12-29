@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { PlannerState } from "../../generated/PlannerState";
 import { calendarName } from "../Connect";
+import { likelyCountry } from "../holidays";
 import { Planner } from "../Planner";
 import { fakeCore, open, options, plannerState, row, remove, rename } from "./fixture";
 
@@ -47,12 +48,26 @@ test("without a calendar yet, opening the calendar asks where it is, and can be 
 
 test("the public holidays of a country are two presses", async () => {
   const core = await connect("Public holidays");
-  // The language says where this computer is, more or less.
   expect(screen.getByLabelText("Country")).toHaveValue("US");
   fireEvent.change(screen.getByLabelText("Country"), { target: { value: "DE" } });
   click("Add them");
   expect(await screen.findByText("Holidays in Germany is connected: 3 events in the next 8 weeks.")).toBeInTheDocument();
   expect(core.api.addLink).toHaveBeenCalledExactlyOnceWith("Holidays in Germany", expect.any(String), "https://calendar.google.com/calendar/ical/en.german.official%23holiday%40group.v.calendar.google.com/public/basic.ics");
+});
+
+test("the country is the one the time zone is in, whatever language Windows speaks", async () => {
+  const [locale, format] = [Intl.Locale.prototype as Intl.Locale & { getTimeZones?: () => string[] }, vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")];
+  const { getTimeZones } = locale;
+  locale.getTimeZones = function (this: Intl.Locale) {
+    return { DE: ["Europe/Berlin", "Europe/Busingen"], US: ["America/New_York"] }[this.region!] ?? [];
+  };
+  format.mockReturnValue({ timeZone: "Europe/Berlin" } as Intl.ResolvedDateTimeFormatOptions);
+  expect(likelyCountry()).toBe("DE");
+  // Not one of those there are holidays for: the language is all there is to go by.
+  format.mockReturnValue({ timeZone: "Etc/UTC" } as Intl.ResolvedDateTimeFormatOptions);
+  expect(likelyCountry()).toBe("US");
+  format.mockRestore();
+  locale.getTimeZones = getTimeZones;
 });
 
 test("a pasted link is connected at once, named after its service, and its events counted", async () => {
