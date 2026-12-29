@@ -416,6 +416,20 @@ fn icons_go_back_into_zones_only_after_apply() {
     assert!(e.core.keep_icons_in_zones().unwrap().moves.is_empty());
 }
 
+#[test]
+fn another_icon_size_is_noticed_and_the_icons_go_back_into_their_zone() {
+    let e = env();
+    applied(&e);
+    let (before, placed) = (e.core.display().unwrap(), positions(&e.desktop));
+    assert_eq!(e.core.display().unwrap(), before);
+    e.desktop.set_cell(70);
+    assert_ne!(e.core.display().unwrap(), before);
+    e.core.keep_icons_in_zones().unwrap();
+    let now = positions(&e.desktop);
+    assert_ne!(now, placed);
+    assert!(now.iter().all(|(_, at)| at.x % 70 == 0 && (at.y - 28) % 70 == 0), "{now:?}");
+}
+
 #[tokio::test]
 async fn a_change_wakes_the_timer_at_once() {
     let e = env();

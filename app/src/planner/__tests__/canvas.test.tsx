@@ -37,6 +37,18 @@ test("a click moves nothing, not even a zone off the icon grid", () => {
   expect(frame.style.left).toBe("130px");
 });
 
+test("after another icon size, a component goes flush under one that is between the new lines", () => {
+  const start = plannerState();
+  const [calendar, zone] = [start.settings.layout.items.find((i) => i.item.kind === "calendar")!, start.settings.layout.items.find((i) => i.id === "zone-1")!];
+  const px = (x: number, y: number, w: number, h: number) => ({ x: x / 1920, y: y / 1032, w: w / 1920, h: h / 1032 });
+  const layout = { ...start.settings.layout, items: [{ ...calendar, rect: px(200, 0, 900, 700) }, { ...zone, rect: px(200, 756, 400, 200) }] };
+  const onChange = vi.fn<(l: Layout) => void>();
+  render(<Canvas state={{ ...start, grid: { cellW: 76, cellH: 84, scale: 1 } }} layout={layout} onChange={onChange} viewScale={1} locale="en-GB" />);
+  drag(screen.getByTestId("frame-zone-1"), [300, 800], [300, 745]);
+  const r = zoneRect(onChange.mock.calls[0][0], "zone-1");
+  expect([r.x * 1920, r.y * 1032, r.w * 1920, r.h * 1032].map(Math.round)).toEqual([200, 700, 400, 200]);
+});
+
 test("an edge resizes a component that isn't selected yet", () => {
   const { onChange } = setup();
   drag(screen.getByTestId("frame-zone-1").querySelector("[data-handle='s']")!, [50, 1032], [50, 740]);

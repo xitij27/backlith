@@ -79,7 +79,7 @@ From then on, the planner's sidebar lists everything on your desktop. Click some
 - **Up next** and **Countdown:** their events as a list; click one to change it. The × beside a date takes it off the countdown, not out of your calendar.
 - **A board:** type, tick off and drag cards, or paste a whole list. **Add a column** makes one to name; the × beside a column's name deletes it with its cards, and Undo brings both back. Cards you tick off go to the last column, so that one stays. With many columns, make the board wider under My desktop. **Make it one list** drops the columns.
 - **A note:** just type. The heading can stay empty.
-- **My desktop:** drag things to move them, or an edge to resize them. They snap to the desktop's icon grid.
+- **My desktop:** drag things to move them, or an edge to resize them. They snap to the desktop's icon grid, also after you change the size of your icons (Ctrl and the mouse wheel on the desktop), and to each other's edges.
 - **Add a component:** another calendar, or any of the others.
 - **To rename** a board, a note or an icon zone, click its name in the list once more. **To remove** something from your desktop, press the × beside its name. Undo brings it back.
 - **Settings:** a picture or a colour behind it all, and whether Backlith starts with Windows.

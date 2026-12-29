@@ -881,9 +881,9 @@ impl AppCore {
         }
     }
 
-    /// The screen, its work area and its scale, to notice changes.
-    pub fn display(&self) -> anyhow::Result<(RectPx, RectPx, f64)> {
-        Ok((self.desktop.screen()?, self.desktop.work_area()?, self.desktop.icon_grid()?.scale))
+    /// The screen, its work area, and its scale and icon spacing, to notice changes.
+    pub fn display(&self) -> anyhow::Result<(RectPx, RectPx, IconGrid)> {
+        Ok((self.desktop.screen()?, self.desktop.work_area()?, self.desktop.icon_grid()?))
     }
 
     pub fn data_dir(&self) -> &Path {

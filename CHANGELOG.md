@@ -8,6 +8,12 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - The last column stays: it is where cards go that you tick off.
 - When there are more columns than the window has room for, the board scrolls sideways, also while you drag a card.
 
+### When you change the size of your desktop icons
+
+- **Things on My desktop snap to the new grid** as soon as you are back in the planner, and to each other's edges. Before, what was placed at the old size was between the new lines, so nothing could sit right beside it.
+- **Dragging one edge moves only that edge.** The others used to jump to the new grid with it.
+- Your icons go back into their zones within a minute, as after a change of scaling.
+
 ## 1.6.0 — events you can change, three new components, and a quieter window (29 December 2026)
 
 ### New components

@@ -65,6 +65,32 @@ test("moving keeps the size and can sit flush against an edge", () => {
   expect(snapMove({ ...left, x: 320 }, WA, GRID)).toEqual(flush);
 });
 
+describe("after the desktop's icons got another size", () => {
+  // The calendar ends at 700, where a line was with cells of 100. Now they are 76 wide and 84 high.
+  const NEW = { cellW: 76, cellH: 84, scale: 1 };
+  const calendar = { x: 200, y: 0, w: 900, h: 700 };
+  const board = { x: 200, y: 756, w: 400, h: 200 };
+  const placed = [calendar, board];
+
+  test("a component can still sit flush against one placed before", () => {
+    expect(snapMove({ ...board, y: 690 }, WA, NEW, placed)).toEqual({ ...board, y: 700 });
+    expect(snapRect({ ...board, y: 704, h: 252 }, WA, NEW, placed)).toEqual({ ...board, y: 700, h: 256 });
+    // Beside it, by its right edge as well as by its left.
+    expect(snapMove({ x: 1108, y: 0, w: 300, h: 200 }, WA, NEW, placed).x).toBe(1100);
+    expect(snapMove({ x: 1920 - 300, y: 0, w: 300, h: 200 }, WA, NEW, placed).x).toBe(1620);
+  });
+
+  test("everywhere else it goes by the new grid", () => {
+    expect(snapMove({ ...board, x: 1300, y: 330 }, WA, NEW, placed)).toEqual({ ...board, x: 17 * 76, y: 4 * 84 });
+  });
+
+  test("resizing one edge leaves the others where they are, also when it is smaller than a cell now", () => {
+    expect(snapRect({ ...calendar, w: 990 }, WA, NEW, placed)).toEqual({ ...calendar, w: 16 * 76 - 200 });
+    const narrow = { x: 1210, y: 0, w: 60, h: 300 };
+    expect(snapRect({ ...narrow, h: 420 }, WA, NEW, [narrow])).toEqual({ ...narrow, h: 420 });
+  });
+});
+
 test("a full layout gets room for a zone by narrowing the calendar, but not past 8 columns", () => {
   const full = plannerState().settings.layout;
   expect(findFreeSpot(full, WA, GRID, newSize("iconZone", GRID))).toBeNull();

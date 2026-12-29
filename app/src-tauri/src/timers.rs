@@ -2,7 +2,7 @@
 //! One background task. Every 15 minutes it fetches calendar links. As each
 //! minute starts, and at once after any change, it shows the reminders that came due and asks whether the
 //! wallpaper is due a redraw; on Windows it then draws the picture and sets it. It also notices a change of
-//! screen or scaling (Windows rearranges icons then) and waking from sleep.
+//! screen, scaling or icon size (Windows rearranges icons then) and waking from sleep.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -23,7 +23,7 @@ pub fn spawn(app: AppHandle, core: Arc<AppCore>) {
             let now = chrono::Local::now().naive_local();
             // First: fetching can take a while.
             core.remind(now);
-            // shortcut: display changes and wake are noticed by polling each minute, so they
+            // shortcut: display and icon size changes and wake are noticed by polling each minute, so they
             // can take up to a minute; listen for WM_DISPLAYCHANGE/WM_POWERBROADCAST if that's too slow.
             let display = core.display().ok();
             if display.is_some() && display != last_display {

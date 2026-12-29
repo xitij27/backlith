@@ -1692,6 +1692,29 @@ Rulings (Claude):
 
 Checked: 380 interface tests (5 new), the type check and the build. On a throwaway page with made-up data in Chromium, with a real mouse, keyboard and finger: adding, naming, deleting, Undo and Ctrl+Z, a double-click on a cross (deletes one), dragging a card to a column out of sight at 900×600, and the wallpaper with four to six columns at four widths. No Rust was changed, so its tests were not run. **Not yet run on Windows.**
 
+## Another icon size, another grid (29 December 2026)
+
+The author, with a picture of My desktop on which a board is red because it lies over the calendar's lower end: "this movement units gets changed because I changed the size of icons. How to adapt it cuz I can easily change the size of icons with ctrl + scroll. So how do we ensure that the movement is still respecting the new dimensions". (The picture has the look of 1.5.0. 1.6.0 moves things in the same way.)
+
+Three causes, all in how the grid is used, not in how it is read:
+- **An open planner kept the old grid** until something else had it reload. And the check each minute compared the screen and the scaling, but not the icon spacing, so the icons stayed where Windows had put them.
+- **What was placed at the old size is between the new lines.** So a component could lie over it or leave a gap, but not sit flush.
+- **Resizing snapped all four edges,** so the three that weren't dragged jumped to the new grid too, often over a neighbour.
+
+Built on the branch `board-columns` as well, as its work was not committed yet. Then committed one after the other and merged into `main` at the author's word ("yes, commit both and merge into main", 29 December 2026); neither pushed nor released:
+- The planner asks for the grid again when it gets the focus and when the pointer comes into its window. The second is needed because Windows sends the wheel to what is under the pointer, so the desktop's icons can change without the planner losing the focus. Not while a change is on its way out, as saving reloads anyway.
+- `display()` in `core.rs` holds the whole icon grid, so the check each minute sees another spacing, puts the icons back into their zones and tells an open planner.
+- `snapRect` and `snapMove` also stop at the edges of all components as they are (`placed`), the dragged one's own included. So an edge that isn't dragged stays.
+
+Rulings (Claude):
+- **Nothing is moved or resized by itself after another icon size.** Things stay where the author put them, and only the next drag goes by the new grid. Cost if wrong: a button or a step that fits everything to the new grid.
+- **The icons do go back into their zones,** as after a change of scaling. If they no longer fit, the zone says so and offers "Make bigger", as before.
+- **Up to a minute for the real icons** is kept. Looking more often would cost power all day for something done now and then.
+
+Left: with the keyboard, an arrow key still moves by a whole cell, so it can step over the place right beside a component that is off the grid. The mouse reaches it.
+
+Checked: 385 interface tests (5 new), the Rust tests (1 new) on Linux, the type check, and that the Windows program compiles. In Chromium with a real mouse, on a layout made with cells of 100 px and then given cells of 76 x 84: the picture follows when the pointer comes back, a board goes flush under the calendar, the calendar's right edge goes to the new grid while its lower one stays, and a board in free space goes by the new grid. **Not yet run on Windows,** where Ctrl and the wheel really do it.
+
 ## Sources
 
 - MCP, read 28 December 2026: https://modelcontextprotocol.io/specification/2026-07-28/changelog, https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning, https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio, https://modelcontextprotocol.io/specification/2026-07-28/server/tools. Connecting it: https://code.claude.com/docs/en/mcp-quickstart, https://modelcontextprotocol.io/docs/develop/connect-local-servers

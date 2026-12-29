@@ -41,47 +41,55 @@ export function resizeRect(r: RectPx, h: Handle, dx: number, dy: number, min: { 
   return { x: Math.round(left), y: Math.round(top), w: Math.round(right - left), h: Math.round(bottom - top) };
 }
 
-/** The nearest of: the grid line near `v`, or either end of [lo, hi]. */
-function snapEdge(v: number, cell: number, lo: number, hi: number): number {
+/** The nearest of: the grid line near `v`, either end of [lo, hi], or one of `stops`. */
+function snapEdge(v: number, cell: number, lo: number, hi: number, stops: number[]): number {
   const grid = lo + roundTo(v - lo, cell);
-  const nearest = [grid, lo, hi].reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+  const nearest = [grid, lo, hi, ...stops].reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
   return clamp(nearest, lo, hi);
 }
 
-/** Snaps both ends of a span, keeping it at least one cell long and inside [lo, hi]. */
-function snapSpan(start: number, end: number, cell: number, lo: number, hi: number): [number, number] {
-  let a = snapEdge(start, cell, lo, hi);
-  let b = snapEdge(end, cell, lo, hi);
-  if (b - a < cell) {
+/** Snaps both ends of a span, keeping it inside [lo, hi] and at least one cell long, unless it stays as it was. */
+function snapSpan(start: number, end: number, cell: number, lo: number, hi: number, stops: number[]): [number, number] {
+  let a = snapEdge(start, cell, lo, hi, stops);
+  let b = snapEdge(end, cell, lo, hi, stops);
+  if (b - a < cell && (a !== start || b !== end)) {
     b = Math.min(hi, a + cell);
     a = Math.max(lo, b - cell);
   }
   return [a, b];
 }
 
+const edgesX = (rects: RectPx[]) => rects.flatMap((r) => [r.x, r.x + r.w]);
+const edgesY = (rects: RectPx[]) => rects.flatMap((r) => [r.y, r.y + r.h]);
+
 /**
  * Same rule as backlith-core's snap_to_grid, for resizing: each edge goes to
  * the nearest grid line or work-area edge. The work area is rarely a whole
  * number of cells, so without its edges a block could never reach the
  * taskbar or the screen's side again once moved.
+ *
+ * `placed`, all components as they are, are lines to stop at too. The grid
+ * changes with the size of the desktop's icons, so what was placed before is
+ * between its lines: nothing could sit flush against it otherwise, and a
+ * component's own edges would jump when another of them is dragged.
  */
-export function snapRect(r: RectPx, workArea: RectPx, grid: IconGrid): RectPx {
-  const [x, right] = snapSpan(r.x, r.x + r.w, Math.max(1, grid.cellW), workArea.x, workArea.x + workArea.w);
-  const [y, bottom] = snapSpan(r.y, r.y + r.h, Math.max(1, grid.cellH), workArea.y, workArea.y + workArea.h);
+export function snapRect(r: RectPx, workArea: RectPx, grid: IconGrid, placed: RectPx[] = []): RectPx {
+  const [x, right] = snapSpan(r.x, r.x + r.w, Math.max(1, grid.cellW), workArea.x, workArea.x + workArea.w, edgesX(placed));
+  const [y, bottom] = snapSpan(r.y, r.y + r.h, Math.max(1, grid.cellH), workArea.y, workArea.y + workArea.h, edgesY(placed));
   return { x, y, w: right - x, h: bottom - y };
 }
 
-/** For moving: keeps the size; the leading edge goes to the grid, or the far edge flush with the work area, whichever is nearer. */
-export function snapMove(r: RectPx, workArea: RectPx, grid: IconGrid): RectPx {
-  const place = (pos: number, size: number, cell: number, lo: number, hi: number) => {
-    const byStart = snapEdge(pos, cell, lo, hi);
-    const byEnd = snapEdge(pos + size, cell, lo, hi) - size;
+/** For moving: keeps the size; the leading or the far edge goes to a line as in snapRect, whichever is nearer. */
+export function snapMove(r: RectPx, workArea: RectPx, grid: IconGrid, placed: RectPx[] = []): RectPx {
+  const place = (pos: number, size: number, cell: number, lo: number, hi: number, stops: number[]) => {
+    const byStart = snapEdge(pos, cell, lo, hi, stops);
+    const byEnd = snapEdge(pos + size, cell, lo, hi, stops) - size;
     const best = Math.abs(byEnd - pos) < Math.abs(byStart - pos) ? byEnd : byStart;
     return clamp(best, lo, hi - size);
   };
   return {
-    x: place(r.x, r.w, Math.max(1, grid.cellW), workArea.x, workArea.x + workArea.w),
-    y: place(r.y, r.h, Math.max(1, grid.cellH), workArea.y, workArea.y + workArea.h),
+    x: place(r.x, r.w, Math.max(1, grid.cellW), workArea.x, workArea.x + workArea.w, edgesX(placed)),
+    y: place(r.y, r.h, Math.max(1, grid.cellH), workArea.y, workArea.y + workArea.h, edgesY(placed)),
     w: r.w,
     h: r.h,
   };

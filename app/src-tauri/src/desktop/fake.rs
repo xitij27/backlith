@@ -13,6 +13,7 @@ struct State {
     icons: Vec<DesktopIcon>,
     auto_arrange: bool,
     align_to_grid: bool,
+    cell: i32,
     start_at_sign_in: Option<bool>,
     wallpaper: Option<String>,
     notified: Vec<String>,
@@ -33,12 +34,17 @@ impl FakeDesktop {
             .collect();
         icons.push(DesktopIcon { id: "C:\\Users\\me\\Desktop\\New folder".into(), name: "New folder".into(), position: PointPx { x: 100, y: 0 } });
         icons.push(DesktopIcon { id: "C:\\Users\\Public\\Desktop\\New folder".into(), name: "New folder".into(), position: PointPx { x: 100, y: 100 } });
-        Self { state: Mutex::new(State { icons, auto_arrange: true, align_to_grid: true, start_at_sign_in: None, wallpaper, notified: Vec::new() }) }
+        Self { state: Mutex::new(State { icons, auto_arrange: true, align_to_grid: true, cell: 100, start_at_sign_in: None, wallpaper, notified: Vec::new() }) }
     }
 
     /// What Backlith last asked for, if anything (for tests).
     pub fn starts_at_sign_in(&self) -> Option<bool> {
         self.state().start_at_sign_in
+    }
+
+    /// Another icon size, as by Ctrl and the wheel on the desktop (for tests).
+    pub fn set_cell(&self, px: i32) {
+        self.state().cell = px;
     }
 
     /// The reminders shown since the last call, as "title: text" (for tests).
@@ -59,7 +65,8 @@ impl Desktop for FakeDesktop {
         Ok(RectPx { x: 0, y: 0, w: 1920, h: 1032 })
     }
     fn icon_grid(&self) -> anyhow::Result<IconGrid> {
-        Ok(IconGrid { cell_w: 100, cell_h: 100, scale: 1.0 })
+        let cell = self.state().cell;
+        Ok(IconGrid { cell_w: cell, cell_h: cell, scale: 1.0 })
     }
     fn list_icons(&self) -> anyhow::Result<Vec<DesktopIcon>> {
         Ok(self.state().icons.clone())

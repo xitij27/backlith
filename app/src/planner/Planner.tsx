@@ -95,7 +95,18 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const room = useRoom();
   const { state, layout } = desk;
 
-  useEffect(() => void desk.reload(), [desk]);
+  // Back from the desktop, too: Ctrl and the wheel change the size of its icons there, and with it the grid that things snap to.
+  // The wheel works without a click, so the window may never have lost the focus. A change on its way out reloads by itself.
+  useEffect(() => {
+    const look = () => void (desk.dirty || desk.reload());
+    look();
+    window.addEventListener("focus", look);
+    document.documentElement.addEventListener("mouseenter", look);
+    return () => {
+      window.removeEventListener("focus", look);
+      document.documentElement.removeEventListener("mouseenter", look);
+    };
+  }, [desk]);
 
   useEffect(() => {
     const listeners = [

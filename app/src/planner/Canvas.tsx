@@ -39,6 +39,7 @@ export function Canvas(props: Props) {
   const [noRoom, setNoRoom] = useState<string | null>(null);
 
   const items = layout.items.map((i) => ({ item: i, rect: toPx(i.rect, wa) }));
+  const placed = items.map((i) => i.rect);
   const placement = placeIcons(layout, state.icons, wa, grid);
   const input: RenderInput = { layout, week: state.week, coming: state.coming, counted: state.counted, calendars: state.settings.calendars, screen, workArea: wa, scale: grid.scale };
   const minSize = { w: grid.cellW, h: grid.cellH };
@@ -111,10 +112,10 @@ export function Canvas(props: Props) {
             onSelect={() => props.onSelect?.(item.id)}
             onOpen={() => props.onOpen?.(item.id)}
             onRemove={() => props.onRemove?.(item.id)}
-            onMove={(dx, dy) => setLive({ id: item.id, rect: snapMove(moveRect(rect, dx, dy, wa), wa, grid) })}
-            onMoveEnd={(dx, dy) => drop(dx, dy, () => commit(item.id, snapMove(moveRect(rect, dx, dy, wa), wa, grid), rect))}
-            onResize={(h: Handle, dx, dy) => setLive({ id: item.id, rect: snapRect(resizeRect(rect, h, dx, dy, minSize, wa), wa, grid) })}
-            onResizeEnd={(h: Handle, dx, dy) => drop(dx, dy, () => commit(item.id, snapRect(resizeRect(rect, h, dx, dy, minSize, wa), wa, grid), rect))}
+            onMove={(dx, dy) => setLive({ id: item.id, rect: snapMove(moveRect(rect, dx, dy, wa), wa, grid, placed) })}
+            onMoveEnd={(dx, dy) => drop(dx, dy, () => commit(item.id, snapMove(moveRect(rect, dx, dy, wa), wa, grid, placed), rect))}
+            onResize={(h: Handle, dx, dy) => setLive({ id: item.id, rect: snapRect(resizeRect(rect, h, dx, dy, minSize, wa), wa, grid, placed) })}
+            onResizeEnd={(h: Handle, dx, dy) => drop(dx, dy, () => commit(item.id, snapRect(resizeRect(rect, h, dx, dy, minSize, wa), wa, grid, placed), rect))}
             towardsLeft={rect.x + rect.w / 2 > screen.x + screen.w / 2}
             step={{ w: grid.cellW, h: grid.cellH }}
           />

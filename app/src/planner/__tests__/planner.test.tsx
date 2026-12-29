@@ -69,6 +69,18 @@ describe("getting around", () => {
     }
   });
 
+  test("back from the desktop, it goes by the size the icons have there now", async () => {
+    const core = setup();
+    await frame("calendar");
+    const width = () => screen.getByTestId("icon-Photos").style.width;
+    for (const [cellW, back] of [[76, () => fireEvent.focus(window)], [140, () => fireEvent.mouseEnter(document.documentElement)]] as const) {
+      const before = width();
+      core.state.grid = { cellW, cellH: 100, scale: 1 };
+      back();
+      await waitFor(() => expect(width()).not.toBe(before));
+    }
+  });
+
   test("Escape goes back to the desktop, and keyboard focus stays with what is open", async () => {
     setup();
     const calendar = await frame("calendar");

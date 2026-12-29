@@ -40,7 +40,7 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 - Calendars: secret ICS links (kept in Windows Credential Manager, never in files) and uploaded `.json` / `.ics` schedules, each with a colour, and shown or hidden by a box in it.
 - Background: a picture or a solid colour behind the tools.
 - Settings: on or off, and start with Windows.
-- Tools and zones cannot overlap; blocks snap to the desktop's icon grid and to the work area's edges.
+- Tools and zones cannot overlap; blocks snap to the desktop's icon grid, to the work area's edges and to each other's.
 - The wallpaper's own look (the renderer in `app/src/render/`) is a separate surface. The planner shows it live as the preview.
 - Licence GPL-3.0-or-later; any new dependency must be GPL-compatible. The CSP allows only `'self'` scripts and inline styles, so no remote fonts or assets.
 - Fonts already bundled: Inter and Space Grotesk.
