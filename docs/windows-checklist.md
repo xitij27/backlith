@@ -40,6 +40,7 @@ Before you start: note the Windows version and system type (Settings › System 
 - [ ] With the planner closed, right-click the tray icon and choose New event. **Expect:** the planner opens on the calendar with the box, and you can type at once. Do it again with the planner open on a board, and with it minimised: it comes to the front each time.
 - [ ] Click a lecture of an added timetable, change its room, and choose "Only …". **Expect:** the wallpaper shows the new room on that day only. Change it again for all of them, then Undo twice.
 - [ ] Add an `.ics` file, such as one your university offers, and click an event of it. **Expect:** the box opens with its place and how often it is, and a change shows on the wallpaper. One added with 1.5.0 can be changed after the update, and shows the same week as before.
+- [ ] Add a component › Calendar › Public holidays. **Expect:** your country stands there already if Windows is set to its language; after "Add them", New Year's Day stands over its day on the wallpaper, and Halloween doesn't.
 - [ ] Decline a meeting in Google Calendar and wait for the next fetch (up to 15 minutes, plus the hours Google takes to update its link). **Expect:** it is gone from the wallpaper.
 - [ ] Calendar › Options › a timetable's name › Days off: add a week. **Expect:** its lectures go from that week at once, and the × brings them back.
 - [ ] Press over the hours of a day and add a trip of three days. **Expect:** it shows on all three, on the wallpaper too, and opens as one.

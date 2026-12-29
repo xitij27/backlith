@@ -71,7 +71,9 @@ Chosen from the candidates, smallest and surest first:
   - [x] A list pasted into a board becomes one long card.
   - [x] A right click on an event or a card does nothing, and Ctrl+N neither.
 
-Left for later: public holidays to pick by country, planning a card into the calendar, more than three columns, a copy of all data to keep.
+- [x] **Public holidays** to pick by country, and **files dropped anywhere** on the window, both from the list of things left for later.
+
+Left for later: planning a card into the calendar, more than three columns, a copy of all data to keep.
 
 ## Closing steps
 

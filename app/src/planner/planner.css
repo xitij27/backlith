@@ -1552,6 +1552,10 @@ span.tick::before {
   gap: 8px;
   justify-items: start;
 }
+.connect > form {
+  display: grid;
+  gap: 8px;
+}
 .with-button {
   display: flex;
   gap: 8px;

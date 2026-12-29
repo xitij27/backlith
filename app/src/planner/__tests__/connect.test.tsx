@@ -38,11 +38,21 @@ test("without a calendar yet, opening the calendar asks where it is, and can be 
   render(<Planner api={fakeCore(state).api} locale="en-GB" />);
   await open("Calendar");
   expect(screen.getByRole("heading", { name: "Where is your calendar?" })).toBeInTheDocument();
-  expect(["Google Calendar", "Outlook", "iCloud", "A photo, PDF or web page", "A calendar file", "Another calendar with a link"].map((n) => button(new RegExp(`^${n}`)))).toHaveLength(6);
+  expect(["Google Calendar", "Outlook", "iCloud", "A photo, PDF or web page", "A calendar file", "Another calendar with a link", "Public holidays"].map((n) => button(new RegExp(`^${n}`)))).toHaveLength(7);
   // The way over a chatbot says so: it was missed once, without the word.
   expect(button(/^A photo, PDF or web page/)).toHaveTextContent("An AI chatbot reads it, with a prompt");
   click("Not now");
   expect(screen.getByTestId("calendar-stage")).toBeInTheDocument();
+});
+
+test("the public holidays of a country are two presses", async () => {
+  const core = await connect("Public holidays");
+  // The language says where this computer is, more or less.
+  expect(screen.getByLabelText("Country")).toHaveValue("US");
+  fireEvent.change(screen.getByLabelText("Country"), { target: { value: "DE" } });
+  click("Add them");
+  expect(await screen.findByText("Holidays in Germany is connected: 3 events in the next 8 weeks.")).toBeInTheDocument();
+  expect(core.api.addLink).toHaveBeenCalledExactlyOnceWith("Holidays in Germany", expect.any(String), "https://calendar.google.com/calendar/ical/en.german.official%23holiday%40group.v.calendar.google.com/public/basic.ics");
 });
 
 test("a pasted link is connected at once, named after its service, and its events counted", async () => {

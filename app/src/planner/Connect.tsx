@@ -7,7 +7,8 @@ import type { SourceStatus } from "../generated/SourceStatus";
 import type { UploadError } from "../generated/UploadError";
 import { copyText } from "./clipboard";
 import { errorText } from "./desk";
-import { GLYPH, Icon, Problem } from "./ui";
+import { COUNTRIES, holidayLink, likelyCountry } from "./holidays";
+import { GLYPH, Icon, Problem, Select } from "./ui";
 
 /** Where a calendar can come from. The steps were checked against each service's help pages on 28 December 2026 (see docs/decisions.md). */
 const PLACES = [
@@ -17,6 +18,7 @@ const PLACES = [
   { id: "timetable", name: "A photo, PDF or web page", hint: "An AI chatbot reads it, with a prompt" },
   { id: "file", name: "A calendar file" },
   { id: "other", name: "Another calendar with a link" },
+  { id: "holidays", name: "Public holidays" },
 ] as const;
 export type Place = (typeof PLACES)[number]["id"];
 
@@ -71,7 +73,7 @@ export function Connect(props: Props) {
             Other calendars
           </button>
           <h2 tabIndex={-1} ref={focusHeading}>
-            {chosen.id === "timetable" ? "Let an AI chatbot read it" : chosen.id === "file" ? "Add a calendar file" : `Connect ${chosen.id === "other" ? "a calendar" : chosen.name}`}
+            {chosen.id === "timetable" ? "Let an AI chatbot read it" : chosen.id === "file" ? "Add a calendar file" : chosen.id === "holidays" ? chosen.name : `Connect ${chosen.id === "other" ? "a calendar" : chosen.name}`}
           </h2>
           <Steps key={chosen.id} place={chosen.id} {...props} />
         </>
@@ -174,6 +176,8 @@ function Steps({ place, ...props }: Props & { place: Place }) {
       return <Timetable {...props} />;
     case "file":
       return <PickFile {...props} />;
+    case "holidays":
+      return <Holidays {...props} />;
   }
 }
 
@@ -190,25 +194,61 @@ function OpenPage({ api, page, children }: Props & { page: "google" | "outlook";
   );
 }
 
-function PasteLink({ api, color, onDone }: Props) {
-  const [url, setUrl] = useState("");
-  const pasted = useRef(false);
+/** Connects a link, and says how that went. */
+function useLink({ api, color, onDone }: Pick<Props, "api" | "color" | "onDone">) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const connect = async (text: string) => {
-    const link = text.trim();
+  const connect = async (link: string, name: string) => {
     if (!link || busy) return;
     setBusy(true);
     setProblem(null);
     try {
-      const name = calendarName(link);
       const status = await api.addLink(name, color, link);
       onDone(`${name} is connected: ${upcoming(status.eventCount)}.`);
     } catch (e) {
-      setProblem(errorText(e));
+      // The core gives half a sentence, as it stands beside a calendar's name elsewhere.
+      const why = errorText(e);
+      setProblem(/^[a-z]/.test(why) ? `That link didn't work: ${why}.` : why);
       setBusy(false);
     }
   };
+  return { busy, problem, connect };
+}
+
+function Holidays(props: Props) {
+  const { busy, problem, connect } = useLink(props);
+  const [country, setCountry] = useState(likelyCountry);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void connect(holidayLink(country), `Holidays in ${COUNTRIES.find((c) => c.code === country)!.name}`);
+      }}
+    >
+      <label htmlFor="country">Country</label>
+      <div className="with-button">
+        <Select id="country" value={country} onChange={(e) => setCountry(e.target.value)}>
+          {COUNTRIES.map(({ code, name }) => (
+            <option key={code} value={code}>
+              {name}
+            </option>
+          ))}
+        </Select>
+        <button type="submit" className="btn main" disabled={busy}>
+          {busy ? "Connecting…" : "Add them"}
+        </button>
+      </div>
+      <p className="caption">The days that are off, from Google's public calendars.</p>
+      {problem && <Problem>{problem}</Problem>}
+    </form>
+  );
+}
+
+function PasteLink(props: Props) {
+  const [url, setUrl] = useState("");
+  const pasted = useRef(false);
+  const { busy, problem, connect: connectLink } = useLink(props);
+  const connect = (text: string) => connectLink(text.trim(), calendarName(text));
   return (
     <form
       onSubmit={(e) => {
@@ -245,8 +285,7 @@ function PasteLink({ api, color, onDone }: Props) {
       </p>
       {problem && (
         <Problem>
-          {/* The core gives half a sentence, as it stands beside a calendar's name elsewhere. */}
-          <p>{/^[a-z]/.test(problem) ? `That link didn't work: ${problem}.` : problem}</p>
+          <p>{problem}</p>
           <p className="caption">Copy the link once more and paste it again.</p>
         </Problem>
       )}
