@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Up next, Countdown and notes on the wallpaper.
 import { render, screen } from "@testing-library/react";
+import type { BoardSettings } from "../../generated/BoardSettings";
 import type { ComingEvent } from "../../generated/ComingEvent";
 import type { LayoutItem } from "../../generated/LayoutItem";
 import type { RenderInput } from "../../generated/RenderInput";
+import { BoardBlock } from "../BoardBlock";
 import { Wallpaper } from "../Wallpaper";
 import fixture from "./mockup-week.json";
 
@@ -71,9 +73,11 @@ test("what events are is told nowhere when the calendar hides it", () => {
 
 test("a board shows when a card is due, and that one is late, but not of those that are done", () => {
   vi.useFakeTimers({ now: new Date("2026-11-25T13:40"), toFake: ["Date"] });
-  const cards = ["Report (due 2026-11-25)", "Rent (due 2026-11-20)", "Email"];
+  const cards = ["Report (due 2026-11-25)", "Rent (due 2026-11-20)", "Taxes (due 2026-12-24)", "Email"];
   const board: LayoutItem["item"] = { kind: "board", name: "House", columns: [{ name: "To do", cards }, { name: "Done", cards: ["Bins (due 2026-11-20)"] }] };
-  expect(said(board, [])).toBe("House | To do | 3 | Report | Today | Rent | 20 Nov | Email | Done | 1 | Bins");
+  expect(said(board, [])).toBe("House | To do | 4 | Report | Today | Rent | 20 Nov | Taxes | 24 Dec | Email | Done | 1 | Bins");
+  render(<BoardBlock id="it" board={board as BoardSettings} box={{ left: 0, top: 0, width: 300, height: 300 }} locale="en-GB" />);
+  expect(screen.getByText("20 Nov").style.color).not.toBe(screen.getByText("24 Dec").style.color);
   vi.useRealTimers();
 });
 

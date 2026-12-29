@@ -428,7 +428,7 @@ describe("Backlith itself", () => {
 
   test("a new event from the tray opens with its box, also in a window that is open, but not over what is being typed", async () => {
     location.hash = "#new-event";
-    const core = setup();
+    const core = setup({}, {}, [{ title: "Climbing", date: "2099-11-26", start: "18:00", end: "19:00", repeat: "yearly" }]);
     expect(await screen.findByRole("dialog", { name: "New event" })).toBeInTheDocument();
     expect(current()).toContain("Calendar");
     expect(screen.getByLabelText("Title")).toHaveFocus();
@@ -436,9 +436,15 @@ describe("Backlith itself", () => {
     location.hash = "";
     await open("My desktop");
     act(() => core.hear.newEvent());
-    fireEvent.change(await screen.findByLabelText("Title"), { target: { value: "Dentist" } });
+    expect(await screen.findByLabelText("Title")).toHaveValue("");
+    fireEvent.keyDown(screen.getByLabelText("Title"), { key: "Escape" });
+    core.state.events[0].events[0].date = "2020-11-26";
+    act(() => core.hear.drawn(null));
+    options();
+    fireEvent.click(await screen.findByRole("button", { name: /^Climbing/ }));
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Bouldering" } });
     act(() => core.hear.newEvent());
-    expect(screen.getByLabelText("Title")).toHaveValue("Dentist");
+    expect(screen.getByLabelText("Title")).toHaveValue("Bouldering");
   });
 
   test("starting with Windows is switched at once", async () => {

@@ -494,11 +494,15 @@ describe("an added timetable", () => {
   });
 
   test("a whole timetable can have days off, and get them back", async () => {
-    const core = await setup([], timetable());
+    const state = timetable();
+    // Those that are over aren't listed.
+    state.events[0].events[1] = { ...LECTURE, skip: ["2026-11-02/2026-11-06"] };
+    const core = await setup([], state);
     options();
     fireEvent.click(screen.getByRole("button", { name: "Winter semester" }));
     fireEvent.click(screen.getByText("Days off"));
     const off = () => [...document.querySelectorAll(".off li")].map((li) => li.firstChild!.textContent);
+    expect(off()).toEqual([]);
     const first = screen.getByLabelText("First day");
     expect(screen.queryByRole("button", { name: "Add days off" })).toBeNull();
     fireEvent.change(first, { target: { value: "2026-11-26" } });
@@ -508,12 +512,12 @@ describe("an added timetable", () => {
     // Still open, and ready for the next.
     expect(first).toHaveFocus();
     expect(first).toHaveValue("");
-    expect(saved(core, "uni")).toEqual([EXAM, { ...LECTURE, skip: [...(LECTURE.skip ?? []), "2026-11-26/2026-12-01"] }]);
-    await waitFor(() => expect(off()).toContain("26 Nov – 1 Dec"));
+    expect(saved(core, "uni")).toEqual([EXAM, { ...LECTURE, skip: ["2026-11-02/2026-11-06", "2026-11-26/2026-12-01"] }]);
+    await waitFor(() => expect(off()).toEqual(["26 Nov – 1 Dec"]));
     expect(within(column("2026-11-26")).queryByText("Databases")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Put 26 Nov – 1 Dec back" }));
     expect(await screen.findByText("“Winter semester” is on again from 26 Nov to 1 Dec.")).toBeInTheDocument();
-    expect(saved(core, "uni")).toEqual([EXAM, LECTURE]);
+    expect(saved(core, "uni")).toEqual([EXAM, { ...LECTURE, skip: ["2026-11-02/2026-11-06"] }]);
   });
 
   test("each subject can have a colour, and one can be given another", async () => {
@@ -672,6 +676,7 @@ describe("typed as the title, when an event is", () => {
     fireEvent.keyDown(screen.getByLabelText(/^Style/), { key: "s" });
     for (const key of [" ", "Enter", "Tab", "-"]) fireEvent.keyDown(window, { key });
     fireEvent.keyDown(window, { key: "a", ctrlKey: true });
+    expect(screen.queryByRole("dialog")).toBeNull();
     await open("My desktop");
     fireEvent.keyDown(window, { key: "d" });
     expect(screen.queryByRole("dialog")).toBeNull();
