@@ -17,7 +17,7 @@ const W = 1920;
 const H = 1080;
 const TASKBAR = 48;
 
-// It is the sample week's Wednesday, so that what is due then says "Today".
+// It is the sample week's Wednesday, so that a card due on its Friday says "Fri".
 const NOW = new Date("2026-11-25T13:40").getTime();
 window.Date = class extends Date {
   constructor(...args: [] | [number]) {
@@ -49,12 +49,12 @@ input.layout.items.push(
       name: "Internship",
       columns: [
         { name: "To do", cards: ["Write the weekly report (due 2026-11-27)", "Book a room for the demo", "Ask Sam about the test data"] },
-        { name: "Doing", cards: ["Slides for the design review (due 2026-11-25)", "Fix the import of old files"] },
+        { name: "Doing", cards: ["Slides for the design review", "Fix the import of old files"] },
         { name: "Done", cards: ["Set up the laptop", "Read the handbook", "First pull request"] },
       ],
     },
   },
-  { id: "house", rect: frac(966, 700, 542, 316), item: { kind: "board", name: "House", columns: [{ name: "To do", cards: ["Pay the rent (due 2026-12-01)", "Laundry", "Buy a new lamp", "Call the plumber (due 2026-11-26)"] }] } },
+  { id: "house", rect: frac(966, 700, 542, 316), item: { kind: "board", name: "House", columns: [{ name: "To do", cards: ["Pay the rent", "Laundry", "Buy a new lamp", "Call the plumber"] }] } },
   { id: "note", rect: frac(1524, 700, 380, 316), item: { kind: "note", name: "Shopping", text: "Oat milk\nEggs\nBread\nWashing-up liquid" } },
 );
 const { days, nowMinute } = input.week;
@@ -66,7 +66,10 @@ input.coming = days
   .flatMap((day, inDays) => day.events.map((e) => ({ ...e, date: day.date, inDays, now: inDays === 0 && e.startMinute <= nowMinute })))
   .filter((e) => e.inDays > 0 || e.endMinute > nowMinute);
 const counted = (title: string, date: string, inDays: number, minute: number | null = null) => ({ calendarId: "personal", title, location: null, date, inDays, startMinute: minute, endMinute: minute, now: false });
-input.counted = [counted("Hand in the essay", "2026-12-04", 9, 17 * 60), counted("Rome", "2026-12-18", 23), counted("Exam: Databases", "2027-02-12", 79, 9 * 60)];
+// The core puts a card that is due on its day and on the countdown, with its board's id (due_cards in crates/backlith-core/src/layout.rs).
+const report = { ...counted("Write the weekly report", "2026-11-27", 2), calendarId: "internship" };
+days[today + 2].allDay = [report];
+input.counted = [report, counted("Hand in the essay", "2026-12-04", 9, 17 * 60), counted("Rome", "2026-12-18", 23), counted("Exam: Databases", "2027-02-12", 79, 9 * 60)];
 
 /** A dusk landscape: sky, a low sun and layered ridges, drawn so the repository holds no photo. */
 function landscape(): string {

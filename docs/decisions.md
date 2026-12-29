@@ -1631,7 +1631,7 @@ Checked: 220 Rust tests and 339 interface tests; in Chromium 12 new habits besid
 
 ## Tried on Windows, the night's work (29 December 2026)
 
-Asked whether to run it on their PC, then merge, push and draft 1.6.0, the author said: "just make the changes and proceed". Done as before: `%APPDATA%\Backlith` copied aside and compared by hash, the installed 1.5.0 stopped, a debug build of `c56d72e` driven over the DevTools port with made-up entries, without the author's mouse, keyboard or clipboard. **Stopped part-way: "stop testing stuff now cuz I need to present".** Everything was put back at once: 179 files the same by hash, every icon, the wallpaper setting, the `Run` value and the passwords as before, and the installed Backlith running again.
+Asked whether to run it on their PC, then merge, push and draft 1.6.0, the author said: "just make the changes and proceed". Done as before: `%APPDATA%\Backlith` copied aside and compared by hash, the installed 1.5.0 stopped, a debug build of `c56d72e` driven over the DevTools port with made-up entries, without the author's mouse, keyboard or clipboard. **Stopped part-way: "stop testing stuff now cuz I need to present".** Everything was put back at once, and the rest was done afterwards (below): 179 files the same by hash, every icon, the wallpaper setting, the `Run` value and the passwords as before, and the installed Backlith running again.
 
 Worked:
 - The author's real settings (version 1) load, and nothing is rewritten by that. Adding Up next makes them version 3.
@@ -1652,11 +1652,18 @@ Found, and fixed (seen again on the PC, but for the last):
 - The two times in the event box stood out 7 px by a 12-hour clock. The box for a date was in the middle of the window, not of the stage.
 - **The country for holidays was the USA,** as Windows is in English. It goes by the time zone now (`Intl.Locale.getTimeZones`; in Chromium, each of the 62 has its own).
 
-Left to do:
-- All tests once more: after the country, only `connect.test.tsx` and the types were run. Before that all 374 interface tests passed. Nothing in Rust has changed.
-- On the PC: the first start, and an `.ics` calendar of 1.5.0 being taken over. Both are only tested by the unit tests.
-- Then `main`, the push and the 1.6.0 draft, which the author has said yes to if it works there. Publishing it needs their word.
-- In `%LOCALAPPDATA%\Temp`: `backlith-backup-160` (the author's data from before) and `backlith-test-components` (the test build), to be taken away at the end.
+**Finished after the presentation** ("done presenting, go ahead and prepare the 1.6.0 draft"), with a build of `1aa9b1c` and the installed copy closed for a minute and a half:
+- An `.ics` calendar as 1.5.0 kept it is taken over at the first start, its file stays beside it, and one day of its event could be changed.
+- Without any data: one question, one press, and the wallpaper was there after 0.9 s with all icons in the zone. Nothing on the desktop was touched before that press. Typing then began the first event.
+- The holidays offered first are Germany's.
+- Put back as before: 178 files the same by hash, the icons, the settings and the passwords.
+- All tests again: 233 in Rust, 375 of the interface, and the types.
+
+Seen on the way, and left:
+- A calendar file is named after the file, not after the name in it (`X-WR-CALNAME`). A calendar added again is found by that name, so changing it would add old ones twice.
+- The first layout leaves one column free beside the icons. That is on purpose (`first_run_layout`).
+
+The README's picture had cards with a day that were neither on the calendar nor on the countdown, where the app puts them. It has one such card now, in all three places.
 
 For the next run: the tray's menu can be pressed without a mouse by posting `WM_COMMAND` to the window of class `tray_icon_app`. Its numbers count from 1000 in the order `build_tray` makes the items: 1004 is Open planner, 1005 New event, 1011 Quit.
 
