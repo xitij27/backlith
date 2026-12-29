@@ -180,6 +180,21 @@ test("taking a countdown off the desktop keeps its dates", async () => {
   expect(saved(core)).toEqual([ESSAY]);
 });
 
+test("without room for the calendar, Up next says what to do", async () => {
+  const state = desktop({ kind: "upNext" });
+  const { items } = state.settings.layout;
+  // Nothing but Up next and an icon zone, which fill the screen.
+  state.settings.layout.items = [
+    { ...items.at(-1)!, rect: { x: 0, y: 0, w: 0.5, h: 1 } },
+    { ...items.find((i) => i.item.kind === "iconZone")!, rect: { x: 0.5, y: 0, w: 0.5, h: 1 } },
+  ];
+  state.settings.calendars = [];
+  state.week.days.forEach((d) => (d.events = []));
+  await setup(state, "Up next");
+  fireEvent.click(screen.getByRole("button", { name: "Connect a calendar" }));
+  expect(await screen.findByText(/^Your desktop is full\./)).toBeInTheDocument();
+});
+
 test("without any calendar, Up next says where events come from", async () => {
   const state = desktop({ kind: "upNext" });
   state.settings.calendars = [];

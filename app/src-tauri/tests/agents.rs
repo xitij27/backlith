@@ -64,7 +64,7 @@ fn an_agents_calls_reach_the_running_backlith_one_after_another() {
             tool(5, "change_cards", json!({ "board": "Küche", "put": [] })),
         ],
     );
-    assert_eq!(answers[1]["result"]["tools"].as_array().unwrap().len(), 6);
+    assert_eq!(answers[1]["result"]["tools"].as_array().unwrap().len(), 8);
     assert!(text(&answers[2]).starts_with("Added the board “Haushalt 🧺”."), "{}", answers[2]);
     assert!(text(&answers[4]).contains("The boards are: Haushalt 🧺."));
     assert_eq!(answers[4]["result"]["isError"], true);

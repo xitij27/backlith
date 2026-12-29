@@ -53,7 +53,8 @@ function DaysOff({ events, locale, onChange }: { events: PlannedEvent[]; locale?
     <details className="more">
       <summary>Days off</summary>
       <ul className="off">
-        {daysOff(events).map((off) => (
+        {/* Those that are over are of no use any more. */}
+        {daysOff(events).filter((off) => off.slice(-10) >= isoDate(new Date())).map((off) => (
           <li key={off}>
             {name(off)}
             <Cross label={`Put ${name(off)} back`} title="Put it back" onClick={() => onChange(withoutDaysOff(events, off), `is on again ${when(off)}.`)} />

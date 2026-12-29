@@ -387,7 +387,7 @@ impl AppCore {
         let text = match &source.kind {
             SourceKind::Schedule { .. } => return self.schedule(source).map(|file| expand_schedule(&file, &source.id, self.tz, range)).unwrap_or_default(),
             SourceKind::Link => self.fetcher.cached_text(&source.id),
-            SourceKind::IcsFile { file } => std::fs::read_to_string(self.calendars_dir().join(file)).ok(),
+            SourceKind::IcsFile { file } => self.calendar_file(file),
         };
         text.and_then(|t| read_ics(&t, &source.id, self.tz, range).ok()).unwrap_or_default()
     }
@@ -429,6 +429,11 @@ impl AppCore {
     fn counted(&self, state: &CoreState, now: NaiveDateTime) -> Vec<ComingEvent> {
         let days = state.settings.calendars.iter().filter(|s| s.enabled).filter_map(|s| Some(counted_down(&self.schedule(s)?, &s.id, self.tz, now)));
         coming(days.flatten().chain(due_cards(&state.settings.layout)).collect(), now)
+    }
+
+    /// The text of an added calendar file. One that isn't UTF-8 loses its umlauts, not its events.
+    fn calendar_file(&self, file: &str) -> Option<String> {
+        std::fs::read(self.calendars_dir().join(file)).ok().map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
     }
 
     /// The file of a calendar in Backlith's own format. None for another, or when it can't be read.
@@ -1002,7 +1007,7 @@ impl AppCore {
         let mut adopted = false;
         for source in &mut state.settings.calendars {
             let SourceKind::IcsFile { file } = &source.kind else { continue };
-            let Ok(text) = std::fs::read_to_string(self.calendars_dir().join(file)) else { continue };
+            let Some(text) = self.calendar_file(file) else { continue };
             let Some(written) = self.in_own_format(&source.name, &text, today) else { continue };
             let file = format!("{}.json", source.id);
             if std::fs::write(self.calendars_dir().join(&file), written).is_ok() {

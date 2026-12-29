@@ -263,7 +263,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     // There is one calendar component, for all calendars: adding a calendar connects one more to it.
     if (there) return show(there.id, { connect: kind === "calendar" });
     const made = withNew(kind, layout, state);
-    if (!made) return setNoRoom(kind);
+    // What there is to add has the place to say so.
+    if (!made) return here === "add" || layout.items.length === 0 ? setNoRoom(kind) : show("add", { then: () => setNoRoom(kind) });
     desk.edit(made.layout);
     show(made.id, { isNew: true });
     say(`Added ${A_NEW[kind]}.${made.narrowed ? " The calendar made room for it." : ""}`, true);

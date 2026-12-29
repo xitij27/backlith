@@ -32,8 +32,8 @@ export function ShownEvents({ kind, events, colors, locale, onOpen, onRemove, ch
           <ul>
             {events
               .filter((e) => day(e) === name)
-              .map((e) => (
-                <li key={`${e.calendarId} ${e.date} ${e.startMinute} ${e.title}`}>
+              .map((e, i) => (
+                <li key={`${e.calendarId} ${e.date} ${e.startMinute} ${e.title} ${i}`}>
                   {/* What opens stands beside its name, not beside the whole line. */}
                   <button type="button" title="Click to change it" onClick={(press) => onOpen(e, press.currentTarget.querySelector(".what")!.getBoundingClientRect())}>
                     {kind === "countdown" ? (

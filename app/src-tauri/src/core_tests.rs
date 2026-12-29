@@ -810,7 +810,8 @@ fn an_added_calendar_file_can_be_changed_like_a_timetable() {
 fn a_calendar_file_from_before_can_be_changed_after_the_next_start() {
     let e = env();
     std::fs::create_dir_all(e.core.calendars_dir()).unwrap();
-    std::fs::write(e.core.calendars_dir().join("old.ics"), WEEKLY).unwrap();
+    // As old programs write them: an "ü" in Latin-1.
+    std::fs::write(e.core.calendars_dir().join("old.ics"), WEEKLY.split("Weekly").map(str::as_bytes).collect::<Vec<_>>().join(&b"\xDCbung"[..])).unwrap();
     {
         let mut state = e.core.lock();
         state.settings.calendars.push(CalendarSource { id: "old".into(), name: "Uni".into(), color: "#E06C9F".into(), enabled: true, kind: SourceKind::IcsFile { file: "old.ics".into() } });
