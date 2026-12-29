@@ -13,24 +13,27 @@ import type { PlannedEvent } from "../generated/PlannedEvent";
 import type { WeekView } from "../generated/WeekView";
 import { formatTime, rangeLabel } from "../render/format";
 import { BoardEditor } from "./BoardEditor";
-import { CalendarStage, type Slot } from "./CalendarStage";
+import { CalendarStage, type Hit, type Place, type Slot } from "./CalendarStage";
 import { Canvas } from "./Canvas";
 import { Connect } from "./Connect";
 import { Desk, errorText } from "./desk";
-import { AddDetails, BoardDetails, CalendarDetails, isKind, SettingsDetails, ZoneDetails } from "./Details";
+import { AddDetails, CalendarDetails, isKind, SettingsDetails, ZoneDetails } from "./Details";
 import { EventCard, type Draft } from "./EventCard";
-import { happensOn, isoDate, LAST_MINUTE, MY_EVENTS_FILE, toMinute, toTime } from "./events";
+import { addDays, daysBetween, happensOn, isoDate, LAST_MINUTE, MY_EVENTS_FILE, toMinute, toTime, whenIs } from "./events";
 import { itemName, withItem, withNew, without, type Kind } from "./kinds";
 import { nextColor } from "./palette";
 import { SAMPLE_CALENDAR, sampleWeek } from "./sample";
 import { Sidebar, type View } from "./Sidebar";
 import { GLYPH, Icon, ToastBar, type Toast } from "./ui";
+import { CLICK_PX } from "./usePointerDrag";
 import { Welcome } from "./Welcome";
 
 // The window's parts around what is on the stage, in CSS px (planner.css).
 const SIDE_PX = 248;
 const BAR_PX = 64;
 const PAD_PX = 32;
+/** Windows' own time for a double-click. */
+const DOUBLE_CLICK_MS = 500;
 /** How far ahead the calendar can look. */
 const MAX_DAYS_AHEAD = 56;
 
@@ -56,13 +59,6 @@ function useRoom(): { w: number; h: number } {
   return room;
 }
 
-/** Many people double-click everything in Windows. The first click did it, and the second would press whatever came under the pointer, such as Remove. */
-const ignoreSecondClick = (e: React.MouseEvent) => {
-  if (e.detail < 2 || !(e.target as Element).closest("button")) return;
-  e.preventDefault();
-  e.stopPropagation();
-};
-
 export function Planner({ api = realApi, locale }: { api?: Api; locale?: string }) {
   const [desk] = useState(() => new Desk(api));
   useSyncExternalStore(desk.subscribe, desk.snapshot);
@@ -71,8 +67,10 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const [selected, setSelected] = useState<string | null>(null);
   /** Just added, so its name is the first thing to type. */
   const [fresh, setFresh] = useState<string | null>(null);
+  /** The component whose name is being typed in the sidebar. */
+  const [naming, setNaming] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
-  /** Whether the options of the open calendar or board show. */
+  /** Whether the open calendar's options show. */
   const [options, setOptions] = useState(false);
   /** The open calendar can look at later days, this many screens on. The desktop always shows its own. */
   const [ahead, setAhead] = useState(0);
@@ -108,7 +106,9 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   }, [api, desk]);
 
   // Files can be dropped onto the page for adding a calendar. Anywhere else, the web view would open them in place of the planner.
+  // Its own menu for the right button, with Refresh and Print, only helps in a text field, where it can paste.
   useEffect(() => {
+    const menu = (e: MouseEvent) => void ((e.target as Element).closest("input, textarea") || e.preventDefault());
     const over = (e: DragEvent) => {
       if ((e.target as Element).closest(".drop")) return;
       e.preventDefault();
@@ -116,9 +116,42 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     };
     window.addEventListener("dragover", over);
     window.addEventListener("drop", over);
+    window.addEventListener("contextmenu", menu);
     return () => {
+      window.removeEventListener("contextmenu", menu);
       window.removeEventListener("dragover", over);
       window.removeEventListener("drop", over);
+    };
+  }, []);
+
+  // Many people double-click everything in Windows. The first click did it, and the second would press whatever came under the pointer,
+  // such as the cross of the next card, or close the event's box that has just opened.
+  useEffect(() => {
+    let last = { x: 0, y: 0, at: -DOUBLE_CLICK_MS };
+    const near = (e: PointerEvent) => Math.hypot(e.clientX - last.x, e.clientY - last.y) < CLICK_PX;
+    const press = (e: PointerEvent) => {
+      const second = near(e) && e.timeStamp - last.at < DOUBLE_CLICK_MS;
+      // One beside the box only closed it, so the next is the first one there.
+      const closes = !second && !!document.querySelector("[role=dialog]") && !(e.target as Element).closest("[role=dialog]");
+      last = { x: e.clientX, y: e.clientY, at: closes ? -DOUBLE_CLICK_MS : e.timeStamp };
+      if (second) e.stopImmediatePropagation();
+    };
+    // Let go elsewhere, it was a drag, and the next press can be one from the same place.
+    const release = (e: PointerEvent) => void (near(e) || (last.at = -DOUBLE_CLICK_MS));
+    const click = (e: MouseEvent) => {
+      const on = e.target as Element;
+      // The weeks and Undo are pressed several times in a row.
+      if (e.detail < 2 || !on.closest("button, summary") || on.closest(".bar")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener("pointerdown", press, true);
+    window.addEventListener("pointerup", release, true);
+    window.addEventListener("click", click, true);
+    return () => {
+      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("pointerup", release, true);
+      window.removeEventListener("click", click, true);
     };
   }, []);
 
@@ -152,10 +185,13 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   // What had the keyboard's focus may be gone with what it did: the focus then goes to what is open, not back to the start of the window.
+  // Not at once: on its way from one thing to the next, for a moment nothing has it.
   const focused = useRef(false);
   useEffect(() => {
     if (document.activeElement !== document.body) focused.current = true;
-    else if (focused.current) document.querySelector<HTMLElement>(".sidebar [aria-current]")?.focus({ preventScroll: true });
+    if (!focused.current) return;
+    const look = setTimeout(() => document.activeElement === document.body && document.querySelector<HTMLElement>(".sidebar [aria-current]")?.focus({ preventScroll: true }));
+    return () => clearTimeout(look);
   });
 
   if (!state || !layout) {
@@ -184,6 +220,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       setView(to);
       setSelected(next ? to : null);
       setFresh(isNew ? to : null);
+      // A board's name is typed on the board; an icon zone has only its row.
+      setNaming(isNew && next?.item.kind === "iconZone" ? to : null);
       setNoRoom(null);
       setDraft(null);
       setOptions(false);
@@ -206,8 +244,20 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   };
   const remove = (gone: LayoutItem) => {
     desk.edit(without(layout, gone));
-    show("desktop");
-    say(`Removed ${gone.item.kind === "calendar" ? "the calendar" : `“${itemName(gone)}”`}.`, true);
+    if (view === gone.id) show("desktop");
+    setNoRoom(null);
+    const { item } = gone;
+    const cards = item.kind === "board" ? item.columns.reduce((n, c) => n + c.cards.length, 0) : 0;
+    say(
+      item.kind === "calendar"
+        ? "The calendar is off your desktop. Your events are kept."
+        : `Removed “${itemName(gone)}”${cards > 0 ? ` and its ${cards === 1 ? "card" : `${cards} cards`}` : ""}.${item.kind === "iconZone" ? " Its icons stay on your desktop." : ""}`,
+      true,
+    );
+  };
+  const rename = ({ id, item }: LayoutItem, name: string) => {
+    setNaming(null);
+    if (item.kind !== "calendar" && name !== item.name) desk.edit(withItem(desk.layout!, id, { ...item, name }));
   };
 
   const today = isoDate(new Date());
@@ -235,16 +285,39 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     }
   };
   const mine = calendars.find((c) => c.kind.kind === "schedule" && c.kind.file === MY_EVENTS_FILE);
+  /** Which of the user's own events is drawn there; -1 for another calendar's. */
+  const indexOf = (hit: Hit, date: string) => (hit.calendarId === mine?.id ? desk.events.findIndex((e) => happensOn(e, date) && e.title === hit.title && toMinute(e.start) === hit.start && toMinute(e.end) === hit.end) : -1);
+  /** Puts one of them where it was dragged to, with all its repeats. */
+  const moveEvent = async (hit: Hit, date: string, to: Place) => {
+    const index = indexOf(hit, date);
+    if (index < 0) return false;
+    const event = desk.events[index];
+    // Every day has one already, so there only the time changes.
+    // shortcut: one on the 31st, dragged in a shorter month, can stay on that month's last day. Counting from the day it is on would mend it.
+    const by = event.repeat === "daily" ? 0 : daysBetween(date, to.date);
+    if (by === 0 && to.start === hit.start && to.end === hit.end) {
+      say(`“${event.title}” is on every day already.`);
+      return false;
+    }
+    const moved = { ...event, date: addDays(event.date, by), start: toTime(to.start), end: toTime(to.end), ...(event.until && { until: addDays(event.until, by) }) };
+    try {
+      await desk.saveEvents(desk.events.with(index, moved));
+    } catch (e) {
+      say(errorText(e));
+      return false;
+    }
+    say(by === 0 && to.start === hit.start ? `“${event.title}” now ends at ${formatTime(to.end, locale)}.` : `Moved “${event.title}” to ${whenIs(moved, locale)}.`, true);
+    return true;
+  };
   const onSlot = ({ date, start, end, hit, at }: Slot) => {
     if (!hit) return newEvent(date, start, end, at);
-    if (hit.calendarId === mine?.id) {
-      const index = desk.events.findIndex((e) => happensOn(e, date) && e.title === hit.title && toMinute(e.start) === hit.start && toMinute(e.end) === hit.end);
-      if (index >= 0) return openEvent({ index, event: desk.events[index], beside: at });
-    }
-    const from = calendars.find((c) => c.id === hit.calendarId)?.name ?? "another calendar";
+    const index = indexOf(hit, date);
+    if (index >= 0) return openEvent({ index, event: desk.events[index], beside: at });
+    const source = calendars.find((c) => c.id === hit.calendarId);
     const when = hit.start === hit.end ? `due ${formatTime(hit.start, locale)}` : `${formatTime(hit.start, locale)} – ${formatTime(hit.end % 1440, locale)}`;
     setNote({
-      text: `“${hit.title}”, ${when}, is from ${from}. Change it there.`,
+      // A file, or a chatbot's answer, has no "there".
+      text: `“${hit.title}”, ${when}, is from ${source?.name ?? "another calendar"}. ${source && source.kind.kind !== "link" ? "To change it, add that calendar again." : "Change it there."}`,
       // At another calendar's deadline, the new event gets the usual hour rather than becoming a deadline too.
       action: { label: "Add my own here", run: () => newEvent(date, hit.start, hit.end > hit.start ? Math.min(LAST_MINUTE, hit.end) : null, at) },
     });
@@ -284,9 +357,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
 
   const frame = (side: ReactNode, bar: ReactNode, scene: ReactNode, hint?: string) => (
     <div className="planner">
-      <div className="side" onClickCapture={ignoreSecondClick}>
-        {side}
-      </div>
+      <div className="side">{side}</div>
       <main className="stage" style={{ "--room": `${Math.max(320, room.h)}px` } as CSSProperties}>
         {!state.firstRun && <h1 className="unseen">{open ? itemName(open) : here === "add" ? "Add a component" : here === "settings" ? "Settings" : "My desktop"}</h1>}
         <header className="bar">{bar}</header>
@@ -342,7 +413,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const [firstDay, lastDay] = [shown.days[0]?.date ?? today, shown.days.at(-1)?.date ?? today];
 
   const details = openZone ? (
-    <ZoneDetails key={openZone.id} desk={desk} open={openZone} isNew={fresh === openZone.id} onRemove={() => remove(openZone)} />
+    <ZoneDetails key={openZone.id} desk={desk} open={openZone} />
   ) : here === "settings" ? (
     <SettingsDetails desk={desk} api={api} onDone={say} />
   ) : here === "add" || layout.items.length === 0 ? (
@@ -358,10 +429,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         setConnecting(true);
       }}
       onEvent={(e) => openEvent({ index: desk.events.indexOf(e), event: e, beside: null })}
-      onRemove={() => remove(openCalendar)}
     />
-  ) : options && openBoard ? (
-    <BoardDetails desk={desk} open={openBoard} onSaid={(said) => say(said, true)} onRemove={() => remove(openBoard)} />
   ) : null;
   // What fails is told where it can be seen, as the options it is in are closed.
   const silent = calendars.find((c) => c.enabled && state.sources.some((s) => s.id === c.id && !s.ok));
@@ -431,7 +499,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         }}
       />
     ) : openCalendar ? (
-      <CalendarStage settings={openCalendar.item} week={shown} calendars={calendars} width={room.w} height={Math.max(320, room.h)} locale={locale} slot={draft && typed && typed.start && typed.end ? { date: typed.date, start: toMinute(typed.start), end: toMinute(typed.end) } : null} onSlot={onSlot} />
+      <CalendarStage settings={openCalendar.item} week={shown} calendars={calendars} width={room.w} height={Math.max(320, room.h)} locale={locale} mine={mine?.id} slot={draft && typed && typed.start && typed.end ? { date: typed.date, start: toMinute(typed.start), end: toMinute(typed.end) } : null} onSlot={onSlot} onMove={moveEvent} />
     ) : openBoard ? (
       <BoardEditor
         key={openBoard.id}
@@ -447,7 +515,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     );
 
   return frame(
-    <Sidebar items={layout.items} view={here} selected={selected} trouble={trouble} options={openCalendar || openBoard ? options : null} onOpen={show} onOptions={() => setOptions(!options)}>
+    <Sidebar items={layout.items} view={here} selected={selected} naming={naming} trouble={trouble} options={openCalendar ? options : null} onOpen={show} onOptions={() => setOptions(!options)} onNaming={(item) => setNaming(item.id)} onRename={rename} onRemove={remove}>
       {details}
     </Sidebar>,
     bar,

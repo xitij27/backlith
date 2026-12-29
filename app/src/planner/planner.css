@@ -13,7 +13,6 @@
 
   --ground: #f4f5f7;
   --raised: #ffffff;
-  --knob: #ffffff;
   --text: #1b212c;
   --text-2: #565f6e;
   --line: rgba(20, 26, 36, 0.12);
@@ -52,7 +51,6 @@
     color-scheme: dark;
     --ground: #171c25;
     --raised: #222936;
-    --knob: #3d485a;
     --text: #e9ecf1;
     --text-2: #a0a9b8;
     --line: rgba(255, 255, 255, 0.1);
@@ -265,7 +263,7 @@ p {
 .field::placeholder {
   color: var(--text-2);
 }
-.field:focus-visible {
+:is(.field, .name-field):focus-visible {
   outline-offset: -1px;
 }
 .field.short {
@@ -328,6 +326,68 @@ textarea.field {
   background: var(--ground);
   transform: translateX(18px);
 }
+/* Beside a name, it takes away what it stands beside. */
+.x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--text-2);
+}
+.x .icon {
+  font-size: 12px;
+}
+.x:hover {
+  background: var(--fill-press);
+  color: var(--text);
+}
+/* In a list, only under the pointer and on what is open or being typed. */
+:is(.nav-row, .source) .x {
+  visibility: hidden;
+}
+.nav-row:is(:hover, [data-here]) .x,
+li:is(:hover, :has(:focus-visible)) > .source .x {
+  visibility: visible;
+}
+/* A name being typed stays where it was read. */
+.name-field {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  margin-left: -6px;
+  padding: 0 5px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: var(--raised);
+}
+/* A calendar's box, in its own colour. */
+.check {
+  appearance: none;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 2px solid color-mix(in srgb, var(--its) 65%, var(--text));
+  border-radius: 6px;
+}
+.check:checked {
+  background: var(--its);
+}
+.check:checked::before {
+  content: "\e73e";
+  font: 12px/1 var(--icons);
+  color: var(--slab);
+}
+.check::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
 .toggle {
   display: flex;
   align-items: center;
@@ -336,37 +396,10 @@ textarea.field {
   min-height: 40px;
 }
 
-.segmented {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--fill);
-}
-.segmented button {
-  flex: 1;
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: 9px;
-  color: var(--text-2);
-  white-space: nowrap;
-}
-.segmented button:hover {
-  color: var(--text);
-}
-.segmented button[aria-pressed="true"] {
-  background: var(--knob);
-  color: var(--text);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(20, 26, 36, 0.25);
-}
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-}
-.segmented + .caption {
-  margin-top: 10px;
 }
 label > .field,
 label > .select {
@@ -517,14 +550,14 @@ details[open] > summary::before {
 .nav-row:hover {
   background: var(--fill);
 }
-.nav-row:has([aria-current]) {
+.nav-row[data-here] {
   background: var(--fill-hover);
 }
 /* Marked on the preview, but not open. */
 .nav-row[data-selected] {
   box-shadow: inset 0 0 0 1px var(--edge);
 }
-.nav-row > button:first-child {
+.nav-row > :first-child {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -545,7 +578,7 @@ details[open] > summary::before {
   color: var(--bad);
 }
 /* What isn't one of your things steps back. */
-.nav-row:not(:has([aria-current])):is(:last-child, :only-child) .name {
+.nav-row:not([data-here]):is(:last-child, :only-child) .name {
   color: var(--text-2);
 }
 .nav-row .name {
@@ -555,9 +588,16 @@ details[open] > summary::before {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A click on the open one lets you type its name. */
+.nav-row > [title="Rename"] {
+  cursor: text;
+}
+.nav-row .x {
+  margin-right: 4px;
+}
 .nav-row .options {
   align-self: stretch;
-  padding: 0 12px;
+  padding: 0 8px;
   border-radius: 10px;
   color: var(--text-2);
 }
@@ -620,23 +660,20 @@ details[open] > summary::before {
 .source {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-height: 40px;
+  margin-right: -8px;
 }
-.source > button {
+.source > .name {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
   min-height: 40px;
   text-align: left;
   overflow-wrap: anywhere;
 }
-.dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 5px;
+/* Its text lines up with the names above it. */
+ul:has(.source) + .btn {
+  gap: 14px;
 }
 .source-more {
   display: grid;
@@ -644,21 +681,14 @@ details[open] > summary::before {
   justify-items: start;
   padding: 4px 0 16px;
 }
-.source-more > label {
-  width: 100%;
-}
-.source-more > .btn {
-  margin-left: -14px;
-}
 .swatches {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 5px;
 }
 .swatches button {
-  width: 24px;
-  height: 24px;
-  border-radius: 12px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
 }
 .swatches button[aria-pressed="true"] {
   outline: 2px solid var(--text);
@@ -765,10 +795,6 @@ details[open] > summary::before {
 }
 .colour input::-webkit-color-swatch {
   border: 0;
-}
-/* Taking something away sits apart, under everything else. */
-.remove {
-  margin-top: auto;
 }
 
 /* ---------- On the stage: the screen ---------- */
@@ -922,6 +948,18 @@ details[open] > summary::before {
 .calendar-stage [data-calendar] {
   cursor: pointer;
 }
+.calendar-stage[data-edge],
+.calendar-stage[data-edge] [data-calendar] {
+  cursor: ns-resize;
+}
+.calendar-stage[data-moving],
+.calendar-stage[data-moving] [data-calendar] {
+  cursor: grabbing;
+}
+/* Being dragged, it is faint where it was. The renderer sets an opacity of its own. */
+.calendar-stage [data-held] {
+  opacity: 0.35 !important;
+}
 .slot-ghost {
   position: absolute;
   border-radius: 6px;
@@ -955,8 +993,13 @@ details[open] > summary::before {
   display: grid;
   gap: 14px;
 }
+.event-card > .x {
+  position: absolute;
+  top: 14px;
+  right: 10px;
+}
 .event-title {
-  width: 100%;
+  width: calc(100% - 30px);
   min-width: 0;
   padding: 4px 0;
   border: 0;
@@ -1007,9 +1050,20 @@ details[open] > summary::before {
   background: none;
   text-overflow: ellipsis;
 }
-.board-name {
+.board-head {
   flex: none;
-  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.board-head .btn {
+  color: var(--text-2);
+}
+.board-head .btn:hover {
+  color: var(--text);
+}
+.board-name {
+  flex: 1;
   padding: 4px 12px;
   font: 600 24px/32px var(--font-display);
   letter-spacing: -0.01em;
@@ -1308,8 +1362,8 @@ span.tick::before {
   .toggle,
   .colour,
   .field,
-  .source > button,
-  .segmented button,
+  .source > .name,
+  .name-field,
   .event-title,
   .board-name,
   .column-name,
@@ -1320,7 +1374,8 @@ span.tick::before {
     flex-wrap: wrap;
   }
   .swatches button,
-  .card-x {
+  .card-x,
+  .x {
     width: 44px;
     height: 44px;
   }
@@ -1333,8 +1388,7 @@ span.tick::before {
 
 /* They take away the fills that hold things together and say which one is chosen. */
 @media (forced-colors: active) {
-  .nav-row:has([aria-current]),
-  .segmented button[aria-pressed="true"] {
+  .nav-row[data-here] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
@@ -1352,7 +1406,7 @@ span.tick::before {
   .slab,
   .switch,
   .tick .icon,
-  .dot,
+  .check,
   .swatches button {
     forced-color-adjust: none;
   }

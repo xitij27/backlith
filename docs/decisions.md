@@ -1421,10 +1421,12 @@ What was on that picture, counted on the page with made-up data, beside what is 
 | Around | To press | Texts | Words |
 |---|---|---|---|
 | My desktop | 10 → 8 | 20 → 8 | 58 → 11 |
-| The calendar | 20 → 11 | 28 → 11 | 63 → 19 |
-| A board | 30 → 28 | 34 → 18 | 99 → 41 |
-| Connecting a calendar | 25 → 16 | 40 → 19 | 112 → 47 |
-| A new event | 29 → 17 | 36 → 16 | 72 → 26 |
+| The calendar | 20 → 12 | 28 → 11 | 63 → 19 |
+| A board | 30 → 29 | 34 → 18 | 99 → 44 |
+| Connecting a calendar | 25 → 17 | 40 → 19 | 112 → 47 |
+| A new event | 29 → 19 | 36 → 16 | 72 → 26 |
+
+(Counted again after the next section, whose × beside the open name is one of them.)
 
 The cause: every option of what was open stood beside it all the time, nearly all of them things to change once in a season. And the look added its own: a red light, a frame, a floor with a line of help, and coral on six things at once.
 
@@ -1436,16 +1438,55 @@ Built on the branch `simpler`, not merged or released:
 - **The open calendar is drawn plainly** (`plain` in `CalendarBlock`): without the bars and "0h · Light", and with every second hour. The wallpaper is not touched, and is pixel for pixel the same.
 - **What is news comes and goes:** Undo when there is something to undo, "On your desktop" for two seconds.
 - **The event box** asks for a title, a day and two times. The rest is behind one line, which is open when the event has some of it.
-- **An icon zone's "Move to" menus** are plain text until the pointer is on them, as five boxes under each other were the loudest thing left.
+- **An icon zone's "Move to" menus** are plain text until the pointer is on them, as five boxes under each other were the loudest thing left. (Behind one line since the next section.)
 
 Rulings (Claude):
 - **The signature look of 1.5.0 goes after one day.** It was the loudest thing on the screen, and a planner is opened for a moment to do one thing. `DESIGN.md` now measures by how much there is to take in.
 - **"Options" is a word, not a gear or three dots:** it needs no guessing, and takes no line of its own. It is no second navigation, which the author doesn't want: it opens what the sidebar always showed.
-- **Some things cost a click more:** the style and one list 3 instead of 2, a new board 2 instead of 1. Adding events, cards and ticking off cost the same as before.
+- **Some things cost a click more:** the style 3 instead of 2, a new board 2 instead of 1. Adding events, cards and ticking off cost the same as before. (One list and removing cost more at first, too. The next section put them on the board and in the row: 2 and 1.)
 - **A failing calendar is marked in its row,** as its message would otherwise be hidden with the options.
 - **The help lines are gone.** What can be done shows under the pointer: a frame and a name on the screen, a pointer that can draw on the calendar, circles and "Add a card" on a board. Cost if wrong: dragging a time on the calendar is found later; "New event" is beside it.
 
 Checked: 164 interface tests (5 new, and about 40 changed to the new arrangement) and 198 Rust tests; the 25 tasks and 25 drags with real input; axe-core in 21 states, light and dark, without a finding; 1,136 texts at 4.5:1 or more; 386 controls at least 44 px high to a finger; pictures at 1280×820 and 900×600, in light, dark and a contrast theme; the hours' two boxes in five time formats. **Not yet run on Windows.**
+
+## What people try first has to work (29 December 2026)
+
+The author, with a picture of 1.5.0's sidebar and its "Remove from desktop": "instead of showing a separate option to remove from desktop, just add an x button beside the component name. These are some intuitive things which you can figure out by yourself. If there is any other intuitive thing like this fix it too".
+
+So the whole window was gone through with one question: what would someone try first who knows Windows but not Backlith, and does it work? Built on the branch `simpler` after the quieter window, not merged or released:
+
+| What someone tries | Before | Now |
+|---|---|---|
+| Take a component off the desktop | "Remove from desktop" at the end of its options | × beside its name in the list, or Delete |
+| Rename a board or an icon zone in the list | A Name field under the row that already says the name | A click on the name of the open one, or F2 |
+| Hide, rename, recolour or remove a calendar | A dot, a switch, and behind the name a Name field, colours and "Remove this calendar" | A box in its colour, the name typed where it is with the colours under it, and × |
+| Drag an event to another time | A second event was drawn over it | It moves. Its lower edge makes it longer or shorter |
+| Let an event start later | The end stayed, so it ended before it started and couldn't be saved | The end goes along |
+| Close the event's box without saving | Only Escape; a click elsewhere saves | × in its corner |
+| Turn a board into one list | Options › One list | A button across from the board's name |
+| Double-click an event, an hour or "New event" | The box opened and closed again at once | It stays open |
+| Double-click a card's × or its circle | The next card, which moved up under the pointer, went too | One card |
+| Double-click Add or Delete in the box | A second box opened, or the note's Undo, just come up under the pointer, brought the event back | Once |
+| Right-click | The browser's menu, with Refresh and Print | Nothing. In a text field, the menu with Paste |
+
+Rulings (Claude):
+- **The × shows on the open row and under the pointer,** not on every row at once: the same day's first wish was a calmer window.
+- **No × on the picture of the screen.** Tried: once a component is marked, the resize corner's room for a finger covers it, and on a narrow icon zone it lies on the icons. The list is right beside it, and Delete works on the picture.
+- **A component goes at once, a calendar asks.** Undo brings a component back with all it had, and its note says what went with it ("and its 6 cards") or stays ("Its icons stay on your desktop"). A calendar's link is deleted from Windows' password store, so Undo can't. Going on to something else means keeping it.
+- **A dragged event takes all its repeats along,** as changing it in the box does. One of every day only changes its time, as every day has one already.
+- **Dragging over another calendar's event still draws a new one:** lunch goes into an office day that way.
+- **The list of a zone's icons with "Move to" is behind one line.** Icons are dragged on the picture; the list is for who can't drag.
+- **A double-click is one press within 500 ms and 4 px,** Windows' own default. Pointer events don't tell which press of a double-click they are, so the window counts. The arrows for the weeks and Undo are left out, as they are pressed several times in a row. Cost if wrong: with a slower double-click set in Windows, an event's box closes again.
+- **An event from a file or a chatbot's answer said "Change it there",** but there is no there. It now says to add that calendar again.
+
+Still not as someone would expect: **an event of an added timetable can't be changed by hand.** The author's own is one. It is in Backlith's own format, so it could be; the event's box would have to learn `days` and `skip`.
+
+Found out:
+- **While the focus goes from one field to a button, for a moment nothing has it.** React runs effects within that very moment when leaving the field changes something, so the one that looks after lost focus took it to the sidebar, and the button never got it. It now looks a moment later. Only a real browser shows this: in the tests' stand-in, moving the focus is one step.
+- **Enter in a field that goes away also presses what gets the focus next,** unless the key's default is prevented.
+- **A colour picked right after typing a name could bring the old name back,** as the core hadn't answered yet. What was last sent counts now.
+
+Checked: 182 interface tests (18 new). 29 deliberate faults, of which the tests noticed 27; the focus one above shows only in a browser, and a shaky click on a card can't move it anyway. In Chromium, with a real mouse, keyboard and finger on made-up data: 29 new checks of all this, the 25 tasks and 25 drags, and double-clicks at four speeds on thirteen things. axe-core in 24 states, light and dark, without a finding; 1,494 texts at 4.5:1 or more; 542 controls at least 44 px high to a finger; pictures in light, dark, a contrast theme and at 900×600. No change to the core or the wallpaper. **Not yet run on Windows.**
 
 ## Sources
 

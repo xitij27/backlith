@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { PlannerState } from "../../generated/PlannerState";
 import { calendarName } from "../Connect";
 import { Planner } from "../Planner";
-import { fakeCore, open, options, plannerState, row } from "./fixture";
+import { fakeCore, open, options, plannerState, row, remove, rename } from "./fixture";
 
 const writeText = vi.fn(async () => {});
 Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -165,12 +165,34 @@ describe("a connected calendar", () => {
     fireEvent.click(screen.getByLabelText(`Show ${work().name}`));
     await waitFor(() => expect(api.updateSource).toHaveBeenLastCalledWith("work", work().name, work().color, false));
     click(work().name);
-    const name = screen.getByLabelText("Name");
-    fireEvent.change(name, { target: { value: "Office" } });
-    fireEvent.keyDown(name, { key: "Enter" });
-    await waitFor(() => expect(api.updateSource).toHaveBeenLastCalledWith("work", "Office", work().color, expect.any(Boolean)));
+    expect(screen.getByLabelText("Name")).toHaveFocus();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Office" } });
+    act(() => button("Teal").focus());
+    // Before the core has answered, a colour doesn't bring the old name back.
     click("Teal");
-    await waitFor(() => expect(api.updateSource).toHaveBeenLastCalledWith("work", expect.any(String), "#4FBF9F", expect.any(Boolean)));
+    expect(api.updateSource).toHaveBeenLastCalledWith("work", "Office", "#4FBF9F", false);
+    // Enter is done with it, and the name has the focus again. Escape and an empty name change nothing.
+    rename("Desk");
+    await waitFor(() => expect(button("Desk")).toHaveFocus());
+    expect(screen.queryByRole("group", { name: "Colour" })).toBeNull();
+    for (const [typed, end] of [["Nope", "Escape"], ["  ", "Enter"]]) {
+      click("Desk");
+      rename(typed, end);
+    }
+    expect(api.updateSource).toHaveBeenLastCalledWith("work", "Desk", "#4FBF9F", false);
+  });
+
+  test("being changed is over once something else has the focus", async () => {
+    await setup();
+    options();
+    click(work().name);
+    act(() => button("Teal").focus());
+    expect(button("Teal")).toBeInTheDocument();
+    act(() => button("New event").focus());
+    expect(screen.queryByRole("button", { name: "Teal" })).toBeNull();
+    remove(work().name);
+    act(() => button("New event").focus());
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   test("that can't be reached is marked in the sidebar, and its options say since when and what that means", async () => {
@@ -189,15 +211,12 @@ describe("a connected calendar", () => {
     state.settings.calendars.push({ id: "mine", name: "My events", color: "#8FD15A", enabled: true, kind: { kind: "schedule", file: "my-events.json" } });
     const { api } = await setup(state);
     options();
-    click(work().name);
-    click("Remove this calendar");
+    remove(work().name);
     expect(screen.getByText("You can connect it again later.")).toBeInTheDocument();
     expect(button("Keep it")).toHaveFocus();
     click("Keep it");
     expect(api.removeSource).not.toHaveBeenCalled();
-    click(work().name);
-    click("My events");
-    click("Remove this calendar");
+    remove("My events");
     expect(within(screen.getByRole("alert")).getByText("Every event you added in Backlith goes with it, for good.")).toBeInTheDocument();
     click("Remove all my events");
     await waitFor(() => expect(api.removeSource).toHaveBeenCalledWith("mine"));

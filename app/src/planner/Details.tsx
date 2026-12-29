@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What comes under the sidebar's list: the options of what is open, what can be
 // added, and the settings.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Api } from "../api";
 import type { CalendarSource } from "../generated/CalendarSource";
 import type { LayoutItem } from "../generated/LayoutItem";
 import type { PlannedEvent } from "../generated/PlannedEvent";
 import type { SourceStatus } from "../generated/SourceStatus";
 import { CalendarLook } from "./CalendarLook";
-import { asColumns, asList, isList } from "./cards";
 import { readBytes, upcoming } from "./Connect";
 import { errorText, type Desk } from "./desk";
 import { MY_EVENTS_FILE, whenIs } from "./events";
 import { placeIcons } from "./geometry";
 import { itemName, KINDS, withItem, type Kind } from "./kinds";
 import { PALETTE } from "./palette";
-import { GLYPH, Icon, Problem, Section, Select, Toggle } from "./ui";
+import { Cross, GLYPH, Icon, NameField, Problem, Section, Select, Toggle } from "./ui";
 
 type Of<K extends Kind> = LayoutItem & { item: { kind: K } };
 export const isKind = <K extends Kind>(item: LayoutItem | undefined, kind: K): item is Of<K> => item?.item.kind === kind;
@@ -36,24 +35,13 @@ export function AddDetails({ onAdd, noRoom }: { onAdd: (kind: Kind) => void; noR
   );
 }
 
-function Remove({ children, onRemove }: { children?: string; onRemove: () => void }) {
-  return (
-    <div className="remove">
-      <button type="button" className="btn quiet danger" onClick={onRemove}>
-        <Icon glyph={GLYPH.delete} />
-        Remove from desktop
-      </button>
-      {children && <p className="caption">{children}</p>}
-    </div>
-  );
-}
-
-/** One calendar: its colour, name and switch, with the rest behind a click on it. */
+/** One calendar: a box in its colour to show or hide it, as calendars have elsewhere, and its name, which a click lets you change together with the colour. */
 function Source({ source, status, api, desk }: { source: CalendarSource; status?: SourceStatus; api: Api; desk: Desk }) {
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState(source.name);
   const [sure, setSure] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** Closed by a key, its name takes the focus back. */
+  const back = useRef(false);
   const isMine = source.kind.kind === "schedule" && source.kind.file === MY_EVENTS_FILE;
   const run = async (work: Promise<void>) => {
     try {
@@ -64,52 +52,68 @@ function Source({ source, status, api, desk }: { source: CalendarSource; status?
     }
     await desk.reload();
   };
+  /** As the core was last told: a colour can be picked before a name typed just now comes back from it. */
+  const told = useRef(source);
+  useEffect(() => void (told.current = source), [source]);
   const update = (patch: Partial<Pick<CalendarSource, "name" | "color" | "enabled">>) => {
-    const next = { ...source, ...patch };
-    void run(api.updateSource(source.id, next.name, next.color, next.enabled));
+    told.current = { ...told.current, ...patch };
+    const { name, color, enabled } = told.current;
+    void run(api.updateSource(source.id, name, color, enabled));
   };
-  const rename = () => (name.trim() && name.trim() !== source.name ? update({ name: name.trim() }) : setName(source.name));
   return (
-    <li>
+    // Whoever goes on to something else is done with it, and keeps it.
+    <li onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || (setOpen(false), setSure(false))}>
       <div className="source">
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} title="Change its name or colour">
-          <span className="dot" style={{ background: source.color }} />
-          <span>
+        <input type="checkbox" className="check" style={{ "--its": source.color } as CSSProperties} aria-label={`Show ${source.name}`} title={source.enabled ? "Hide it" : "Show it"} checked={source.enabled} onChange={() => update({ enabled: !source.enabled })} />
+        {open ? (
+          <NameField
+            name={source.name}
+            label="Name"
+            onDone={(name, byKey) => {
+              if (name !== source.name) update({ name });
+              if (!byKey) return;
+              back.current = true;
+              setOpen(false);
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className="name"
+            ref={(el) => {
+              if (el && back.current) el.focus();
+              back.current = false;
+            }}
+            title="Change its name or colour"
+            onClick={() => setOpen(true)}
+          >
             {source.name}
             {status && !status.ok && status.message && <span className="caption bad">{status.message}</span>}
-          </span>
-        </button>
-        <input type="checkbox" role="switch" className="switch" aria-label={`Show ${source.name}`} checked={source.enabled} onChange={() => update({ enabled: !source.enabled })} />
+          </button>
+        )}
+        <Cross label={`Remove ${source.name}`} title="Remove this calendar" onClick={() => setSure(true)} />
       </div>
       {open && (
         <div className="source-more">
-          {status && <p className="caption">{status.ok ? upcoming(status.eventCount) : "Backlith keeps showing the last copy it got. Check your internet connection. If it goes on, remove this calendar and connect it again."}</p>}
-          <label>
-            Name
-            <input className="field" value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} onKeyDown={(e) => e.key === "Enter" && rename()} />
-          </label>
           <div className="swatches" role="group" aria-label="Colour">
             {PALETTE.map(({ hex, name: colour }) => (
               <button key={hex} type="button" aria-label={colour} title={colour} aria-pressed={hex === source.color} onClick={() => update({ color: hex })} style={{ background: hex }} />
             ))}
           </div>
-          {sure ? (
-            <div className="ask" role="alert">
-              <p>{isMine ? "Every event you added in Backlith goes with it, for good." : "You can connect it again later."}</p>
-              <button type="button" className="btn danger" onClick={() => void run(api.removeSource(source.id))}>
-                Remove {isMine ? "all my events" : "it"}
-              </button>
-              {/* The focus brings it into sight, and rests on the safe answer. */}
-              <button type="button" className="btn quiet" autoFocus onClick={() => setSure(false)}>
-                Keep it
-              </button>
-            </div>
-          ) : (
-            <button type="button" className="btn quiet danger" onClick={() => setSure(true)}>
-              <Icon glyph={GLYPH.delete} />
-              Remove this calendar
-            </button>
-          )}
+          {status && <p className="caption">{status.ok ? upcoming(status.eventCount) : "Backlith keeps showing the last copy it got. Check your internet connection. If it goes on, remove this calendar and connect it again."}</p>}
+        </div>
+      )}
+      {/* A calendar can't be brought back with Undo: its link is gone from Windows' password store with it. */}
+      {sure && (
+        <div className="ask" role="alert">
+          <p>{isMine ? "Every event you added in Backlith goes with it, for good." : "You can connect it again later."}</p>
+          <button type="button" className="btn danger" onClick={() => void run(api.removeSource(source.id))}>
+            Remove {isMine ? "all my events" : "it"}
+          </button>
+          {/* The focus brings it into sight, and rests on the safe answer. */}
+          <button type="button" className="btn quiet" autoFocus onClick={() => setSure(false)}>
+            Keep it
+          </button>
         </div>
       )}
       {problem && <Problem>{problem}</Problem>}
@@ -117,7 +121,7 @@ function Source({ source, status, api, desk }: { source: CalendarSource; status?
   );
 }
 
-export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent, onRemove }: { desk: Desk; api: Api; open: Of<"calendar">; locale?: string; onConnect: () => void; onEvent: (event: PlannedEvent) => void; onRemove: () => void }) {
+export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent }: { desk: Desk; api: Api; open: Of<"calendar">; locale?: string; onConnect: () => void; onEvent: (event: PlannedEvent) => void }) {
   const { calendars } = desk.state!.settings;
   const statuses = new Map(desk.state!.sources.map((s) => [s.id, s]));
   const today = new Date().toLocaleDateString("sv"); // YYYY-MM-DD
@@ -151,39 +155,11 @@ export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent, o
           </ul>
         </details>
       )}
-      <Remove onRemove={onRemove}>Your calendars and events are kept.</Remove>
     </>
   );
 }
 
-export function BoardDetails({ desk, open, onSaid, onRemove }: { desk: Desk; open: Of<"board">; /** Hears what a change took away. */ onSaid: (said: string) => void; onRemove: () => void }) {
-  const cards = open.item.columns.reduce((n, c) => n + c.cards.length, 0);
-  const list = isList(open.item);
-  const done = list ? 0 : open.item.columns.at(-1)!.cards.length;
-  const theDone = done === 1 ? "the card that is done" : `the ${done} cards that are done`;
-  const turn = (into: typeof asList) => {
-    desk.edit(withItem(desk.layout!, open.id, { ...into(open.item), kind: "board" }));
-    if (done > 0) onSaid(`“${itemName(open)}” is one list now, without ${theDone}.`);
-  };
-  return (
-    <>
-      <div>
-        <div className="segmented" role="group" aria-label="How the board looks">
-          <button type="button" aria-pressed={list} onClick={() => list || turn(asList)}>
-            One list
-          </button>
-          <button type="button" aria-pressed={!list} onClick={() => list && turn(asColumns)}>
-            Columns
-          </button>
-        </div>
-        {done > 0 && <p className="caption">One list shows only what's to do, so {theDone} would go.</p>}
-      </div>
-      <Remove onRemove={onRemove}>{cards === 0 ? undefined : cards === 1 ? "Its card goes with it." : `Its ${cards} cards go with it.`}</Remove>
-    </>
-  );
-}
-
-export function ZoneDetails({ desk, open, isNew, onRemove }: { desk: Desk; open: Of<"iconZone">; isNew: boolean; onRemove: () => void }) {
+export function ZoneDetails({ desk, open }: { desk: Desk; open: Of<"iconZone"> }) {
   const layout = desk.layout!;
   const { icons, workArea, grid } = desk.state!;
   const lists = placeIcons(layout, icons, workArea, grid).lists;
@@ -197,10 +173,6 @@ export function ZoneDetails({ desk, open, isNew, onRemove }: { desk: Desk; open:
   const [placing, setPlacing] = useState(false);
   return (
     <>
-      <label>
-        Name
-        <input className="field" autoFocus={isNew} onFocus={(e) => isNew && e.target.select()} value={open.item.name} onChange={(e) => desk.edit(withItem(layout, open.id, { ...open.item, name: e.target.value }), `${open.id} name`)} />
-      </label>
       {!desk.iconsFollow ? (
         <div className="ask">
           <p>Your icons are still where Windows keeps them. Backlith can place them in this zone and move them along with it. You can put them back in Settings.</p>
@@ -224,7 +196,9 @@ export function ZoneDetails({ desk, open, isNew, onRemove }: { desk: Desk; open:
         </button>
       )}
       {desk.iconsFollow && others.length > 0 && here.length > 0 && (
-        <Section title="Icons here">
+        // Dragging them on the picture does the same.
+        <details className="more">
+          <summary>Icons here ({here.length})</summary>
           <ul className="icons">
             {here.map((id) => {
               const name = icons.find((i) => i.id === id)?.name ?? id;
@@ -245,9 +219,8 @@ export function ZoneDetails({ desk, open, isNew, onRemove }: { desk: Desk; open:
               );
             })}
           </ul>
-        </Section>
+        </details>
       )}
-      <Remove onRemove={onRemove}>Its icons stay on your desktop.</Remove>
     </>
   );
 }

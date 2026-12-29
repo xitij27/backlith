@@ -2,9 +2,10 @@
 // The calendar, opened to work on: as the wallpaper draws it, but with less on
 // it, and as large as the window allows, so its hours can be aimed at. A press or
 // drag on a day becomes a slot for a new event, and a click on an event says
-// which one. The renderer marks days and events with data attributes for this
-// (see TimeGrid's day columns and `eventData`).
-import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+// which one. One of the user's own is dragged to another time or day, or by its
+// lower edge to another length. The renderer marks days and events with data
+// attributes for this (see TimeGrid's day columns and `eventData`).
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { CalendarSource } from "../generated/CalendarSource";
 import type { CalendarToolSettings } from "../generated/CalendarToolSettings";
 import type { WeekView } from "../generated/WeekView";
@@ -12,14 +13,21 @@ import { CalendarBlock } from "../render/calendar/CalendarBlock";
 import { formatTime } from "../render/format";
 import { inherited, theme } from "../render/theme";
 import { LAST_MINUTE } from "./events";
+import { CLICK_PX } from "./usePointerDrag";
 
+/** An event as it is drawn, its times in minutes. */
+export type Hit = { calendarId: string; title: string; start: number; end: number };
 /** What a press on the calendar picked: the day, the time when the style has an hours axis, and the event under the pointer if it wasn't dragged. */
-export type Slot = { date: string; start: number | null; end: number | null; hit: { calendarId: string; title: string; start: number; end: number } | null; /** Where it is in the window, for what opens beside it. */ at: { left: number; top: number; right: number } };
+export type Slot = { date: string; start: number | null; end: number | null; hit: Hit | null; /** Where it is in the window, for what opens beside it. */ at: { left: number; top: number; right: number } };
+/** Where an event was dragged to. */
+export type Place = { date: string; start: number; end: number };
 
 const SNAP = 15;
-/** `a` is the step pressed, `b` the step under the pointer now, `r` the step line nearest the pointer. */
 type Ghost = { left: number; width: number; top: number; height: number; when: string };
-type Pick = { date: string; col: DOMRect; stage: DOMRect; from: number; to: number; timed: boolean; hit: Slot["hit"]; id: number; a: number; b: number; r: number };
+/** One of the user's own events in hand, by its lower edge or not, pressed at `x`, `y`. Once it is dragged, `to` is where it would go. */
+type Held = { el: HTMLElement; edge: boolean; x: number; y: number; to: Place | null; ghost: Ghost | null };
+/** `a` is the step pressed, `b` the step under the pointer now, `r` the step line nearest the pointer. Without an `id` it was let go. */
+type Pick = { date: string; col: DOMRect; stage: DOMRect; from: number; to: number; timed: boolean; hit: Hit | null; held: Held | null; id: number | null; a: number; b: number; r: number };
 
 /** The minute under `clientY` in a day column covering `from`..`to`: the 15-minute step it is in, or with `nearest`, the nearest step line. */
 function minuteAt(p: Pick, clientY: number, nearest = false): number {
@@ -33,7 +41,29 @@ function span(p: Pick): [number, number] {
   return p.b >= p.a ? [p.a, Math.max(p.a + SNAP, p.r)] : [p.b, p.a + SNAP];
 }
 
-export function CalendarStage({ settings, week, calendars, width, height, locale, slot, onSlot }: { settings: CalendarToolSettings; week: WeekView; calendars: CalendarSource[]; width: number; height: number; locale?: string; /** The time of the event being typed, to show where it will be. */ slot: { date: string; start: number; end: number } | null; onSlot: (slot: Slot) => void }) {
+/** Whether `y` is on an event's lower edge, by which it gets longer or shorter. A deadline has no length. */
+function onEdge(el: HTMLElement, y: number): boolean {
+  const { bottom, height } = el.getBoundingClientRect();
+  return el.dataset.start !== el.dataset.end && bottom - y <= Math.min(8, height / 3);
+}
+
+type Props = {
+  settings: CalendarToolSettings;
+  week: WeekView;
+  calendars: CalendarSource[];
+  width: number;
+  height: number;
+  locale?: string;
+  /** The calendar whose events can be dragged. */
+  mine?: string;
+  /** The time of the event being typed, to show where it will be. */
+  slot: Place | null;
+  onSlot: (slot: Slot) => void;
+  /** An event of `mine` was dragged from its day to another place. Resolves to whether that is saved. */
+  onMove: (hit: Hit, date: string, to: Place) => Promise<boolean>;
+};
+
+export function CalendarStage({ settings, week, calendars, width, height, locale, mine, slot, onSlot, onMove }: Props) {
   const [pick, setPick] = useState<Pick | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState<Ghost | null>(null);
@@ -49,18 +79,32 @@ export function CalendarStage({ settings, week, calendars, width, height, locale
       e.preventDefault();
       e.currentTarget.setPointerCapture?.(e.pointerId);
       const ev = target.closest<HTMLElement>("[data-calendar]");
+      const held = ev && ev.dataset.calendar === mine ? { el: ev, edge: onEdge(ev, e.clientY), x: e.clientX, y: e.clientY, to: null, ghost: null } : null;
       const hit = ev ? { calendarId: ev.dataset.calendar!, title: ev.dataset.title!, start: Number(ev.dataset.start), end: Number(ev.dataset.end) } : null;
       const timed = col.dataset.from !== undefined;
-      const p: Pick = { date: col.dataset.date!, col: col.getBoundingClientRect(), stage: e.currentTarget.getBoundingClientRect(), from: Number(col.dataset.from ?? 0), to: Number(col.dataset.to ?? 1440), timed, hit, id: e.pointerId, a: 0, b: 0, r: 0 };
+      const p: Pick = { date: col.dataset.date!, col: col.getBoundingClientRect(), stage: e.currentTarget.getBoundingClientRect(), from: Number(col.dataset.from ?? 0), to: Number(col.dataset.to ?? 1440), timed, hit, held, id: e.pointerId, a: 0, b: 0, r: 0 };
       p.a = p.b = timed ? minuteAt(p, e.clientY) : 0;
       p.r = p.a;
       setPick(p);
     },
     onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
-      if (pick?.id === e.pointerId && pick.timed) setPick({ ...pick, b: minuteAt(pick, e.clientY), r: minuteAt(pick, e.clientY, true) });
+      if (pick?.id !== e.pointerId) {
+        const ev = (e.target as Element).closest<HTMLElement>("[data-calendar]");
+        root.current!.toggleAttribute("data-edge", !!ev && ev.dataset.calendar === mine && onEdge(ev, e.clientY));
+      } else if (pick.held) {
+        const held = carry(pick, pick.held, e.clientX, e.clientY);
+        if (held !== pick.held) setPick({ ...pick, held });
+      } else if (pick.timed) setPick({ ...pick, b: minuteAt(pick, e.clientY), r: minuteAt(pick, e.clientY, true) });
     },
     onPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
       if (pick?.id !== e.pointerId) return;
+      const to = pick.held?.to;
+      if (to) {
+        if (to.date === pick.date && to.start === pick.hit!.start && to.end === pick.hit!.end) return setPick(null);
+        // It stays marked where it was let go until the calendar shows it there.
+        setPick({ ...pick, id: null });
+        return void onMove(pick.hit!, pick.date, to).then((saved) => saved || setPick(null));
+      }
       setPick(null);
       const dragged = pick.a !== pick.b;
       // A click gives an hour; a drag ends where the pointer let go.
@@ -72,6 +116,34 @@ export function CalendarStage({ settings, week, calendars, width, height, locale
     },
     onPointerCancel: () => setPick(null),
   };
+  /** The event in hand, carried to `x`, `y`: to the day there, and by steps of 15 minutes from where it was. */
+  const carry = (p: Pick, held: Held, x: number, y: number): Held => {
+    // It could still be a click.
+    if (!held.to && Math.hypot(x - held.x, y - held.y) < CLICK_PX) return held;
+    const { start, end: last } = p.hit!;
+    // The last minute of the day stands for its end.
+    const end = last === LAST_MINUTE ? 1440 : last;
+    const by = p.timed ? Math.round((((y - held.y) / p.col.height) * (p.to - p.from)) / SNAP) * SNAP : 0;
+    const days = [...root.current!.querySelectorAll<HTMLElement>("[data-date]")].map((el) => ({ date: el.dataset.date!, at: el.getBoundingClientRect() }));
+    const under = held.edge ? undefined : days.find(({ at }) => x >= at.left && x < at.right && (p.timed || (y >= at.top && y < at.bottom)));
+    const day = under ?? days.find((d) => d.date === (held.to?.date ?? p.date));
+    if (!day) return held;
+    const from = held.edge ? start : Math.max(p.from, Math.min(p.to - (end - start), start + by));
+    const until = held.edge ? Math.min(p.to, Math.max(start + SNAP, end + by)) : from + end - start;
+    const to = { date: day.date, start: from, end: Math.min(LAST_MINUTE, until) };
+    if (held.to?.date === to.date && held.to.start === to.start && held.to.end === to.end) return held;
+    // Without hours to show, the whole day is marked.
+    return { ...held, to, ghost: p.timed ? over(day.at, p.stage, p.from, p.to, [to.start, to.end]) : over(day.at, p.stage, 0, 1, [0, 1]) };
+  };
+  // The calendar shows it where it was let go: the mark has done its work.
+  useEffect(() => setPick((p) => (p?.id === null ? null : p)), [week]);
+  // Where it was, it is faint meanwhile.
+  const lifted = pick?.held?.to ? pick.held.el : null;
+  useEffect(() => {
+    lifted?.toggleAttribute("data-held", true);
+    return () => void lifted?.toggleAttribute("data-held", false);
+  }, [lifted]);
+
   /** A slot drawn over its day's column, whose hours run from `from` to `to`. */
   const over = (col: DOMRect, stage: DOMRect, from: number, to: number, [s, e]: [number, number]): Ghost => {
     const perMinute = col.height / (to - from);
@@ -85,17 +157,17 @@ export function CalendarStage({ settings, week, calendars, width, height, locale
     setTyped(col && slot.start < to && slot.end > from ? over(col.getBoundingClientRect(), root.current!.getBoundingClientRect(), from, to, [Math.max(from, slot.start), Math.min(to, slot.end)]) : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slot?.date, slot?.start, slot?.end, week, width, height]);
-  const ghost = pick?.timed && pick.a !== pick.b ? over(pick.col, pick.stage, pick.from, pick.to, span(pick)) : typed;
+  const ghost = pick?.held?.ghost ?? (pick?.timed && pick.a !== pick.b ? over(pick.col, pick.stage, pick.from, pick.to, span(pick)) : typed);
 
   return (
-    <div ref={root} className="slab calendar-stage" data-testid="calendar-stage" {...slots} style={{ width, height, background: theme.ground, ...inherited }}>
+    <div ref={root} className="slab calendar-stage" data-testid="calendar-stage" data-moving={(lifted && !pick!.held!.edge) || undefined} {...slots} style={{ width, height, background: theme.ground, ...inherited }}>
       <div style={{ transform: `scale(${scale})`, transformOrigin: "0 0" }}>
         <CalendarBlock settings={settings} week={week} calendars={calendars} box={{ left: 0, top: 0, width: width / scale, height: height / scale }} locale={locale} plain />
       </div>
       {ghost && (
         <div className="slot-ghost" style={{ left: ghost.left, top: ghost.top, width: ghost.width, height: ghost.height }}>
-          {/* Once the event's box is open, it says the time. */}
-          {ghost !== typed && <span className="when">{ghost.when}</span>}
+          {/* Once the event's box is open, it says the time. A style without hours has none to say. */}
+          {ghost !== typed && pick?.timed && <span className="when">{ghost.when}</span>}
         </div>
       )}
     </div>

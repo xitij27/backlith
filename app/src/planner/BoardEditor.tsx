@@ -3,10 +3,11 @@
 // everything on it can be changed where it is: type its name, a column's name
 // or a card in place, tick a card off, or drag it to where it belongs. By
 // keyboard, Alt and the arrow keys move a card. As one list it has no column
-// names, and a card that is ticked off goes.
+// names, and a card that is ticked off goes. The button beside its name turns
+// it into one, or back into columns.
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import type { BoardSettings } from "../generated/BoardSettings";
-import { addCard, isDone, isList, moveCard, setCard, tickCard, type CardSpot } from "./cards";
+import { addCard, asColumns, asList, isDone, isList, moveCard, setCard, tickCard, type CardSpot } from "./cards";
 import { GLYPH, Icon } from "./ui";
 import { CLICK_PX } from "./usePointerDrag";
 
@@ -47,7 +48,7 @@ function CardText({ text, label, onSave, onDone }: { text: string; label: string
 }
 
 /** `isNew`: just added, so its name is the first thing to type, and then its first card. */
-export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; isNew: boolean; /** `said` tells of a card that went, to offer it back. */ onChange: (board: BoardSettings, key?: string, said?: string) => void }) {
+export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; isNew: boolean; /** `said` tells of cards that went, to offer them back. */ onChange: (board: BoardSettings, key?: string, said?: string) => void }) {
   const list = isList(board);
   const root = useRef<HTMLDivElement>(null);
   /** The card being typed over, or with `card` null, the column a new one is typed into. */
@@ -123,25 +124,36 @@ export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; 
     onChange(moveCard(board, from, { column, card: by[1] > 0 ? card + 1 : card }));
   };
 
+  /** From columns to one list of what's to do, or back. */
+  const turn = () => {
+    const done = list ? 0 : board.columns.at(-1)!.cards.length;
+    onChange(list ? asColumns(board) : asList(board), undefined, done === 0 ? undefined : `“${board.name.trim() || "Board"}” is one list now, without ${done === 1 ? "the card that is done" : `the ${done} cards that are done`}.`);
+  };
+
   // The cards make room where the one in hand will go. It is out of the list meanwhile, so that nothing else moves.
   const target = held && (stays(held.from, held.to) ? held.from : held.to);
   const gap = (column: number, card: number) => target?.column === column && target.card === card && <li className="gap" aria-hidden="true" style={{ height: held!.h }} />;
   return (
     <div className="board" ref={root} data-list={list || undefined} data-dragging={held ? true : undefined}>
-      <input
-        className="board-name"
-        aria-label="Board name"
-        value={board.name}
-        placeholder="Board"
-        autoFocus={isNew}
-        onFocus={(e) => isNew && e.target.select()}
-        onChange={(e) => onChange({ ...board, name: e.target.value }, "name")}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter") return;
-          e.currentTarget.blur();
-          if (board.columns.every((c) => c.cards.length === 0)) setTyping({ column: 0, card: null });
-        }}
-      />
+      <div className="board-head">
+        <input
+          className="board-name"
+          aria-label="Board name"
+          value={board.name}
+          placeholder="Board"
+          autoFocus={isNew}
+          onFocus={(e) => isNew && e.target.select()}
+          onChange={(e) => onChange({ ...board, name: e.target.value }, "name")}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.currentTarget.blur();
+            if (board.columns.every((c) => c.cards.length === 0)) setTyping({ column: 0, card: null });
+          }}
+        />
+        <button type="button" className="btn quiet" onClick={turn}>
+          {list ? "Use columns" : "Make it one list"}
+        </button>
+      </div>
       <div className="columns">
         {board.columns.map((column, c) => {
           const done = isDone(board, c);

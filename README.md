@@ -35,7 +35,7 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 - **As many days as you want.** This week, just today, or up to the next 31 days, which are drawn as rows of weeks.
 - **Boards for what you have going on.** One for your internship, one for the house, one for your studies: each one plain list, or columns for To do, Doing and Done. Open a board in the planner to type cards, tick them off and drag them along; the wallpaper follows straight away.
 - **Any calendar.** Connect Google, Outlook, iCloud or any other with its private link; Backlith shows you where to find it, step by step. Or add a calendar file, or a timetable in Backlith's [schedule format](schemas/).
-- **Your own events.** Open the calendar in the planner and drag across the hours, as in Teams or Outlook. The event goes on the wallpaper straight away. Deadlines too: they show as a line at the due time. Both can repeat every day, week or month.
+- **Your own events.** Open the calendar in the planner and drag across the hours, as in Teams or Outlook. The event goes on the wallpaper straight away. Drag it to move it, or its lower edge to make it longer. Deadlines too: they show as a line at the due time. Both can repeat every day, week or month.
 - **Reminders.** Your own events and deadlines can remind you with a Windows notification that stays until you snooze or dismiss it.
 - **Set it up by talking to an AI agent.** Connect Claude, Cursor or another agent, and tell it what you have going on: it adds the events, reminders and boards ([how](#set-it-up-by-talking-to-an-ai-agent)).
 - **Tidy icons.** Draw zones for your desktop icons. Backlith keeps icons inside them, moves new files into a zone within seconds, and puts them back after Explorer restarts or the display scaling changes.
@@ -70,10 +70,11 @@ Each CI run also builds both installers, which you can download from the run's a
 
 From then on, the planner's sidebar lists everything on your desktop. Click something to open it:
 
-- **Calendar:** drag down a day to add an event. **Options**, in its row, has your calendars, the style and the days shown.
-- **A board:** type, tick off and drag cards. **Options**, in its row, makes it one list or columns.
+- **Calendar:** drag down a day to add an event, and drag your own events to move them. **Options**, in its row, has your calendars, the style and the days shown.
+- **A board:** type, tick off and drag cards. **Make it one list** drops the columns.
 - **My desktop:** drag things to move them, or an edge to resize them. They snap to the desktop's icon grid.
 - **Add a component:** another calendar, a board or an icon zone.
+- **To rename** a board or an icon zone, click its name in the list once more. **To remove** something from your desktop, press the × beside its name. Undo brings it back.
 - **Settings:** a picture or a colour behind it all, and whether Backlith starts with Windows.
 
 There is nothing to save: each change goes onto your desktop by itself.

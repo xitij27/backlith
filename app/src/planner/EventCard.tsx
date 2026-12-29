@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The box for one of your events or deadlines. It opens beside the day it is
-// about, ready for the title. Enter, or a click anywhere else, saves; Escape
-// doesn't. A repeating event is one event with its first day: a change or a
+// about, ready for the title. Enter, or a click anywhere else, saves; Escape and
+// the cross don't. A repeating event is one event with its first day: a change or a
 // delete is for every repeat.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PlannedEvent } from "../generated/PlannedEvent";
 import type { Repeat } from "../generated/Repeat";
 import { isDue, isoDate, LAST_MINUTE, toMinute, toTime } from "./events";
-import { GLYPH, Icon, Select, Toggle } from "./ui";
+import { Cross, GLYPH, Icon, Select, Toggle } from "./ui";
 
 /** `index` is the event's place in the list when changing one, null for a new one. `beside` is what the box opens next to, in window coordinates; without it, the middle. */
 export type Draft = { index: number | null; event: PlannedEvent; beside: { left: number; top: number; right: number } | null };
@@ -45,10 +45,17 @@ export function EventCard({ draft, problem, onChange, onSave, onDelete, onClose 
     setEvent(next);
     onChange(next);
   };
+  /** How long it lasts, which stays as it is when it starts at another time. An hour for what was a deadline. */
+  const length = useRef(toMinute(draft.event.end) - toMinute(draft.event.start) || 60);
+  const endFor = (start: string) => toTime(Math.min(LAST_MINUTE, toMinute(start) + length.current));
+  const changeEnd = (end: string) => {
+    if (event.start !== "" && end > event.start) length.current = toMinute(end) - toMinute(event.start);
+    change({ end });
+  };
   const toDeadline = (on: boolean) => {
     setDeadline(on);
-    // Turned from a deadline, it has no end yet: give it an hour.
-    if (!on && event.start !== "" && event.end <= event.start) change({ end: toTime(Math.min(LAST_MINUTE, toMinute(event.start) + 60)) });
+    // Turned from a deadline, it has no end yet.
+    if (!on && event.start !== "" && event.end <= event.start) change({ end: endFor(event.start) });
   };
   const wrong = event.title.trim() === "" ? "Give it a name." : event.date === "" || event.start === "" ? "Pick a day and a time." : !deadline && event.end <= event.start ? "It has to end after it starts, on the same day." : null;
   const save = () => {
@@ -99,12 +106,12 @@ export function EventCard({ draft, problem, onChange, onSave, onDelete, onClose 
         <div className="pair">
           <label>
             {deadline ? "Due" : "Starts"}
-            <input type="time" step={300} className="field" value={event.start} onChange={(e) => change({ start: e.target.value })} />
+            <input type="time" step={300} className="field" value={event.start} onChange={(e) => change(deadline || e.target.value === "" ? { start: e.target.value } : { start: e.target.value, end: endFor(e.target.value) })} />
           </label>
           {!deadline && (
             <label>
               Ends
-              <input type="time" step={300} className="field" value={event.end} onChange={(e) => change({ end: e.target.value })} />
+              <input type="time" step={300} className="field" value={event.end} onChange={(e) => changeEnd(e.target.value)} />
             </label>
           )}
         </div>
@@ -157,6 +164,7 @@ export function EventCard({ draft, problem, onChange, onSave, onDelete, onClose 
           </button>
         </div>
       </form>
+      <Cross label="Close without saving" title="Close without saving (Esc)" onClick={onClose} />
     </div>
   );
 }

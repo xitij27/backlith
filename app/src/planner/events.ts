@@ -17,6 +17,14 @@ export const toMinute = (time: string) => {
   return h * 60 + m;
 };
 export const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/** `date` as it is `days` later, or earlier. */
+export function addDays(date: string, days: number): string {
+  const d = parseDate(date);
+  d.setDate(d.getDate() + days);
+  return isoDate(d);
+}
+/** How many days `to` is after `from`. Rounded, as a day of a clock change has an hour more or less. */
+export const daysBetween = (from: string, to: string) => Math.round((parseDate(to).getTime() - parseDate(from).getTime()) / 86_400_000);
 export const isDue = (e: PlannedEvent) => e.start !== "" && e.start === e.end;
 
 /** Whether `e` is on `date`. The same rule as event_dates in crates/backlith-core/src/schedule.rs. */

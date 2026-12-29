@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Small pieces the planner is made of, styled by planner.css.
-import { useEffect, useRef, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SelectHTMLAttributes } from "react";
 
 /** Glyphs in Windows' icon font (Segoe Fluent Icons, or Segoe MDL2 Assets on Windows 10). */
 export const GLYPH = {
@@ -39,6 +39,50 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
       <select {...props} className="field" />
       <Icon glyph={GLYPH.chevronDown} />
     </span>
+  );
+}
+
+/** The cross beside a name: it takes away what it stands beside. */
+export function Cross({ label, title, onClick }: { label: string; title: string; onClick: () => void }) {
+  return (
+    <button type="button" className="x" aria-label={label} title={title} onClick={onClick}>
+      <Icon glyph={GLYPH.cancel} />
+    </button>
+  );
+}
+
+/** A name being typed where it stands. Enter or leaving it keeps what was typed; Escape, or leaving it empty, what it was. `byKey` tells that the focus is still here. */
+export function NameField({ name, label, onDone }: { name: string; label: string; onDone: (name: string, byKey: boolean) => void }) {
+  const [value, setValue] = useState(name);
+  /** A key can take the field away, which also leaves it: that must not count twice. */
+  const over = useRef(false);
+  const done = (to: string, byKey: boolean) => {
+    if (over.current) return;
+    over.current = true;
+    setValue(to.trim() || name);
+    onDone(to.trim() || name, byKey);
+  };
+  return (
+    <input
+      className="name-field"
+      aria-label={label}
+      autoFocus
+      value={value}
+      onFocus={(e) => {
+        over.current = false;
+        e.target.select();
+      }}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={() => done(value, false)}
+      onKeyDown={(e) => {
+        // On keyboards for Japanese, for example, Enter also picks a word.
+        if (e.nativeEvent.isComposing) return;
+        if (e.key !== "Enter" && e.key !== "Escape") return;
+        // Or the same press goes on to press what takes the focus next.
+        e.preventDefault();
+        done(e.key === "Enter" ? value : name, true);
+      }}
+    />
   );
 }
 

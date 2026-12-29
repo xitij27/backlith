@@ -36,7 +36,7 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 - Components, all optional: the calendar, at most one (styles Time grid, Day stacks, Skyline; this week, or 1 to 31 days from today; show the weekend; length of a full day; event titles on or off). Boards: any number, each with a name and cards, as one list of what's to do or in three columns (To do, Doing and Done, which can be renamed). A card ticked off a list goes; in columns it moves to the last one. Icon zones: add, rename, remove, choose the one that takes new icons, drag icons between zones, "Make bigger" when icons don't fit.
 - The user's own events and deadlines: once or every day, week or month, with an optional reminder as a Windows notification.
 - AI agents the user connects (Claude, Cursor and others, over MCP) can read the calendars and change events, boards, cards and the calendar's look. They can't touch icons, remove boards or calendars, or see calendar links.
-- Calendars: secret ICS links (kept in Windows Credential Manager, never in files) and uploaded `.json` / `.ics` schedules, each with a colour and an on/off switch.
+- Calendars: secret ICS links (kept in Windows Credential Manager, never in files) and uploaded `.json` / `.ics` schedules, each with a colour, and shown or hidden by a box in it.
 - Background: a picture or a solid colour behind the tools.
 - Settings: on or off, and start with Windows.
 - Tools and zones cannot overlap; blocks snap to the desktop's icon grid and to the work area's edges.
@@ -62,7 +62,8 @@ A background, not widgets: Backlith owns the layout, so nothing is placed by han
 2. Show, don't name: draw the real screen, taskbar and icons rather than explain them, and don't label what a heading already says.
 3. Quiet: only what is needed now is on the screen, and the rest is one press away. The author found 1.5.0's window "overwhelming for the eyes".
 4. The first run asks one question; later visits find things fast, and change them where they are.
-5. Light on the machine: the planner is the only heavy part, and it closes when done.
+5. What someone who knows Windows would try first has to work: × removes, a click on a name lets you type it, dragging moves, a double-click is one click. The author: "These are some intuitive things which you can figure out by yourself".
+6. Light on the machine: the planner is the only heavy part, and it closes when done.
 
 ## Accessibility & Inclusion
 

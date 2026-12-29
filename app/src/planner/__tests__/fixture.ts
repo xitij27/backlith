@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import type { Api } from "../../api";
 import type { BoardColumn } from "../../generated/BoardColumn";
@@ -112,18 +112,38 @@ export function fakeCore(start: Partial<PlannerState> = {}, planned: PlannedEven
   return Object.assign(core, { api: { ...api, ...extra } as unknown as Api & typeof api, hear, item: (id: string) => core.state.settings.layout.items.find((i) => i.id === id) });
 }
 
-/** What a real press does: down, a move, and up. */
+let presses = 0;
+/** What a real press does: down, a move, and up. Each is a little beside the last, or two in a row would be a double-click. */
 export function drag(el: Element, from: [number, number], to: [number, number], pointerType = "mouse") {
-  fireEvent.pointerDown(el, { clientX: from[0], clientY: from[1], pointerId: 1, pointerType, button: 0 });
-  fireEvent.pointerMove(el, { clientX: to[0], clientY: to[1], pointerId: 1, pointerType });
-  fireEvent.pointerUp(el, { clientX: to[0], clientY: to[1], pointerId: 1, pointerType });
+  const aside = (presses++ % 2) * 5;
+  fireEvent.pointerDown(el, { clientX: from[0] + aside, clientY: from[1], pointerId: 1, pointerType, button: 0 });
+  fireEvent.pointerMove(el, { clientX: to[0] + aside, clientY: to[1], pointerId: 1, pointerType });
+  fireEvent.pointerUp(el, { clientX: to[0] + aside, clientY: to[1], pointerId: 1, pointerType });
+}
+/** A double-click: both presses, in the same place. */
+export function doubleClick(el: Element, x = 40, y = 40) {
+  for (const detail of [1, 2]) {
+    fireEvent.pointerDown(el, { clientX: x, clientY: y, pointerId: 1, pointerType: "mouse", button: 0 });
+    fireEvent.pointerUp(el, { clientX: x, clientY: y, pointerId: 1, pointerType: "mouse" });
+    if (el.isConnected) fireEvent.click(el, { detail });
+  }
 }
 export const press = (el: Element) => drag(el, [10, 10], [10, 10]);
 
 /** The row in the sidebar, once the planner has loaded. */
 export const row = (name: string) => screen.findByRole("button", { name });
 export const open = async (name: string) => fireEvent.click(await row(name));
-/** Opens the options of the calendar or board that is open. */
+/** Presses the cross beside a component's or a calendar's name. */
+export const remove = (name: string) => fireEvent.click(screen.getByRole("button", { name: `Remove ${name}` }));
+/** Types over a name where it stands. */
+export function rename(to: string, end = "Enter") {
+  const field = screen.getByLabelText("Name");
+  act(() => field.focus());
+  fireEvent.change(field, { target: { value: to } });
+  if (end === "blur") fireEvent.blur(field);
+  else fireEvent.keyDown(field, { key: end });
+}
+/** Opens the options of the calendar that is open. */
 export const options = () => fireEvent.click(screen.getByRole("button", { name: "Options" }));
 /** Picks from a list by what it says. */
 export function pick(label: string, choice: string) {

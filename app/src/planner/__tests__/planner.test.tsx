@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import type { PlannedEvent } from "../../generated/PlannedEvent";
 import type { PlannerState } from "../../generated/PlannerState";
 import { Planner } from "../Planner";
-import { drag, fakeCore, open, options, pick, picked, plannerState, press, row, twoZones, withBoards } from "./fixture";
+import { drag, fakeCore, open, options, pick, picked, plannerState, press, remove, rename, row, twoZones, withBoards } from "./fixture";
 
 function setup(start: Partial<PlannerState> = {}, extra: Parameters<typeof fakeCore>[2] = {}, planned: PlannedEvent[] = []) {
   const core = fakeCore(start, planned, extra);
@@ -62,13 +62,11 @@ describe("getting around", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect([shown(), current()]).toEqual([false, expect.stringContaining("Calendar")]);
     options();
-    await open("Internship");
-    expect(screen.queryByText("Remove from desktop")).toBeNull();
-    // The whole desktop has none, and an icon zone's are what it is opened for.
-    await open("My desktop");
-    expect(screen.queryByRole("button", { name: "Options" })).toBeNull();
-    await open("Downloads");
-    expect(screen.getByLabelText("Name")).toHaveValue("Downloads");
+    // Nothing else has any to open.
+    for (const other of ["Internship", "My desktop", "Downloads"]) {
+      await open(other);
+      expect([shown(), screen.queryByRole("button", { name: "Options" })]).toEqual([false, null]);
+    }
   });
 
   test("Escape goes back to the desktop, and keyboard focus stays with what is open", async () => {
@@ -76,12 +74,12 @@ describe("getting around", () => {
     const calendar = await frame("calendar");
     act(() => calendar.focus());
     fireEvent.keyDown(calendar, { key: "Enter" });
-    expect(await row("Calendar")).toHaveFocus();
+    await waitFor(() => expect(button("Calendar")).toHaveFocus());
     // Gone with the calendar, the focus goes to what is open now.
     act(() => button("New event").focus());
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     expect(current()).toContain("My desktop");
-    expect(await row("My desktop")).toHaveFocus();
+    await waitFor(() => expect(button("My desktop")).toHaveFocus());
   });
 
   test("each view's options start at their top", async () => {
@@ -96,13 +94,45 @@ describe("getting around", () => {
   test("a double-click in the sidebar is one click: the second doesn't press what came under the pointer", async () => {
     setup(plannerState(twoZones()));
     fireEvent.click(await row("Inbox"), { detail: 1 });
-    fireEvent.click(button("Remove from desktop"), { detail: 2 });
-    expect(await row("Inbox")).toBeInTheDocument();
+    fireEvent.click(await row("Inbox"), { detail: 2 });
+    expect(screen.queryByLabelText("Name")).toBeNull();
     await open("Add a component");
     const board = button(/^Board/);
     fireEvent.click(board, { detail: 1 });
     fireEvent.click(board, { detail: 2 });
     expect(document.querySelectorAll(".nav-row")).toHaveLength(7);
+    fireEvent.click(button("Remove Downloads"), { detail: 1 });
+    fireEvent.click(button("Remove Inbox"), { detail: 2 });
+    expect(await row("Inbox")).toBeInTheDocument();
+  });
+
+  test("a component is renamed where it is listed: a click on the open one, or F2", async () => {
+    const core = setup(plannerState(withBoards()));
+    await open("Internship");
+    await open("Internship");
+    expect(screen.getByLabelText("Name")).toHaveFocus();
+    rename("Job");
+    expect(screen.getByLabelText("Board name")).toHaveValue("Job");
+    // Done, the row has the focus again.
+    await waitFor(() => expect(button("Job")).toHaveFocus());
+    for (const [typed, end] of [["Nope", "Escape"], ["  ", "Enter"], ["  ", "blur"]]) {
+      fireEvent.keyDown(button("Job"), { key: "F2" });
+      rename(typed, end);
+      expect(button("Job")).toBeInTheDocument();
+    }
+    await waitFor(() => expect(core.item("work")!.item).toMatchObject({ name: "Job" }));
+    // There is one calendar, called that.
+    await open("Calendar");
+    await open("Calendar");
+    expect(screen.queryByLabelText("Name")).toBeNull();
+  });
+
+  test("the browser's own menu comes only where text can be pasted", async () => {
+    setup(plannerState(withBoards()));
+    await open("Internship");
+    // False: it was stopped.
+    expect(fireEvent.contextMenu(button("House"))).toBe(false);
+    expect(fireEvent.contextMenu(screen.getByLabelText("Board name"))).toBe(true);
   });
 });
 
@@ -141,7 +171,9 @@ describe("changing the desktop", () => {
     key("y");
     expect(picked("Style")).toBe("Skyline");
     await open("Downloads");
+    await open("Downloads");
     key("z", screen.getByLabelText("Name"));
+    rename("", "Escape");
     // They are there only while there is something to take back, or to bring back.
     click("Undo");
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
@@ -169,26 +201,42 @@ describe("changing the desktop", () => {
     expect(parseFloat(zone.style.top)).toBeGreaterThan(top);
     fireEvent.keyDown(zone, { key: "Delete" });
     expect(screen.queryByTestId("frame-zone-1")).toBeNull();
-    expect(screen.getByText("Removed “Downloads”.")).toBeInTheDocument();
+    expect(screen.getByText("Removed “Downloads”. Its icons stay on your desktop.")).toBeInTheDocument();
     // What had the focus is gone; it doesn't start over at the top of the window.
-    expect(await row("My desktop")).toHaveFocus();
+    await waitFor(() => expect(button("My desktop")).toHaveFocus());
     const undo = within(screen.getByRole("status")).getByRole("button", { name: "Undo" });
     act(() => undo.focus());
     fireEvent.click(undo);
-    expect(await row("My desktop")).toHaveFocus();
+    await waitFor(() => expect(button("My desktop")).toHaveFocus());
+  });
+
+  test("the cross beside a name removes it, and what is open stays open unless it was that", async () => {
+    const core = setup(plannerState(withBoards()));
+    await open("Internship");
+    remove("House");
+    expect(screen.getByText("Removed “House” and its card.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Board name")).toHaveValue("Internship");
+    fireEvent.keyDown(button("Inbox"), { key: "Delete" });
+    expect(screen.getByText("Removed “Inbox”. Its icons stay on your desktop.")).toBeInTheDocument();
+    remove("Internship");
+    expect(screen.getByText("Removed “Internship” and its 4 cards.")).toBeInTheDocument();
+    expect(current()).toContain("My desktop");
+    await waitFor(() => expect(core.state.settings.layout.items.map((i) => i.item.kind).sort()).toEqual(["calendar", "iconZone"]));
+    // What isn't a component has none.
+    expect(screen.getAllByRole("button", { name: /^Remove / })).toHaveLength(2);
   });
 
   test("the calendar can be taken off and put back like any other component", async () => {
     setup();
-    await calendarOptions();
-    expect(screen.getByText("Your calendars and events are kept.")).toBeInTheDocument();
-    click("Remove from desktop");
+    await open("Calendar");
+    remove("Calendar");
+    expect(screen.getByText("The calendar is off your desktop. Your events are kept.")).toBeInTheDocument();
     expect(current()).toContain("My desktop");
     expect(screen.queryByTestId("frame-calendar")).toBeNull();
     // Its note has an Undo of its own.
     fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Undo" }));
     expect(await frame("calendar")).toBeInTheDocument();
-    expect(screen.queryByText("Removed the calendar.")).toBeNull();
+    expect(screen.queryByText(/^The calendar is off your desktop/)).toBeNull();
     key("y");
     await add(/^Calendar ?From/);
     expect(screen.getByTestId("calendar-stage")).toBeInTheDocument();
@@ -196,12 +244,12 @@ describe("changing the desktop", () => {
 
   test("a note's Undo goes once something else was changed, as it would undo that", async () => {
     setup(plannerState(twoZones()));
-    await open("Inbox");
-    click("Remove from desktop");
-    expect(screen.getByText("Removed “Inbox”.")).toBeInTheDocument();
+    await row("Inbox");
+    remove("Inbox");
+    expect(screen.getByText(/^Removed “Inbox”/)).toBeInTheDocument();
     await calendarOptions();
     pick("Style", "Skyline");
-    expect(screen.queryByText("Removed “Inbox”.")).toBeNull();
+    expect(screen.queryByText(/^Removed “Inbox”/)).toBeNull();
   });
 
   test("what was open and is then undone is no longer open", async () => {
@@ -220,6 +268,10 @@ describe("changing the desktop", () => {
     await add(/^Board/);
     expect(screen.getByText(/^Your desktop is full\. Make something smaller/)).toBeInTheDocument();
     expect(current()).toContain("Add a component");
+    // Room made right there, there is nothing left to say.
+    remove("All");
+    expect(screen.queryByText(/^Your desktop is full/)).toBeNull();
+    expect(current()).toContain("Add a component");
   });
 
   test("an empty desktop shows what can be added", async () => {
@@ -236,8 +288,8 @@ describe("icon zones", () => {
     await add(/^Icon zone/);
     expect(screen.getByText("Added an icon zone. The calendar made room for it.")).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveFocus();
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Games" } });
-    expect(await row("Games")).toBeInTheDocument();
+    rename("Games");
+    expect(await row("Games")).toHaveAttribute("aria-current", "page");
     // The icons of the zone that got narrower, or of a new one, move along.
     await waitFor(() => expect(core.calls).toEqual(["save", "place icons"]));
   });

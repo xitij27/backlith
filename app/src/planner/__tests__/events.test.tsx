@@ -2,9 +2,9 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { PlannedEvent } from "../../generated/PlannedEvent";
 import type { PlannerState } from "../../generated/PlannerState";
-import { happensOn, MY_EVENTS_FILE } from "../events";
+import { addDays, daysBetween, happensOn, MY_EVENTS_FILE } from "../events";
 import { Planner } from "../Planner";
-import { drag, fakeCore, open, options, plannerState } from "./fixture";
+import { doubleClick, drag, fakeCore, open, options, plannerState } from "./fixture";
 
 const CLIMBING: PlannedEvent = { title: "Climbing", date: "2026-11-26", start: "18:00", end: "19:00" };
 
@@ -31,10 +31,13 @@ async function setup(planned: PlannedEvent[] = [], state = withMine(planned), ex
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-11-25T13:40"), toFake: ["Date"] });
-  // jsdom lays nothing out: columns with an hours axis get one CSS px per minute, starting at y 0.
+  // jsdom lays nothing out: columns with an hours axis get 100 CSS px each beside each other, and one per minute, starting at y 0.
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-    const col = this as HTMLElement;
-    return col.dataset?.from ? new DOMRect(0, 0, 100, Number(col.dataset.to) - Number(col.dataset.from)) : new DOMRect(0, 0, 0, 0);
+    const el = this as HTMLElement;
+    const col = el.closest<HTMLElement>("[data-from]");
+    if (!col) return new DOMRect(0, 0, 0, 0);
+    const [start, end] = el === col ? [col.dataset.from, col.dataset.to] : [el.dataset.start ?? 0, el.dataset.end ?? 0];
+    return new DOMRect([...col.parentElement!.children].indexOf(col) * 100, Number(start) - Number(col.dataset.from), 100, Number(end) - Number(start));
   });
 });
 afterEach(() => {
@@ -45,6 +48,13 @@ afterEach(() => {
 const column = (date: string) => screen.getByTestId("calendar-stage").querySelector<HTMLElement>(`[data-date="${date}"]`)!;
 /** A press at `from` minutes after the column's first hour (7 am), let go at `to`. */
 const mark = (el: Element, from: number, to = from) => drag(el, [0, from], [0, to]);
+/** Drags the event called `title` on `date` by `days` and `minutes`: from its middle, or by its lower edge. */
+function carry(title: string, date: string, days: number, minutes: number, by: "middle" | "edge" = "middle") {
+  const event = within(column(date)).getByText(title).closest("[data-calendar]")!;
+  const { left, top, bottom } = event.getBoundingClientRect();
+  const y = by === "edge" ? bottom - 1 : (top + bottom) / 2;
+  drag(event, [left + 50, y], [left + 50 + days * 100, y + minutes]);
+}
 const box = () => screen.getByRole("dialog");
 /** A label around a list of choices holds their names too, so only its start is compared. */
 const field = (label: string) => within(box()).getByLabelText((text) => text.startsWith(label));
@@ -135,6 +145,128 @@ test("clicking one of your events changes or deletes it, and both can be undone"
   await waitFor(() => expect(saved(core)).toEqual([CLIMBING]));
 });
 
+test("a double-click opens the box as a click does, and on its buttons it is one press", async () => {
+  const core = await setup([CLIMBING]);
+  const mine = within(column("2026-11-26")).getByText("Climbing");
+  doubleClick(mine, 350, 690);
+  expect(screen.getByRole("dialog", { name: "Change event" })).toBeInTheDocument();
+  // While it is open, the first one beside it only closes it, and the second is the first one there.
+  doubleClick(column("2026-11-24"), 150, 120);
+  expect(screen.getByRole("dialog", { name: "New event" })).toBeInTheDocument();
+  press("Close without saving");
+  doubleClick(screen.getByRole("button", { name: "New event" }), 1190, 30);
+  set("Title", "Gym");
+  // Where the button was, the calendar comes to light: nothing is drawn there.
+  doubleClick(within(box()).getByRole("button", { name: "Add" }), 150, 200);
+  fireEvent.pointerDown(column("2026-11-24"), { clientX: 150, clientY: 200, pointerId: 1, pointerType: "mouse", button: 0 });
+  fireEvent.pointerUp(column("2026-11-24"), { clientX: 150, clientY: 200, pointerId: 1, pointerType: "mouse" });
+  expect(await screen.findByText("Added “Gym”.")).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(core.calls).toEqual(["events"]);
+});
+
+test("dragged, one of your events goes to that day and time, and Undo puts it back", async () => {
+  const core = await setup([CLIMBING]);
+  carry("Climbing", "2026-11-26", 1, -90);
+  expect(await screen.findByText("Moved “Climbing” to Fri 27, 16:30.")).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(saved(core)).toEqual([{ ...CLIMBING, date: "2026-11-27", start: "16:30", end: "17:30" }]);
+  fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Undo" }));
+  await waitFor(() => expect(saved(core)).toEqual([CLIMBING]));
+});
+
+test("by its lower edge it gets longer or shorter, on its own day", async () => {
+  const film: PlannedEvent = { title: "Film", date: "2026-11-24", start: "20:00", end: "22:00" };
+  const core = await setup([CLIMBING, film]);
+  carry("Climbing", "2026-11-26", 2, 32, "edge");
+  expect(await screen.findByText("“Climbing” now ends at 19:30.")).toBeInTheDocument();
+  expect(saved(core)).toEqual([{ ...CLIMBING, end: "19:30" }, film]);
+  // Never less than a step.
+  carry("Film", "2026-11-24", 0, -500, "edge");
+  await waitFor(() => expect(saved(core)[1]).toEqual({ ...film, end: "20:15" }));
+});
+
+test("while it is dragged, its new time shows there, and it is faint where it was until the calendar shows it moved", async () => {
+  await setup([CLIMBING]);
+  const event = within(column("2026-11-26")).getByText("Climbing").closest("[data-calendar]")!;
+  fireEvent.pointerDown(event, { clientX: 350, clientY: 690, pointerId: 1, pointerType: "mouse", button: 0 });
+  fireEvent.pointerMove(event, { clientX: 352, clientY: 691, pointerId: 1 });
+  expect(event).not.toHaveAttribute("data-held");
+  fireEvent.pointerMove(event, { clientX: 450, clientY: 630, pointerId: 1 });
+  const stage = screen.getByTestId("calendar-stage");
+  expect(within(stage).getByText("17:00 – 18:00").parentElement!.style.left).toBe("400px");
+  expect(event).toHaveAttribute("data-held");
+  fireEvent.pointerUp(event, { clientX: 450, clientY: 630, pointerId: 1 });
+  expect(within(stage).getByText("17:00 – 18:00")).toBeInTheDocument();
+  await waitFor(() => expect(within(stage).queryByText("17:00 – 18:00")).toBeNull());
+  expect(stage.querySelector("[data-held]")).toBeNull();
+});
+
+test("a repeating event goes with all its repeats, but one of every day only to another time", async () => {
+  const gym: PlannedEvent = { title: "Gym", date: "2026-11-05", start: "18:00", end: "19:00", repeat: "weekly", until: "2026-12-17", remind: 10 };
+  const pills: PlannedEvent = { title: "Pills", date: "2026-11-02", start: "08:00", end: "08:30", repeat: "daily" };
+  const core = await setup([gym, pills], withMine([{ ...gym, date: "2026-11-26" }, { ...pills, date: "2026-11-24" }]));
+  carry("Gym", "2026-11-26", -1, 0);
+  expect(await screen.findByText("Moved “Gym” to every Wed, 18:00.")).toBeInTheDocument();
+  expect(saved(core)[0]).toEqual({ ...gym, date: "2026-11-04", until: "2026-12-16" });
+  carry("Pills", "2026-11-24", 3, 0);
+  expect(await screen.findByText("“Pills” is on every day already.")).toBeInTheDocument();
+  expect(core.calls).toEqual(["events"]);
+  carry("Pills", "2026-11-24", 3, 60);
+  await waitFor(() => expect(saved(core)[1]).toEqual({ ...pills, start: "09:00", end: "09:30" }));
+});
+
+test("dragged past the end of the day it stops there, and an event until midnight keeps its hour", async () => {
+  const late: PlannedEvent = { title: "Film", date: "2026-11-24", start: "23:00", end: "23:59" };
+  const core = await setup([CLIMBING, late]);
+  carry("Climbing", "2026-11-26", 0, 900);
+  await waitFor(() => expect(saved(core)[0]).toEqual({ ...CLIMBING, start: "23:00", end: "23:59" }));
+  carry("Film", "2026-11-24", -5, -120);
+  await waitFor(() => expect(saved(core)[1]).toEqual({ ...late, start: "21:00", end: "22:00" }));
+});
+
+test("a drag that can't be saved goes back and says why, and one let go where it began changes nothing", async () => {
+  const core = await setup([CLIMBING], undefined, { savePlannedEvents: vi.fn(async () => Promise.reject("The disk is full.")) });
+  carry("Climbing", "2026-11-26", 1, 0);
+  expect(await screen.findByText("The disk is full.")).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByTestId("calendar-stage").querySelector(".slot-ghost")).toBeNull());
+  carry("Climbing", "2026-11-26", 0, 6);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(core.api.savePlannedEvents).toHaveBeenCalledTimes(1);
+});
+
+test("another calendar's event stays where it is: a drag over it draws a new one", async () => {
+  await setup();
+  carry("Standup", "2026-11-25", 0, 60);
+  expect(screen.getByRole("dialog", { name: "New event" })).toBeInTheDocument();
+});
+
+test("an event that starts at another time keeps its length", async () => {
+  await setup();
+  mark(column("2026-11-24"), 120, 210); // 9:00 – 10:30
+  const times = () => [field("Starts"), field("Ends")].map((f) => (f as HTMLInputElement).value);
+  set("Starts", "14:00");
+  expect(times()).toEqual(["14:00", "15:30"]);
+  // The day has no more than that left, but the length isn't forgotten.
+  set("Starts", "23:15");
+  expect(times()).toEqual(["23:15", "23:59"]);
+  set("Starts", "");
+  set("Starts", "08:00");
+  expect(times()).toEqual(["08:00", "09:30"]);
+  set("Ends", "10:00");
+  set("Starts", "09:00");
+  expect(times()).toEqual(["09:00", "11:00"]);
+});
+
+test("the box's cross closes it, and what was typed isn't saved", async () => {
+  const core = await setup();
+  mark(column("2026-11-24"), 120);
+  set("Title", "Never mind");
+  press("Close without saving");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(core.calls).toEqual([]);
+});
+
 test("clicking another calendar's event says whose it is, and offers to add one of your own there", async () => {
   await setup();
   mark(within(column("2026-11-25")).getByText("Standup"), 120);
@@ -142,6 +274,14 @@ test("clicking another calendar's event says whose it is, and offers to add one 
   expect(screen.getByText("“Standup”, 09:00 – 09:30, is from Work · Outlook. Change it there.")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Add my own here" }));
   expect([field("Day"), field("Starts"), field("Ends")].map((f) => (f as HTMLInputElement).value)).toEqual(["2026-11-25", "09:00", "09:30"]);
+});
+
+test("an event from a file, or a chatbot's answer, has no other place to be changed", async () => {
+  const state = withMine([]);
+  state.settings.calendars.find((c) => c.id === "work")!.kind = { kind: "schedule", file: "work.json" };
+  await setup([], state);
+  mark(within(column("2026-11-25")).getByText("Standup"), 120);
+  expect(screen.getByText(/is from Work · Outlook\. To change it, add that calendar again\.$/)).toBeInTheDocument();
 });
 
 test("a deadline has one time, when it is due", async () => {
@@ -238,7 +378,8 @@ test("the coming weeks can be looked at, while the desktop shows this one", asyn
   fireEvent.click(screen.getByRole("button", { name: "Later week" }));
   await waitFor(() => expect(week()[1]).toBe(1));
   expect(screen.getByRole("button", { name: "Earlier week" })).toBeInTheDocument();
-  for (let i = 0; i < 7; i++) fireEvent.click(screen.getByRole("button", { name: "Later week" }));
+  // Pressed quickly one after the other, each counts here.
+  for (let i = 0; i < 7; i++) fireEvent.click(screen.getByRole("button", { name: "Later week" }), { detail: i + 1 });
   // Eight weeks are fetched ahead.
   expect(screen.getByRole("button", { name: "Later week" })).toBeDisabled();
   // Back on the desktop it is this week again.
@@ -261,6 +402,12 @@ test("with another number of days, looking ahead goes by those days", async () =
   expect(screen.getByText("25 – 27 November")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Later days" }));
   expect(screen.getByRole("button", { name: "Earlier days" })).toBeInTheDocument();
+});
+
+test("days are counted by the calendar, also over a clock change", () => {
+  expect(addDays("2026-10-24", 2)).toBe("2026-10-26");
+  expect(addDays("2027-01-01", -1)).toBe("2026-12-31");
+  expect([daysBetween("2026-10-24", "2026-10-26"), daysBetween("2027-03-29", "2027-03-27")]).toEqual([2, -2]);
 });
 
 // The same cases as repeats_every_day_week_or_month_from_its_date in crates/backlith-core/tests/schedule.rs.

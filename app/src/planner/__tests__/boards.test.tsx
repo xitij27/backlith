@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import type { BoardColumn } from "../../generated/BoardColumn";
 import { asColumns, asList } from "../cards";
 import { Planner } from "../Planner";
-import { columns, fakeCore, open, options, plannerState, withBoards } from "./fixture";
+import { columns, drag, fakeCore, open, plannerState, withBoards } from "./fixture";
 
 /** The planner with two boards on the desktop, one of them open. */
 async function setup(name: string, house?: BoardColumn[]) {
@@ -101,12 +101,7 @@ describe("dragging", () => {
     });
   });
   afterEach(() => void vi.restoreAllMocks());
-  const drop = (name: string, x: number, y: number) => {
-    const card = screen.getByRole("button", { name }).closest("[data-card]")!;
-    fireEvent.pointerDown(card, { pointerId: 1, pointerType: "mouse", button: 0, clientX: 10, clientY: 10 });
-    fireEvent.pointerMove(card, { pointerId: 1, pointerType: "mouse", clientX: x, clientY: y });
-    fireEvent.pointerUp(card, { pointerId: 1, pointerType: "mouse", clientX: x, clientY: y });
-  };
+  const drop = (name: string, x: number, y: number) => drag(screen.getByRole("button", { name }).closest("[data-card]")!, [10, 10], [x, y]);
 
   test("a card goes where it is let go: before the card whose upper half that is, or last", async () => {
     await setup("Internship");
@@ -116,6 +111,18 @@ describe("dragging", () => {
     expect(cards("Doing")).toEqual(["Email Sam", "Report", "Slides"]);
     drop("Email Sam", 150, 300);
     expect(cards("Doing")).toEqual(["Report", "Slides", "Email Sam"]);
+  });
+
+  test("one after the other can be dragged from the same place", async () => {
+    await setup("Internship");
+    const at = (x: number, y: number) => ({ pointerId: 1, pointerType: "mouse", button: 0, clientX: x, clientY: y });
+    for (const name of ["Report", "Email Sam"]) {
+      const card = screen.getByRole("button", { name }).closest("[data-card]")!;
+      fireEvent.pointerDown(card, at(10, 10));
+      fireEvent.pointerMove(card, at(150, 300));
+      fireEvent.pointerUp(card, at(150, 300));
+    }
+    expect([cards("To do"), cards("Doing")]).toEqual([[], ["Slides", "Report", "Email Sam"]]);
   });
 
   test("off the board, beside itself or after a shaky click, it stays where it was", async () => {
@@ -183,10 +190,7 @@ describe("as one list", () => {
 
   test("a board keeps what's to do, without a heading, and Undo brings the rest back", async () => {
     const { saved } = await setup("Internship");
-    options();
-    expect(screen.getByRole("button", { name: "Columns" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("One list shows only what's to do, so the card that is done would go.")).toBeInTheDocument();
-    look("One list");
+    look("Make it one list");
     expect(screen.queryByLabelText("Column name")).toBeNull();
     expect(screen.queryByDisplayValue("To do")).toBeNull();
     expect(cards("Cards")).toEqual(["Report", "Email Sam", "Slides"]);
@@ -198,18 +202,25 @@ describe("as one list", () => {
 
   test("a card that is ticked off goes, and can come back", async () => {
     await setup("Internship");
-    options();
-    look("One list");
+    look("Make it one list");
     fireEvent.click(screen.getByRole("checkbox", { name: "Report" }));
     expect(cards("Cards")).toEqual(["Email Sam", "Slides"]);
     fireEvent.click(within(screen.getByText("Done: “Report”.").closest("div")!).getByRole("button", { name: "Undo" }));
     expect(cards("Cards")).toEqual(["Report", "Email Sam", "Slides"]);
   });
 
+  test("a double-click ticks off one card, not the next one too", async () => {
+    await setup("Internship");
+    look("Make it one list");
+    // The next card moves up into its row, so the second click lands on that.
+    fireEvent.click(screen.getByRole("checkbox", { name: "Report" }), { detail: 1 });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Email Sam" }), { detail: 2 });
+    expect(cards("Cards")).toEqual(["Email Sam", "Slides"]);
+  });
+
   test("cards are added at its end", async () => {
     await setup("House");
-    options();
-    look("One list");
+    look("Make it one list");
     // Nothing was done, so nothing is lost and there is nothing to say.
     expect(screen.queryByText(/is one list now/)).toBeNull();
     add("Cards");
@@ -218,7 +229,11 @@ describe("as one list", () => {
     expect(cards("Cards")).toEqual(["Laundry", "Vacuum"]);
   });
 
-  test("back in columns, its cards are what's to do", () => {
+  test("back in columns, its cards are what's to do", async () => {
+    const { saved } = await setup("House", columns(["Laundry"], ["Vacuum"], []));
+    look("Make it one list");
+    look("Use columns");
+    await waitFor(() => expect(saved("home")).toEqual(columns(["Laundry", "Vacuum"], [], [])));
     const board = { name: "House", columns: columns(["Laundry"], ["Vacuum"], ["Rent"]) };
     expect(asColumns(asList(board)).columns).toEqual(columns(["Laundry", "Vacuum"], [], []));
   });

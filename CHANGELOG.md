@@ -4,15 +4,22 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 
 ## Not released yet — a quieter window
 
-- **Much less on the screen at once.** Around the open calendar there are 11 things to press instead of 20, and 19 words instead of 63. The list on the left is all that is always there.
+- **Much less on the screen at once.** Around the open calendar there are 12 things to press instead of 20, and 19 words instead of 63. The list on the left is all that is always there.
 - **The red light behind the screen is gone,** and so are the frame, the floor and the line of help. The window has one calm background, in light and in dark.
-- **Options open when you ask for them.** The open calendar or board has "Options" in its row: which calendars show, the style and the days, or one list or columns.
+- **An × beside a name takes it off your desktop,** and Undo brings it back. There is no "Remove from desktop" to look for any more.
+- **To rename a board or an icon zone, click its name in the list once more,** as in a Windows folder. F2 and Delete work there too.
+- **Your own events can be dragged:** to another time or day, or by the lower edge to make them longer or shorter. And when you change when one starts, its end goes along.
+- **A double-click does what a click does.** On an event it opened the box and closed it again, and on a card's × it deleted the next card too.
+- **Your calendars are ticked on and off** by a box in their own colour. Click a name to change it or its colour; the × beside it removes the calendar.
+- **Options open when you ask for them.** The open calendar has "Options" in its row: which calendars show, the style and the days. A board turns into one list, or back, with a button beside its name.
+- **The event box has an ×** that closes it without saving.
 - **The open calendar shows just your days:** without how full each is, and with every second hour. Your wallpaper stays as it was.
 - **Adding an event asks for a title, a day and two times.** Repeats, reminders and deadlines are behind one line.
 - **Add a component › Calendar** connects another calendar. The background is in Settings.
 - Undo and Redo are there only when there is something to undo, and "On your desktop" shows for a moment after a change.
 - A calendar that can't be reached is marked in the list on the left.
 - New event in the night starts at 9 am, not at the next hour.
+- A right click no longer brings up the browser's menu, except in text fields.
 
 ## 1.5.0 — components, no more Apply, and a look of its own (28 December 2026)
 

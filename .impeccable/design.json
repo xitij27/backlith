@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-28T23:52:21+00:00",
+  "generatedAt": "2026-12-29T03:29:47+00:00",
   "title": "Design System: Backlith",
   "extensions": {
     "colorMeta": {
@@ -66,38 +66,6 @@
           "#9ea5b3",
           "#c3c9d6",
           "#e9eff9"
-        ]
-      },
-      "knob": {
-        "role": "neutral",
-        "displayName": "Knob",
-        "cssVar": "--knob",
-        "canonical": "#ffffff",
-        "tonalRamp": [
-          "#0b0b0b",
-          "#252525",
-          "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
-          "#eeeeee"
-        ]
-      },
-      "knob-dark": {
-        "role": "neutral",
-        "displayName": "Knob (dark)",
-        "cssVar": "--knob",
-        "canonical": "#3d485a",
-        "tonalRamp": [
-          "#080b11",
-          "#20252f",
-          "#3b424f",
-          "#586272",
-          "#778397",
-          "#9ba6b7",
-          "#c0cad9",
-          "#e7effc"
         ]
       },
       "text": {
@@ -624,7 +592,7 @@
       },
       "strong": {
         "displayName": "Strong",
-        "purpose": "The coral button, and the chosen one of two."
+        "purpose": "The coral button."
       },
       "caption": {
         "displayName": "Caption",
@@ -698,8 +666,8 @@
       "name": "Sidebar Row",
       "kind": "nav",
       "refersTo": "nav-row-open",
-      "description": "One place in the sidebar; the open one has a grey ground and the way to its options.",
-      "html": "<div class=\"ds-row\"><button aria-current=\"page\">Calendar</button><button class=\"ds-opt\">Options</button></div>",
+      "description": "One place in the sidebar; the open one has a grey ground, the way to its options and its cross.",
+      "html": "<div class=\"ds-row\"><button aria-current=\"page\">Calendar</button><button class=\"ds-opt\">Options</button><button class=\"ds-opt\" aria-label=\"Remove Calendar\">✕</button></div>",
       "css": ".ds-row { display: flex; width: 224px; min-height: 40px; border-radius: 10px; background: var(--fill-hover); } .ds-row button { padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--text); font: 14px/20px var(--font); text-align: left; } .ds-row button:first-child { flex: 1; } .ds-row .ds-opt { color: var(--text-2); } .ds-row .ds-opt:hover { color: var(--text); } .ds-row button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }"
     },
     {
@@ -729,12 +697,12 @@
   ],
   "narrative": {
     "northStar": "A Quiet Room",
-    "overview": "The user's screen, or the one thing opened from it, on an empty wall. A short list on the left, and nothing else until it is needed.\n\nIt replaced \"The Slab\" after one day in use (28 to 29 December 2026): a red light behind the screen, a frame, a floor, a line of help, and every option of what was open always in sight. The author, looking at it on their own PC: \"theres a lot of stuff on the screen and it is overwhelming for the eyes. Can you make it simpler\". Before that the window had followed Windows 11's Fluent design (2 to 28 December). What stays from both: it behaves as a Windows app does, with the system's light or dark mode, its contrast themes and its icon font.\n\nThe measure is how much there is to take in. The open calendar had 20 things to press, 28 separate texts and 63 words around it; it has 11, 11 and 19. New things have to be worth making that number go up.",
+    "overview": "The user's screen, or the one thing opened from it, on an empty wall. A short list on the left, and nothing else until it is needed.\n\nIt replaced \"The Slab\" after one day in use (28 to 29 December 2026): a red light behind the screen, a frame, a floor, a line of help, and every option of what was open always in sight. The author, looking at it on their own PC: \"theres a lot of stuff on the screen and it is overwhelming for the eyes. Can you make it simpler\". Before that the window had followed Windows 11's Fluent design (2 to 28 December). What stays from both: it behaves as a Windows app does, with the system's light or dark mode, its contrast themes and its icon font.\n\nThe measure is how much there is to take in. The open calendar had 20 things to press, 28 separate texts and 63 words around it; it has 12, 11 and 19. New things have to be worth making that number go up.",
     "keyCharacteristics": [
       "One flat ground for the whole window. No gradients, frames, dividers or shadows, except under what floats and will go again.",
       "What isn't needed right now isn't there: options until they are asked for, Undo until there is something to undo, a message while it is news.",
       "One coral button at most. Everything else is grey on grey.",
-      "Things are changed where they are seen, at once.",
+      "Things are changed where they are seen, at once, and the way they are elsewhere in Windows.",
       "Every colour is a custom property, so a theme is an override block."
     ],
     "rules": [
@@ -764,6 +732,21 @@
         "section": "layout"
       },
       {
+        "name": "The On The Thing Rule",
+        "body": "What can be done to a thing is on the thing, and works as it does elsewhere: a cross beside a name takes away what it stands beside, a click on the name of what is open lets you type it, an event is dragged to another time and by its lower edge to another length, a calendar has a box in its colour. Never an option that names the action somewhere else. \"instead of showing a separate option to remove from desktop, just add an x button beside the component name. These are some intuitive things which you can figure out by yourself\" (the author, 29 December 2026).",
+        "section": "layout"
+      },
+      {
+        "name": "The Undo Or Ask Rule",
+        "body": "What Undo can bring back goes at once, and the note says what went with it and what stays. Only what can't be brought back asks first, right where it was pressed, with the focus on the safe answer: a calendar's link, and all of one's own events.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Press Rule",
+        "body": "Many people double-click everything. The second press of a double-click counts nowhere but on the weeks and Undo, which are pressed several times in a row.",
+        "section": "layout"
+      },
+      {
         "name": "The Equals Rule",
         "body": "Every component gets the same row, opens the same way and is added and removed in the same way.",
         "section": "layout"
@@ -782,6 +765,7 @@
     "dos": [
       "Do count what is on the screen before and after a change, and take something away for what is added.",
       "Do let a change happen where it is seen, at once, and offer Undo. Nothing waits for an Apply.",
+      "Do ask of every control: what would someone try first, who knows Windows but not Backlith? That has to work.",
       "Do say what is true of the real desktop: \"On your desktop\" comes once the wallpaper has been drawn, not once it was sent.",
       "Do reference a custom property for every colour, and give a new one a value for both modes.",
       "Do keep text at 4.5:1 or more, and look at the window in a Windows contrast theme: fills go away there.",
@@ -789,6 +773,7 @@
     ],
     "donts": [
       "Don't show an option, a status or a line of help all the time because it is useful sometimes.",
+      "Don't list an action as an option when it can stand beside what it changes.",
       "Don't add navigation outside the sidebar's list, or give one component a place the others don't have.",
       "Don't open a dialog over the window. A question goes where it was raised.",
       "Don't bring decoration back: no light, no frame, no pictures in the options, no second accent.",

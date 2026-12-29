@@ -6,8 +6,6 @@ colors:
   ground-dark: "#171c25"
   raised: "#ffffff"
   raised-dark: "#222936"
-  knob: "#ffffff"
-  knob-dark: "#3d485a"
   text: "#1b212c"
   text-dark: "#e9ecf1"
   text-2: "#565f6e"
@@ -108,6 +106,15 @@ components:
     height: "40px"
   nav-row-open:
     backgroundColor: "{colors.fill-hover}"
+  cross:
+    backgroundColor: "transparent"
+    textColor: "{colors.text-2}"
+    rounded: "8px"
+    width: "32px"
+    height: "32px"
+  cross-hover:
+    backgroundColor: "{colors.fill-press}"
+    textColor: "{colors.text}"
   switch-on:
     backgroundColor: "{colors.text}"
     width: "42px"
@@ -142,13 +149,13 @@ The user's screen, or the one thing opened from it, on an empty wall. A short li
 
 It replaced "The Slab" after one day in use (28 to 29 December 2026): a red light behind the screen, a frame, a floor, a line of help, and every option of what was open always in sight. The author, looking at it on their own PC: "theres a lot of stuff on the screen and it is overwhelming for the eyes. Can you make it simpler". Before that the window had followed Windows 11's Fluent design (2 to 28 December). What stays from both: it behaves as a Windows app does, with the system's light or dark mode, its contrast themes and its icon font.
 
-The measure is how much there is to take in. The open calendar had 20 things to press, 28 separate texts and 63 words around it; it has 11, 11 and 19. New things have to be worth making that number go up.
+The measure is how much there is to take in. The open calendar had 20 things to press, 28 separate texts and 63 words around it; it has 12, 11 and 19. New things have to be worth making that number go up.
 
 **Key Characteristics:**
 - One flat ground for the whole window. No gradients, frames, dividers or shadows, except under what floats and will go again.
 - What isn't needed right now isn't there: options until they are asked for, Undo until there is something to undo, a message while it is news.
 - One coral button at most. Everything else is grey on grey.
-- Things are changed where they are seen, at once.
+- Things are changed where they are seen, at once, and the way they are elsewhere in Windows.
 - Every colour is a custom property, so a theme is an override block.
 
 ## Colors
@@ -173,7 +180,7 @@ Greys, and coral once.
 ## Typography
 
 **Display Font:** Space Grotesk 600 (bundled), for one heading at most: a question ("Where is your calendar?") or a board's name.
-**Body Font:** Inter 400 (bundled) for everything else; 600 only on the coral button and the chosen one of two.
+**Body Font:** Inter 400 (bundled) for everything else; 600 only on the coral button.
 **Icon Font:** Segoe Fluent Icons (Segoe MDL2 Assets on Windows 10), from Windows.
 
 Heading 24/30, the title of an event being typed 19/26, body 14/20, caption 12.5/17. No other sizes.
@@ -185,10 +192,16 @@ Heading 24/30, the title of an event being typed 19/26, body 14/20, caption 12.5
 
 A fixed desktop window (1280 x 820 by default, 900 x 600 at least), in two parts on one ground:
 
-1. **The sidebar**, 248 px: My desktop, the components, "Add a component", and Settings at the bottom. The open calendar or board has the word "Options" at the end of its row. Its options come under the list when it is pressed, and go with Escape or another row.
+1. **The sidebar**, 248 px: My desktop, the components, "Add a component", and Settings at the bottom. The open component has a cross at the end of its row, and the calendar the word "Options" before it. The options come under the list when it is pressed, and go with Escape or another row.
 2. **The stage**, the rest: 64 px for the few controls of what is open, then the thing itself, 32 px from every other side. The screen keeps its shape and stands in the middle. The calendar fills the stage. A board is at most 1240 px wide, as one list 560 px.
 
 **The One Way Around Rule.** The sidebar's list is how you get anywhere. No second set of tabs, modes or menus to switch what the window does (the author's decision, 28 December 2026).
+
+**The On The Thing Rule.** What can be done to a thing is on the thing, and works as it does elsewhere: a cross beside a name takes away what it stands beside, a click on the name of what is open lets you type it, an event is dragged to another time and by its lower edge to another length, a calendar has a box in its colour. Never an option that names the action somewhere else. "instead of showing a separate option to remove from desktop, just add an x button beside the component name. These are some intuitive things which you can figure out by yourself" (the author, 29 December 2026).
+
+**The Undo Or Ask Rule.** What Undo can bring back goes at once, and the note says what went with it and what stays. Only what can't be brought back asks first, right where it was pressed, with the focus on the safe answer: a calendar's link, and all of one's own events.
+
+**The One Press Rule.** Many people double-click everything. The second press of a double-click counts nowhere but on the weeks and Undo, which are pressed several times in a row.
 
 **The Equals Rule.** Every component gets the same row, opens the same way and is added and removed in the same way.
 
@@ -207,22 +220,22 @@ Flat. Only what floats and will go again has a shadow (`--shadow`): the event bo
 ## Components
 
 ### Buttons
-36 px high. **Main:** coral, one per screen. **Quiet:** text alone, a grey ground on hover; nearly all buttons. **Square:** a glyph alone, always named for screen readers. **Plain:** a grey ground, for a state that asks for something ("Backlith is off. Switch it on"). Disabled is 40% opaque, but what can't be used is better left out.
+36 px high. **Main:** coral, one per screen. **Quiet:** text alone, a grey ground on hover; nearly all buttons. **Square:** a glyph alone, always named for screen readers. **Cross:** a small glyph beside a name. In a list it shows only under the pointer and on what is open, so there are one or two in sight and not a column of them. **Plain:** a grey ground, for a state that asks for something ("Backlith is off. Switch it on"). Disabled is 40% opaque, but what can't be used is better left out.
 
 ### The sidebar's rows
-40 px, a grey glyph and the name. The open one has a grey ground. A second click of a double-click does nothing.
+40 px, a grey glyph and the name. The open one has a grey ground and its cross. As in a Windows folder, a click on the name of the open one or F2 turns it into a field, where Enter keeps what was typed and Escape doesn't, and Delete removes it. A new icon zone starts that way; a new board has its name typed on the board.
 
 ### Options
-Lists to pick from rather than pictures, as the stage beside them shows a change at once. "More options" keeps the rarest behind one line. "Remove from desktop" is last and says what goes or stays. A menu that repeats down a list has no box until the pointer is on it. What goes on below fades out.
+Only the calendar has any. Its calendars come first: a box in the calendar's colour shows or hides it, a click on its name lets you type it and pick the colour, and the cross removes it. Then lists to pick from rather than pictures, as the stage beside them shows a change at once. "More options" keeps the rarest behind one line. A menu that repeats down a list has no box until the pointer is on it. What goes on below fades out.
 
 ### The screen (signature component)
 The user's own screen, drawn true with its taskbar and with its icons where they really are. Nothing lies over it at rest. Under the pointer a component gets a `mark` frame, handles and a tag with its name and a pencil: a click opens it, a drag moves it, any edge resizes it. By keyboard, Tab reaches each component; Enter opens it, the arrow keys move it, with Shift they resize it, and Delete removes it.
 
 ### The calendar, open
-Drawn plainly (`plain` in `CalendarBlock`): without how full each day is, which is for glancing at the wallpaper, and with every second hour. A click on a day adds an hour's event there and a drag picks the time. The event box asks for a title, a day and two times; repeats, reminders and deadlines are behind one line, which is open when the event has one of them.
+Drawn plainly (`plain` in `CalendarBlock`): without how full each day is, which is for glancing at the wallpaper, and with every second hour. A click on a day adds an hour's event there and a drag picks the time. One's own event is dragged to another time or day in steps of 15 minutes, or by its lower edge to another length; meanwhile it is faint where it was, and a `mark` shows the new time. A repeating one goes with all its repeats. The event box asks for a title, a day and two times; repeats, reminders and deadlines are behind one line, which is open when the event has one of them. An event that starts at another time keeps its length. A click elsewhere keeps what was typed; Escape and the cross in the corner don't.
 
 ### A board, open
-Its name, and rows of a circle and a text. No boxes around cards; the one under the pointer gets a ground and a cross. Every part is changed in place. The card in hand leaves the list, and a dashed gap shows where it will go.
+Its name with "Make it one list" or "Use columns" across from it, and rows of a circle and a text. No boxes around cards; the one under the pointer gets a ground and a cross. Every part is changed in place. The card in hand leaves the list, and a dashed gap shows where it will go.
 
 ### Messages
 "Updating your desktop" while it is, "On your desktop" for two seconds, and then nothing. Notes with an Undo stay for 8 seconds. What went wrong stays, with "Try again".
@@ -235,6 +248,7 @@ One question and a plain list. Only the way over an AI chatbot has a caption, as
 ### Do:
 - **Do** count what is on the screen before and after a change, and take something away for what is added.
 - **Do** let a change happen where it is seen, at once, and offer Undo. Nothing waits for an Apply.
+- **Do** ask of every control: what would someone try first, who knows Windows but not Backlith? That has to work.
 - **Do** say what is true of the real desktop: "On your desktop" comes once the wallpaper has been drawn, not once it was sent.
 - **Do** reference a custom property for every colour, and give a new one a value for both modes.
 - **Do** keep text at 4.5:1 or more, and look at the window in a Windows contrast theme: fills go away there.
@@ -242,6 +256,7 @@ One question and a plain list. Only the way over an AI chatbot has a caption, as
 
 ### Don't:
 - **Don't** show an option, a status or a line of help all the time because it is useful sometimes.
+- **Don't** list an action as an option when it can stand beside what it changes.
 - **Don't** add navigation outside the sidebar's list, or give one component a place the others don't have.
 - **Don't** open a dialog over the window. A question goes where it was raised.
 - **Don't** bring decoration back: no light, no frame, no pictures in the options, no second accent.

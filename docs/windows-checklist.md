@@ -18,7 +18,9 @@ Before you start: note the Windows version and system type (Settings › System 
 - [ ] Drag and resize the calendar and a zone on My desktop. **Expect:** they snap to the icon grid, can't overlap, and stay above the taskbar. The real desktop follows within about a second, the icons with their zone. The window says "Updating your desktop" until then, and "On your desktop" for a moment when it's done.
 - [ ] Click the calendar, a board and an icon zone, on the picture and in the sidebar, then Add a component, Settings and My desktop. **Expect:** each opens with one click, and the change is smooth. A plain click moves nothing.
 - [ ] Undo and redo the last few changes with the buttons, which are there once there is something to undo, and with Ctrl+Z and Ctrl+Y. **Expect:** the desktop follows each time.
-- [ ] Open the calendar and choose Options › Remove from desktop. **Expect:** the wallpaper has no calendar, and a reminder still shows. Add it again with Add a component: it is back with all its calendars.
+- [ ] Press the × beside "Calendar" in the sidebar. **Expect:** the wallpaper has no calendar, and a reminder still shows. Add it again with Add a component: it is back with all its calendars.
+- [ ] Click the name of the open icon zone or board once more, type another and press Enter. **Expect:** it is renamed in the list and on the wallpaper. A double-click only opens it.
+- [ ] Right-click anywhere, and in a text field. **Expect:** the browser's menu (Refresh, Print) comes only in the text field, with Paste.
 - [ ] Add a component › Calendar › Google Calendar › "Open Google Calendar's settings", and the same for Outlook. **Expect:** the page opens in your own browser, and the steps match what it shows.
 - [ ] Paste a real secret ICS address. **Expect:** it connects by itself and says how many events it has; it's stored in Credential Manager, not in `%APPDATA%\Backlith\settings.json`. Try a very long link too.
 - [ ] Add a component › Calendar › A calendar file: drop a timetable from Explorer onto the page (`schemas/schedule-v1.example.json`), and choose a broken one. **Expect:** the good one shows in the week; the broken one gives exact errors.
@@ -30,10 +32,12 @@ Before you start: note the Windows version and system type (Settings › System 
 
 - [ ] Open the calendar and add an event two minutes from now that reminds you "At the time". **Expect:** as that minute starts, a Windows notification with the title and "Now", which stays until you press Snooze or Dismiss. Snooze brings it back.
 - [ ] Add one that repeats every day with a reminder a few minutes from now, quit Backlith from the tray, wait until it has passed, and start Backlith. **Expect:** the reminder shows with "… minutes ago", once; quitting and starting again doesn't repeat it.
+- [ ] Drag one of your own events to another day and time, then its lower edge down, by mouse and, on a touchscreen, by finger. **Expect:** the pointer says beforehand what it will do, the new time shows as you drag, and the wallpaper follows. Undo puts it back.
+- [ ] Double-click an event, an empty hour, "New event", and a card's ×. **Expect:** the same as a single click: the box stays open, and one card goes, not two. Try it with a slower double-click set in Windows too.
 - [ ] Click a later repeat of that event. **Expect:** the box shows its first day; "Delete every repeat" removes them all, and Undo brings them back.
 - [ ] Add three boards, and give each a name and a card. **Expect:** they sit under each other beside the calendar, on the wallpaper too, with their cards, and the icons stay out of them.
 - [ ] Open a board, type three cards, tick one off and drag another by mouse and, on a touchscreen, by finger. **Expect:** the wallpaper follows within seconds.
-- [ ] Options › One list. **Expect:** on the wallpaper too, the cards stand right under the board's name, without "To do". A card that is ticked off goes, and Undo brings it back.
+- [ ] Make it one list, beside the board's name. **Expect:** on the wallpaper too, the cards stand right under the board's name, without "To do". A card that is ticked off goes, and Undo brings it back.
 
 - [ ] Connect an AI agent as the README says, with the planner closed, and ask it for a board with three cards and an event with a reminder. **Expect:** the wallpaper shows them within seconds. With the planner open, the agent says to close it first; with Backlith quit, that it isn't running.
 - [ ] Open the planner with a click on the tray icon the moment the agent has changed something, while the wallpaper is being redrawn. Try it a few times. **Expect:** the planner opens each time, and the tray keeps answering. A right click shows the menu.
