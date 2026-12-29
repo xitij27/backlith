@@ -48,7 +48,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - **Your calendars are ticked on and off** by a box in their own colour. Click a name to change it or its colour; the × beside it removes the calendar.
 - **Options open when you ask for them.** The open calendar has "Options" in its row: which calendars show, the style and the days.
 - **A double-click does what a click does.** On an event it opened the box and closed it again, and on a card's × it deleted the next card too. **A right click** opens an event, a card or a component, and no longer the browser's menu.
-- **The open calendar shows just your days:** without how full each is, and with every second hour. Your wallpaper stays as it was.
+- **The open calendar shows just your days:** without how full each is, and with every second hour. Your wallpaper still shows both.
 - Add a component › Calendar connects another calendar. The background is in Settings. Undo and Redo are there only when there is something to undo. A calendar that can't be reached is marked in the list on the left.
 - The event box has an × that closes it without saving, and in a small window its buttons stay in sight.
 - **Fixed: a minimised planner didn't come back** with a click on the tray icon.
