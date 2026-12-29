@@ -1582,6 +1582,17 @@ Rulings (Claude):
 - **Picking the calendar's own colour is having none,** so such an event changes along with its calendar.
 - Only for calendars in Backlith's own format; events from links have their calendar's colour.
 
+## What someone new would try (29 December 2026)
+
+At the end of the night Claude went through the window once more from the first start on, trying what one does elsewhere. Four things did nothing or the wrong thing, and now work:
+
+- **The calendar can go to any week.** It stopped eight weeks ahead and never went back, which is too little to plan a semester. The dates over it are a button now, as in Outlook, and open Windows' own list of days. Underneath, the core shows the screen around a day instead of counting screens from today, which is less code (`shown_days`).
+- **A pasted list becomes a card for each line,** as Trello offers. Bullets, numbers and ticks go; "by Friday" is read in each line. One Undo takes all of them back.
+- **A right click opens what it is on.** No menu of its own: the box, the card and the open row already have everything such a menu would. It used to be dead.
+- **Ctrl+N is N.**
+
+Looked at and left: public holidays by country, a week that begins on Sunday, dropping a file anywhere on the window, and a menu on the right button.
+
 ## Up next, a countdown and notes (29 December 2026)
 
 The author, on 28 December: "calendar, boards, and so many other things which you have they're supposed to be available as different options, like widgets, you know". Of what was considered (`docs/feature-audit.md`, plan 3, and what student planners do), these three are useful from the first minute, need no account and no network, and read at a glance from a picture. Power Planner's tile shows the next class with its room; "now and next" was already second on Claude's list from the audit, and countdowns are what Momentum asks money for.

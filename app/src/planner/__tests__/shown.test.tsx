@@ -64,6 +64,9 @@ test("a new event can be added from Up next, also with the key N", async () => {
   fireEvent.keyDown(field("Title"), { key: "Escape" });
   fireEvent.click(screen.getByRole("button", { name: "New event" }));
   expect(field("Title")).toHaveFocus();
+  fireEvent.keyDown(field("Title"), { key: "Escape" });
+  fireEvent.keyDown(document.body, { key: "n", ctrlKey: true });
+  expect(field("Title")).toHaveFocus();
 });
 
 test("a new countdown asks right away what to, and a name and a day are enough", async () => {

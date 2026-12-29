@@ -21,14 +21,14 @@ import { Connect } from "./Connect";
 import { Desk, errorText } from "./desk";
 import { AddDetails, CalendarDetails, isKind, SettingsDetails, ZoneDetails } from "./Details";
 import { EventCard, type Draft } from "./EventCard";
-import { addDays, change, countsByItself, daysBetween, endOf, isMine, isoDate, isSeries, isStay, LAST_MINUTE, once, shift, toMinute, toTime, whenIs, type Edit, type Scope } from "./events";
+import { addDays, change, countsByItself, daysBetween, endOf, isMine, isoDate, isSeries, isStay, LAST_MINUTE, once, shift, toMinute, toTime, turn, whenIs, type Edit, type Scope } from "./events";
 import { itemName, ONLY_ONE, withItem, withNew, without, type Kind } from "./kinds";
 import { NoteEditor } from "./NoteEditor";
 import { nextColor } from "./palette";
 import { SAMPLE_CALENDAR, sampleWeek } from "./sample";
 import { ShownEvents } from "./ShownEvents";
 import { Sidebar, type View } from "./Sidebar";
-import { GLYPH, Icon, ToastBar, type Toast } from "./ui";
+import { GLYPH, Icon, PickDay, ToastBar, type Toast } from "./ui";
 import { CLICK_PX } from "./usePointerDrag";
 import { Welcome } from "./Welcome";
 
@@ -40,8 +40,6 @@ const PAD_PX = 32;
 const DOUBLE_CLICK_MS = 500;
 /** What a component is called when it is added. */
 const A_NEW: Record<Kind, string> = { calendar: "a calendar", upNext: "Up next", countdown: "a countdown", board: "a board", note: "a note", iconZone: "an icon zone" };
-/** How far ahead the calendar can look. */
-const MAX_DAYS_AHEAD = 56;
 
 /** Makes a change that swaps what is on the stage: the one grows out of the other. jsdom has no view transitions, so tests see the plain change. */
 function smoothly(change: () => void) {
@@ -78,8 +76,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const [connecting, setConnecting] = useState(false);
   /** Whether the open calendar's options show. */
   const [options, setOptions] = useState(false);
-  /** The open calendar can look at later days, this many screens on. The desktop always shows its own. */
-  const [ahead, setAhead] = useState(0);
+  /** The open calendar can look at any other days, those around this one. The desktop always shows its own. */
+  const [around, setAround] = useState<string | null>(null);
   const [noRoom, setNoRoom] = useState<Kind | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   /** The event in the box as it is being changed, to mark on the calendar. */
@@ -115,9 +113,15 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   }, [api, desk]);
 
   // Files can be dropped onto the page for adding a calendar. Anywhere else, the web view would open them in place of the planner.
-  // Its own menu for the right button, with Refresh and Print, only helps in a text field, where it can paste.
+  // Its own menu for the right button, with Refresh and Print, only helps in a text field, where it can paste. On something of the
+  // user's own, a right click opens it as a click does: there is what such a menu would offer.
   useEffect(() => {
-    const menu = (e: MouseEvent) => void ((e.target as Element).closest("input, textarea") || e.preventDefault());
+    const menu = (e: MouseEvent) => {
+      const on = e.target as Element;
+      if (on.closest("input, textarea")) return;
+      e.preventDefault();
+      on.closest<HTMLElement>(".card-face, .shown li > button:first-child, .nav-row > button:first-child, .source > .name")?.click();
+    };
     const over = (e: DragEvent) => {
       if ((e.target as Element).closest(".drop")) return;
       e.preventDefault();
@@ -175,17 +179,17 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const settings = isKind(calendar, "calendar") ? calendar.item : null;
   const looks = JSON.stringify(settings);
   const calendarOpen = !!calendar && view === calendar.id;
-  const shownAhead = calendarOpen ? ahead : 0;
+  const shownAround = calendarOpen ? around : null;
   useEffect(() => {
     if (!settings) return;
     let live = true;
     const { kind: _kind, ...tool } = settings;
-    api.previewWeek(tool, shownAhead).then((w) => live && setWeek(w), () => {});
+    api.previewWeek(tool, shownAround).then((w) => live && setWeek(w), () => {});
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [looks, api, state, shownAhead]);
+  }, [looks, api, state, shownAround]);
 
   const addNow = useRef(() => {});
   const ready = !!state && !state.firstRun;
@@ -245,7 +249,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       setOptions(false);
       setConnecting(next?.item.kind === "calendar" && (connect || calendars.length === 0));
       // At the weekend most of a Monday-to-Sunday week is past, so the calendar opens on the next one.
-      setAhead(next?.item.kind === "calendar" && next.item.week.mode === "thisWeek" && [0, 6].includes(new Date().getDay()) ? 1 : 0);
+      setAround(next?.item.kind === "calendar" && next.item.week.mode === "thisWeek" && [0, 6].includes(new Date().getDay()) ? addDays(today, 7) : null);
       // A countdown to nothing: what to?
       if (isNew && next?.item.kind === "countdown" && state.counted.length === 0) newDate();
       then();
@@ -287,7 +291,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const today = isoDate(new Date());
   const mine = calendars.find(isMine)?.id ?? null;
   /** Where a new event goes without a press on a day: today, or the first of the later days that are looked at. */
-  const firstShown = () => (ahead > 0 ? (shown.days[0]?.date ?? today) : today);
+  const firstShown = () => (shown.days[0]?.date > today ? shown.days[0].date : today);
   /** Opens the box for a new event on `date`: the next hour today, once its day has begun, and otherwise 9 am, unless the press gave times or was where all-day events are. */
   const newEvent = (date: string, start: number | null = null, end: number | null = null, beside: Draft["beside"] = null, allDay = false) => {
     const next = new Date().getHours() + 1;
@@ -434,7 +438,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     // Text fields have their own undo; switches and lists don't, so there Ctrl+Z still takes back the last change.
     if (e.target instanceof Element && e.target.closest("input:not([type=radio], [type=checkbox], [type=color]), textarea, [role=dialog]")) return;
     const key = e.key.toLowerCase();
-    if (key === "n" && !e.ctrlKey && !e.metaKey && !e.altKey && addTo && !(e.target instanceof Element && e.target.closest("select"))) {
+    // N alone, or with Ctrl as elsewhere in Windows.
+    if (key === "n" && !e.metaKey && !e.altKey && addTo && !(e.target instanceof Element && e.target.closest("select"))) {
       // Or the letter goes on into the title.
       e.preventDefault();
       return addTo.run();
@@ -581,15 +586,20 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     <>
       {openCalendar && !connecting && (
         <div className="weeks" role="group" aria-label={weekly ? "Which week" : "Which days"}>
-          <span aria-live="polite">{rangeLabel(firstDay, lastDay, locale)}</span>
-          {ahead > 0 && (
-            <button type="button" className="btn quiet square" aria-label={weekly ? "Earlier week" : "Earlier days"} onClick={() => setAhead(ahead - 1)}>
-              <Icon glyph={GLYPH.chevronLeft} />
-            </button>
-          )}
-          <button type="button" className="btn quiet square" aria-label={weekly ? "Later week" : "Later days"} disabled={(ahead + 1) * (weekly ? 7 : shown.days.length) > MAX_DAYS_AHEAD} onClick={() => setAhead(ahead + 1)}>
+          <PickDay day={around ?? today} label="Go to a day" title="Go to a day" onPick={(day) => setAround(day || null)}>
+            <span aria-live="polite">{rangeLabel(firstDay, lastDay, locale)}</span>
+          </PickDay>
+          <button type="button" className="btn quiet square" aria-label={weekly ? "Earlier week" : "Earlier days"} onClick={() => setAround(turn(around ?? today, openCalendar.item.week, -1))}>
+            <Icon glyph={GLYPH.chevronLeft} />
+          </button>
+          <button type="button" className="btn quiet square" aria-label={weekly ? "Later week" : "Later days"} onClick={() => setAround(turn(around ?? today, openCalendar.item.week, 1))}>
             <Icon glyph={GLYPH.chevronRight} />
           </button>
+          {around !== null && (
+            <button type="button" className="btn quiet" onClick={() => setAround(null)}>
+              Today
+            </button>
+          )}
         </div>
       )}
       <span className="spring" />

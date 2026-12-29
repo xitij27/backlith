@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use backlith_core::{CalendarToolSettings, Layout, RenderInput, WeekView};
-use chrono::NaiveDateTime;
+use chrono::{NaiveDate, NaiveDateTime};
 use tauri::State;
 
 use crate::core::{AppCore, ApplyResult, PlannedEvent, PlannerState, SourceStatus, UploadError};
@@ -144,10 +144,10 @@ pub fn render_input(core: Core<'_>) -> Result<RenderInput, String> {
     core.render_input(now()).map_err(|e| e.to_string())
 }
 
-/// `ahead` (0 when left out) shows the days that many screens later, for Add events.
+/// Around the day `on`, or today when it is left out.
 #[tauri::command]
-pub fn preview_week(core: Core<'_>, settings: CalendarToolSettings, ahead: Option<u32>) -> WeekView {
-    core.preview_week(now(), settings, ahead.unwrap_or(0))
+pub fn preview_week(core: Core<'_>, settings: CalendarToolSettings, on: Option<NaiveDate>) -> WeekView {
+    core.preview_week(now(), settings, on.unwrap_or_else(|| now().date()))
 }
 
 /// Without a `calendar`, the user's own "My events".

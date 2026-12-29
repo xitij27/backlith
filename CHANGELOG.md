@@ -33,6 +33,9 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - **Events can be dragged:** to another time or day, or by the lower edge to make them longer or shorter. And when you change when one starts, its end goes along.
 - **A double-click does what a click does.** On an event it opened the box and closed it again, and on a card's × it deleted the next card too.
 - **Your calendars are ticked on and off** by a box in their own colour. Click a name to change it or its colour; the × beside it removes the calendar.
+- **The calendar goes to any week,** back or ahead. The arrows turn one at a time, a click on the dates lets you pick a day, and Today leads back. Before, it stopped after eight weeks.
+- **Paste a list onto a board** and each line becomes a card, without its bullets or numbers.
+- **A right click opens** an event, a card or a component, like a click. **Ctrl+N** opens a new event, like N.
 - **Options open when you ask for them.** The open calendar has "Options" in its row: which calendars show, the style and the days. A board turns into one list, or back, with a button beside its name.
 - **Fixed: a minimised planner didn't come back** with a click on the tray icon.
 - **The event box has an ×** that closes it without saving, and in a small window its buttons stay in sight.

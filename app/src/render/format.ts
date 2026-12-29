@@ -69,11 +69,12 @@ export function dayOfMonth(iso: string): string {
   return String(parseDate(iso).getDate());
 }
 
-/** "23 – 29 November", "30 November – 6 December" across months, or "23 November" for one day. */
+/** "23 – 29 November", "30 November – 6 December" across months, or "23 November" for one day. With the year when it is another one. */
 export function rangeLabel(first: string, last: string, locale?: string): string {
   const a = parseDate(first);
   const b = parseDate(last);
   const month = (d: Date) => new Intl.DateTimeFormat(locale, { month: "long" }).format(d);
-  if (first === last) return `${a.getDate()} ${month(a)}`;
-  return a.getMonth() === b.getMonth() ? `${a.getDate()} – ${b.getDate()} ${month(b)}` : `${a.getDate()} ${month(a)} – ${b.getDate()} ${month(b)}`;
+  const end = `${b.getDate()} ${month(b)}${a.getFullYear() === new Date().getFullYear() ? "" : ` ${b.getFullYear()}`}`;
+  if (first === last) return end;
+  return a.getMonth() === b.getMonth() ? `${a.getDate()} – ${end}` : `${a.getDate()} ${month(a)} – ${end}`;
 }

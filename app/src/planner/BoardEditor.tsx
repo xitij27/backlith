@@ -10,21 +10,24 @@ import type { BoardSettings } from "../generated/BoardSettings";
 import { dueLabel, isoDate, readCard } from "../render/format";
 import { addCard, asColumns, asList, isDone, isList, moveCard, setCard, tickCard, type CardSpot } from "./cards";
 import { readDue } from "./typed";
-import { GLYPH, Icon } from "./ui";
+import { GLYPH, Icon, PickDay } from "./ui";
 import { CLICK_PX } from "./usePointerDrag";
 
+/** What is on each line of a pasted list, without the marks before it. */
+const listed = (text: string) => text.split(/\r?\n/).map((line) => line.replace(/^\s*(?:[•▪◦☐☑✓]\s*|(?:[-–—*]|\[[ x]?\]|\d+[.)])\s+)*/i, "").trim()).filter(Boolean);
+
 /** A card being typed, and the day it is due. Enter or leaving it saves; Escape doesn't. A new one stays open after Enter, for the next. `byKey` tells that the focus is still here. */
-function CardText({ card, label, locale, onSave, onDone }: { card: string; label: string; locale?: string; onSave: (card: string) => void; onDone: (byKey: boolean) => void }) {
+function CardText({ card, label, locale, onSave, onPasteList, onDone }: { card: string; label: string; locale?: string; onSave: (card: string) => void; /** More than one line was pasted into a new card. */ onPasteList?: (cards: string[]) => void; onDone: (byKey: boolean) => void }) {
   const was = readCard(card);
   const [value, setValue] = useState(was.text);
   const [picked, setPicked] = useState(was.due);
   const typed = readDue(value.trim(), isoDate(new Date()));
   const due = typed.due || picked;
-  const picker = useRef<HTMLInputElement>(null);
   /** Escape takes the field away, which also leaves it: that must not save. */
   const over = useRef(false);
+  const written = (text: string, day: string) => (text && day ? `${text} (due ${day})` : text);
   const save = () => {
-    const next = typed.text && due ? `${typed.text} (due ${due})` : typed.text;
+    const next = written(typed.text, due);
     if (next !== card) onSave(next);
   };
   return (
@@ -57,14 +60,19 @@ function CardText({ card, label, locale, onSave, onDone }: { card: string; label
         value={value}
         onFocus={(e) => e.target.setSelectionRange(value.length, value.length)}
         onChange={(e) => setValue(e.target.value.replace(/\n/g, " "))}
+        onPaste={(e) => {
+          const lines = listed(e.clipboardData.getData("text"));
+          if (!onPasteList || value !== "" || lines.length < 2) return;
+          e.preventDefault();
+          onPasteList(lines.map((line) => readDue(line, isoDate(new Date()))).map(({ text, due: day }) => written(text, day)));
+        }}
       />
       {/* A new one gets its day by typing it, and says so as soon as that is understood. */}
       {(card !== "" || typed.due) && (
         <span className="due" data-said={!!typed.due || undefined}>
-          <button type="button" className="btn quiet" onClick={() => picker.current!.showPicker?.()}>
+          <PickDay day={due} label="Due date" onPick={(day) => (setValue(typed.text), setPicked(day))}>
             {due ? `Due ${dueLabel(due, locale).when}` : "Due date"}
-          </button>
-          <input ref={picker} type="date" tabIndex={-1} aria-label="Due date" value={due} onChange={(e) => (setValue(typed.text), setPicked(e.target.value))} />
+          </PickDay>
         </span>
       )}
     </div>
@@ -231,7 +239,7 @@ export function BoardEditor({ board, isNew, locale, onChange }: { board: BoardSe
               {typing?.column === c && typing.card === null ? (
                 <div className="card">
                   <span className="tick" aria-hidden="true" />
-                  <CardText card="" label={list ? "New card" : `New card in ${column.name}`} locale={locale} onSave={(text) => onChange(addCard(board, c, text))} onDone={(byKey) => stopTyping(byKey, { column: c, card: -1 })} />
+                  <CardText card="" label={list ? "New card" : `New card in ${column.name}`} locale={locale} onSave={(text) => onChange(addCard(board, c, text))} onPasteList={(cards) => onChange(cards.reduce((b, text) => addCard(b, c, text), board), undefined, `Added ${cards.length} cards.`)} onDone={(byKey) => stopTyping(byKey, { column: c, card: -1 })} />
                 </div>
               ) : (
                 <button type="button" className="add-card" onClick={() => setTyping({ column: c, card: null })}>

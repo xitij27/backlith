@@ -20,7 +20,7 @@ And a little later: "also remember to update the README along the way".
 
 ## Where things stand
 
-Steps 1 to 5 are done. Next: step 6. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
+Steps 1 to 6 are done. Next: another look round, and the closing steps. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
 
 ## Steps
 
@@ -66,7 +66,10 @@ Chosen from the candidates, smallest and surest first:
 - [x] **When a card is due:** "Write the report by Friday" on a board. Cards stay plain text, so nothing about the format changes.
 - [x] **New event from the tray,** as adding one is what the planner is opened for most.
 - [x] **A README picture** that shows more than the calendar.
-- [ ] **Everything once more as someone new would:** what is in the way, what is said twice, what doesn't do what one would try first.
+- [x] **Everything once more as someone new would:** what is in the way, what is said twice, what doesn't do what one would try first. Found:
+  - [x] The calendar can't look back, nor further ahead than 8 weeks, which is not enough to plan a semester. A press on the dates should go to any other.
+  - [x] A list pasted into a board becomes one long card.
+  - [x] A right click on an event or a card does nothing, and Ctrl+N neither.
 
 Left for later: public holidays to pick by country, planning a card into the calendar, more than three columns, a copy of all data to keep.
 

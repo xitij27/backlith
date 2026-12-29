@@ -75,9 +75,9 @@ Each CI run also builds both installers, which you can download from the run's a
 
 From then on, the planner's sidebar lists everything on your desktop. Click something to open it:
 
-- **Calendar:** drag down a day to add an event, or press over the hours for one that lasts all day. Click an event to change it, or drag it to move it; this also works for a timetable you added. **Options**, in its row, has your calendars, the style and the days shown.
+- **Calendar:** drag down a day to add an event, or press over the hours for one that lasts all day. Click an event to change it, or drag it to move it; this also works for a timetable you added. The arrows, or a click on the dates, lead to any other week. **Options**, in its row, has your calendars, the style and the days shown.
 - **Up next** and **Countdown:** their events as a list; click one to change it. The × beside a date takes it off the countdown, not out of your calendar.
-- **A board:** type, tick off and drag cards. **Make it one list** drops the columns.
+- **A board:** type, tick off and drag cards, or paste a whole list. **Make it one list** drops the columns.
 - **A note:** just type. The heading can stay empty.
 - **My desktop:** drag things to move them, or an edge to resize them. They snap to the desktop's icon grid.
 - **Add a component:** another calendar, or any of the others.

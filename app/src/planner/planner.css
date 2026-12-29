@@ -327,6 +327,16 @@ textarea.field {
   transform: translateX(18px);
 }
 /* Beside a name, it takes away what it stands beside. */
+.pick-day {
+  position: relative;
+}
+.pick-day input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
 .x {
   flex: none;
   display: grid;
@@ -488,8 +498,9 @@ details[open] > summary::before {
   align-items: center;
   white-space: nowrap;
 }
-.weeks > span {
-  padding-right: 8px;
+/* Its text stands over the edge of the calendar. */
+.weeks > .pick-day {
+  margin-left: -14px;
 }
 .status {
   margin-right: 8px;
@@ -1293,9 +1304,8 @@ span.tick::before {
 .card-face .caption[data-late] {
   color: var(--mark);
 }
-/* The day a card is due. The date field lies unseen under the button, for its list of days to open there. */
+/* The day a card is due. */
 .due {
-  position: relative;
   margin: -8px 0 6px -14px;
 }
 .due .btn {
@@ -1305,13 +1315,6 @@ span.tick::before {
 }
 .due[data-said] .btn {
   color: var(--mark);
-}
-.due input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  opacity: 0;
-  pointer-events: none;
 }
 .card-text {
   margin: 0;

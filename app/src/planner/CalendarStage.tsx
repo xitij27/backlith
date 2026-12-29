@@ -81,7 +81,8 @@ export function CalendarStage({ settings, week, calendars, width, height, locale
   const scale = Math.min(1, width / (110 + Math.min(7, week.days.length) * perDay));
   const slots = {
     onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
+      // The right button does what the left one does: what its menu would offer is in the box that opens.
+      if (e.pointerType === "mouse" && e.button === 1) return;
       const target = e.target as Element;
       const col = target.closest<HTMLElement>("[data-date], [data-head]");
       if (!col) return;

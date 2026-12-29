@@ -42,6 +42,24 @@ test("cards are typed one after the other, and go onto the desktop by themselves
   expect(core.calls).toEqual(["save"]);
 });
 
+test("a pasted list becomes a card for each line, and one Undo takes them all back", async () => {
+  const { saved } = await setup("House");
+  add("To do");
+  const pasted = "- Oat milk\r\n• 2 eggs\n\n1. Bread\n[ ] 3.5 kg flour\n[x] - Salt\n";
+  fireEvent.paste(document.activeElement!, { clipboardData: { getData: () => pasted } });
+  expect(cards("To do")).toEqual(["Laundry", "Oat milk", "2 eggs", "Bread", "3.5 kg flour", "Salt"]);
+  expect(screen.getByLabelText("New card in To do")).toHaveFocus();
+  await waitFor(() => expect(saved("home")![0].cards).toHaveLength(6));
+  fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Undo" }));
+  expect(cards("To do")).toEqual(["Laundry"]);
+});
+
+test("a right click on a card opens it as a click does", async () => {
+  await setup("House");
+  fireEvent.contextMenu(screen.getByRole("button", { name: "Laundry" }));
+  expect(screen.getByLabelText("Card")).toHaveValue("Laundry");
+});
+
 describe("a card that is due", () => {
   beforeEach(() => vi.useFakeTimers({ now: new Date("2026-11-25T13:40"), toFake: ["Date"] }));
   afterEach(() => vi.useRealTimers());

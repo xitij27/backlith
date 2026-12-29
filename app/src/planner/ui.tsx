@@ -90,6 +90,19 @@ export function NameField({ name, label, onDone }: { name: string; label: string
   );
 }
 
+/** A button that opens the days to pick one from. The date field lies unseen under it, so that its list opens there. */
+export function PickDay({ day, label, title, onPick, children }: { day: string; label: string; title?: string; onPick: (day: string) => void; children: ReactNode }) {
+  const field = useRef<HTMLInputElement>(null);
+  return (
+    <span className="pick-day">
+      <button type="button" className="btn quiet" title={title} onClick={() => field.current!.showPicker?.()}>
+        {children}
+      </button>
+      <input ref={field} type="date" tabIndex={-1} aria-label={label} value={day} onChange={(e) => onPick(e.target.value)} />
+    </span>
+  );
+}
+
 /** The colours a calendar or an event can have. */
 export function Swatches({ value, onPick }: { value: string; onPick: (hex: string) => void }) {
   return (

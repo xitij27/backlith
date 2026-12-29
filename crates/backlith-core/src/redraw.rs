@@ -129,7 +129,7 @@ mod tests {
         let rect = RectF { x: 0.0, y: 0.0, w: 1.0, h: 1.0 };
         RenderInput {
             layout: Layout { version: 1, base: Base::Color { hex: "#000000".into() }, items: vec![LayoutItem { id: "cal".into(), rect, item: ItemKind::Calendar(tool) }] },
-            week: build_week(&occurrences, at(now), &options, 0),
+            week: build_week(&occurrences, at(now), &options, at(now).date()),
             coming: Vec::new(),
             counted: Vec::new(),
             calendars: Vec::new(),

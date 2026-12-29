@@ -270,7 +270,7 @@ fn overview(core: &AppCore, args: Value, now: NaiveDateTime) -> Result<String, S
     let names: HashMap<&str, &str> = settings.calendars.iter().map(|c| (c.id.as_str(), c.name.as_str())).collect();
     let listed = CalendarToolSettings { week: WeekOptions { mode: WeekMode::Next7Days, days, show_weekend: true, ..look.week.clone() }, ..look.clone() };
     let coming: Vec<Value> = core
-        .preview_week(now, listed, 0)
+        .preview_week(now, listed, now.date())
         .days
         .iter()
         .map(|d| {

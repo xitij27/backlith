@@ -393,18 +393,17 @@ impl AppCore {
     }
 
     fn week(&self, state: &CoreState, now: NaiveDateTime) -> WeekView {
-        self.week_with(state, &calendar_settings(&state.settings.layout), now, 0)
+        self.week_with(state, &calendar_settings(&state.settings.layout), now, now.date())
     }
 
     /// The week as the calendar tool would show it with `tool`'s settings,
-    /// for the planner's preview before anything is saved; `ahead` moves it
-    /// that many screens later, for adding events to the coming weeks.
-    pub fn preview_week(&self, now: NaiveDateTime, tool: CalendarToolSettings, ahead: u32) -> WeekView {
-        self.week_with(&self.lock(), &tool, now, ahead)
+    /// for the planner before anything is saved, around any day.
+    pub fn preview_week(&self, now: NaiveDateTime, tool: CalendarToolSettings, on: NaiveDate) -> WeekView {
+        self.week_with(&self.lock(), &tool, now, on)
     }
 
-    fn week_with(&self, state: &CoreState, tool: &CalendarToolSettings, now: NaiveDateTime, ahead: u32) -> WeekView {
-        let days = shown_days(now, &tool.week, ahead);
+    fn week_with(&self, state: &CoreState, tool: &CalendarToolSettings, now: NaiveDateTime, on: NaiveDate) -> WeekView {
+        let days = shown_days(on, &tool.week);
         // A day either side, for events that run past midnight.
         let range = DateRange { from: days[0] - Duration::days(1), to: days[days.len() - 1] + Duration::days(2) };
         let occurrences: Vec<Occurrence> = state
@@ -415,7 +414,7 @@ impl AppCore {
             .flat_map(|s| self.occurrences(s, &range))
             .chain(due_cards(&state.settings.layout))
             .collect();
-        WeekView { events_version: state.events_version, ..build_week(&occurrences, now, &tool.week, ahead) }
+        WeekView { events_version: state.events_version, ..build_week(&occurrences, now, &tool.week, on) }
     }
 
     /// The events under way and those of the coming days, in every calendar

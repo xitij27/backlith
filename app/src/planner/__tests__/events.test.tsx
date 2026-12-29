@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { PlannedEvent } from "../../generated/PlannedEvent";
 import type { PlannerState } from "../../generated/PlannerState";
-import { addDays, daysBetween, shift } from "../events";
+import { addDays, daysBetween, shift, turn } from "../events";
 import { Planner } from "../Planner";
 import { doubleClick, drag, fakeCore, open, options, plannerState, withEvents } from "./fixture";
 
@@ -764,37 +764,70 @@ test("your coming events are listed beside the calendar, repeating ones as long 
   expect(field("Day")).toHaveValue("2026-12-05");
 });
 
-test("the coming weeks can be looked at, while the desktop shows this one", async () => {
+/** The day the calendar was last drawn around, null for how it is on the desktop. */
+const around = (core: ReturnType<typeof fakeCore>) => (core.api.previewWeek.mock.calls.at(-1) as unknown as [unknown, string | null])[1];
+const turnTo = (name: string, detail = 1) => fireEvent.click(screen.getByRole("button", { name }), { detail });
+
+test("any week can be looked at, while the desktop shows this one", async () => {
   const core = await setup();
-  const week = () => core.api.previewWeek.mock.calls.at(-1) as unknown as [unknown, number];
-  expect(screen.queryByRole("button", { name: "Earlier week" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Later week" }));
-  await waitFor(() => expect(week()[1]).toBe(1));
-  expect(screen.getByRole("button", { name: "Earlier week" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Today" })).toBeNull();
+  turnTo("Later week");
+  await waitFor(() => expect(around(core)).toBe("2026-12-02"));
   // Pressed quickly one after the other, each counts here.
-  for (let i = 0; i < 7; i++) fireEvent.click(screen.getByRole("button", { name: "Later week" }), { detail: i + 1 });
-  // Eight weeks are fetched ahead.
-  expect(screen.getByRole("button", { name: "Later week" })).toBeDisabled();
+  for (let i = 0; i < 3; i++) turnTo("Later week", i + 1);
+  await waitFor(() => expect(around(core)).toBe("2026-12-23"));
+  turnTo("Today");
+  await waitFor(() => expect(around(core)).toBeNull());
+  turnTo("Earlier week");
+  await waitFor(() => expect(around(core)).toBe("2026-11-18"));
+  // The dates themselves lead to any day.
+  expect(screen.getByRole("button", { name: "23 – 29 November" })).toHaveAttribute("title", "Go to a day");
+  fireEvent.change(screen.getByLabelText("Go to a day"), { target: { value: "2027-04-14" } });
+  await waitFor(() => expect(around(core)).toBe("2027-04-14"));
   // Back on the desktop it is this week again.
   await open("My desktop");
-  await waitFor(() => expect(week()[1]).toBe(0));
+  await waitFor(() => expect(around(core)).toBeNull());
+});
+
+test("looking at the past, a new event is still for today", async () => {
+  const state = withMine([]);
+  const core = await setup([], state);
+  const past = await core.api.previewWeek();
+  core.api.previewWeek.mockResolvedValue({ ...past, days: past.days.map((d) => ({ ...d, date: addDays(d.date, -7), isToday: false, isPast: true })) });
+  turnTo("Earlier week");
+  await screen.findByText("16 – 22 November");
+  fireEvent.keyDown(document.body, { key: "n" });
+  expect(field("Day")).toHaveValue("2026-11-25");
 });
 
 test("at the weekend the calendar opens on the week to come", async () => {
   vi.setSystemTime(new Date("2026-11-28T10:00"));
   const core = await setup();
-  await waitFor(() => expect((core.api.previewWeek.mock.calls.at(-1) as unknown as [unknown, number])[1]).toBe(1));
-  expect(screen.getByRole("button", { name: "Earlier week" })).toBeInTheDocument();
+  await waitFor(() => expect(around(core)).toBe("2026-12-05"));
+  turnTo("Today");
+  await waitFor(() => expect(around(core)).toBeNull());
 });
 
 test("with another number of days, looking ahead goes by those days", async () => {
   const state = withMine([]);
   for (const item of state.settings.layout.items) if (item.item.kind === "calendar") item.item.week = { ...item.item.week, mode: "next7Days", days: 3 };
   state.week.days = state.week.days.slice(2, 5);
-  await setup([], state);
+  const core = await setup([], state);
   expect(screen.getByText("25 – 27 November")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Later days" }));
-  expect(screen.getByRole("button", { name: "Earlier days" })).toBeInTheDocument();
+  turnTo("Later days");
+  await waitFor(() => expect(around(core)).toBe("2026-11-28"));
+});
+
+test("the next screen goes on where this one ends, and the one before ends where it begins", () => {
+  const options = (days: number, showWeekend = true) => ({ mode: "next7Days" as const, days, showWeekend, fullDayMinutes: 480 });
+  const there = (day: string, o: ReturnType<typeof options>) => [turn(day, o, -1), turn(day, o, 1)];
+  expect(there("2026-11-25", options(1))).toEqual(["2026-11-24", "2026-11-26"]);
+  expect(there("2026-11-25", options(28))).toEqual(["2026-10-28", "2026-12-23"]);
+  // From a Wednesday, without weekends: Fri, Mon, Tue before, and Mon after Wed, Thu, Fri.
+  expect(there("2026-11-25", options(3, false))).toEqual(["2026-11-20", "2026-11-30"]);
+  // Around a Saturday that is hidden, it shows from Monday on.
+  expect(there("2026-11-28", options(3, false))).toEqual(["2026-11-25", "2026-12-03"]);
+  expect([turn("2026-11-25", { ...options(3), mode: "thisWeek" }, -1), turn("2026-11-25", { ...options(3), mode: "thisWeek" }, 1)]).toEqual(["2026-11-18", "2026-12-02"]);
 });
 
 test("days are counted by the calendar, also over a clock change", () => {

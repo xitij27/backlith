@@ -305,7 +305,7 @@ fn preview_week_uses_the_given_settings_without_saving() {
         week: backlith_core::WeekOptions { show_weekend: false, ..Default::default() },
         ..Default::default()
     };
-    let week = e.core.preview_week(at("2026-11-25T13:40"), tool, 0);
+    let week = e.core.preview_week(at("2026-11-25T13:40"), tool, at("2026-11-25T13:40").date());
     assert_eq!(week.days.len(), 5);
     assert_eq!(e.core.planner_state(at("2026-11-25T13:40")).unwrap().week.days.len(), 7, "settings unchanged");
 }
@@ -937,17 +937,19 @@ fn apply_resumes_a_pause() {
 }
 
 #[test]
-fn preview_week_can_look_ahead_for_adding_events() {
+fn preview_week_can_look_at_any_day() {
     let e = env();
     e.core.save_planned_events(None, vec![planned("Next week", "2026-12-01", "10:00", "11:00")]).unwrap();
     let tool = backlith_core::CalendarToolSettings::default();
-    let later = e.core.preview_week(at("2026-11-28T18:00"), tool.clone(), 1);
+    let (now, day) = (at("2026-11-28T18:00"), |d: &str| at(&format!("{d}T00:00")).date());
+    let later = e.core.preview_week(now, tool.clone(), day("2026-12-03"));
     assert_eq!(later.days[0].date, "2026-11-30");
     assert_eq!(later.days[1].events[0].title, "Next week");
-    assert_eq!(e.core.preview_week(at("2026-11-28T18:00"), tool, 0).days[0].date, "2026-11-23");
-    // With another number of days, looking ahead goes on from the last one shown.
+    let earlier = e.core.preview_week(now, tool, day("2025-12-31"));
+    assert!(earlier.days[0].date == "2025-12-29" && earlier.days.iter().all(|d| d.is_past && !d.is_today));
+    // With another number of days, they begin with it.
     let three = backlith_core::CalendarToolSettings { week: backlith_core::WeekOptions { mode: backlith_core::WeekMode::Next7Days, days: 3, ..Default::default() }, ..Default::default() };
-    let next = e.core.preview_week(at("2026-11-28T18:00"), three, 1);
+    let next = e.core.preview_week(now, three, day("2026-12-01"));
     assert_eq!(next.days.iter().map(|d| d.date.as_str()).collect::<Vec<_>>(), ["2026-12-01", "2026-12-02", "2026-12-03"]);
     assert_eq!(next.days[0].events[0].title, "Next week");
 }

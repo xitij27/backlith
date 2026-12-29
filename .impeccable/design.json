@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T04:59:27+00:00",
+  "generatedAt": "2026-12-29T05:24:18+00:00",
   "title": "Design System: Backlith",
   "extensions": {
     "colorMeta": {
@@ -739,6 +739,11 @@
       {
         "name": "The Undo Or Ask Rule",
         "body": "What Undo can bring back goes at once, and the note says what went with it and what stays. Only what can't be brought back asks first, right where it was pressed, with the focus on the safe answer: a calendar's link, and all of one's own events.",
+        "section": "layout"
+      },
+      {
+        "name": "The Right Button Rule",
+        "body": "A right click on something of the user's own opens it as a click does: what such a menu offers elsewhere, to change, rename or delete it, stands there. There are no menus.",
         "section": "layout"
       },
       {

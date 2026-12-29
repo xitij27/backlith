@@ -7,6 +7,7 @@
 // later ones, or all.
 import type { CalendarSource } from "../generated/CalendarSource";
 import type { PlannedEvent } from "../generated/PlannedEvent";
+import type { WeekOptions } from "../generated/WeekOptions";
 import { dayOfMonth, daysBetween, formatTime, isoDate, parseDate, weekdayShort } from "../render/format";
 
 export { daysBetween, isoDate };
@@ -43,6 +44,13 @@ const fromMonday = (date: string) => (parseDate(date).getDay() + 6) % 7;
 export const weekdayOf = (date: string): Day => DAYS[fromMonday(date)];
 /** The weekdays a weekly event is on, Monday first. */
 export const daysOf = (e: PlannedEvent): Day[] => (e.days ? DAYS.filter((d) => e.days!.includes(d)) : [weekdayOf(e.date)]);
+
+/** The day that the calendar's next screen is around, or with -1 the one before, when it now shows the days around `day`. Hidden weekend days don't count as days. */
+export function turn(day: string, { mode, days, showWeekend }: WeekOptions, by: 1 | -1): string {
+  if (mode === "thisWeek") return addDays(day, 7 * by);
+  let at = by > 0 ? day : addDays(day, -1);
+  for (let left = days; ; at = addDays(at, by)) if ((showWeekend || fromMonday(at) < 5) && left-- === (by > 0 ? 0 : 1)) return at;
+}
 
 /** A stretch of days left out: its first and last, the same for a single one. */
 const stretch = (skip: string): [string, string] => {

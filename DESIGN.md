@@ -201,6 +201,8 @@ A fixed desktop window (1280 x 820 by default, 900 x 600 at least), in two parts
 
 **The Undo Or Ask Rule.** What Undo can bring back goes at once, and the note says what went with it and what stays. Only what can't be brought back asks first, right where it was pressed, with the focus on the safe answer: a calendar's link, and all of one's own events.
 
+**The Right Button Rule.** A right click on something of the user's own opens it as a click does: what such a menu offers elsewhere, to change, rename or delete it, stands there. There are no menus.
+
 **The One Press Rule.** Many people double-click everything. The second press of a double-click counts nowhere but on the weeks and Undo, which are pressed several times in a row.
 
 **The Equals Rule.** Every component gets the same row, opens the same way and is added and removed in the same way.
@@ -233,6 +235,8 @@ The user's own screen, drawn true with its taskbar and with its icons where they
 
 ### The calendar, open
 Drawn plainly (`plain` in `CalendarBlock`): without how full each day is, which is for glancing at the wallpaper, and with every second hour. A click on a day adds an hour's event there and a drag picks the time. A press over the hours is for a whole day. Any event of Backlith's own calendars is dragged to another time or day in steps of 15 minutes, or by its lower edge to another length; meanwhile it is faint where it was, and a `mark` shows the new time. Of a repeating one, only the one that was dragged moves, and the note offers to move them all.
+
+Over it on the left stand the dates, which open the days to pick any other from, two arrows, and "Today" once it shows another time than the desktop does.
 
 ### The event box
 A title, and under it one row for each thing the event has: its name in grey on the left, the value on the right. A new event has a day and a time. What it doesn't have is behind one line that names the first few ("Repeat, place, reminder and more"), and what it does have is never hidden there. How it repeats is a sentence, "Every Mon and Thu until 12 Feb", and turns into fields when it is pressed. An event that starts at another time keeps its length, and a trip that starts on another day keeps its days.

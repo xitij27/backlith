@@ -16,7 +16,8 @@ export function usePointerDrag(opts: { scale: number; onMove: (dx: number, dy: n
   };
   return {
     onPointerDown(e: ReactPointerEvent) {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
+      // The right button does the same: there is no menu to open instead.
+      if (e.pointerType === "mouse" && e.button === 1) return;
       e.stopPropagation();
       e.preventDefault();
       (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
