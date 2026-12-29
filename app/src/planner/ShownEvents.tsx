@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import type { ComingEvent } from "../generated/ComingEvent";
 import { colorOf, Dot, placeOf, whenText } from "../render/calendar/parts";
+import { daysColor } from "../render/CountdownBlock";
 import { dateLabel, dayName, formatTime } from "../render/format";
 import { isTimed, until } from "../render/UpNextBlock";
 import { Cross } from "./ui";
@@ -38,7 +39,7 @@ export function ShownEvents({ kind, events, colors, locale, onOpen, onRemove, ch
                   <button type="button" title="Click to change it" onClick={(press) => onOpen(e, press.currentTarget.querySelector(".what")!.getBoundingClientRect())}>
                     {kind === "countdown" ? (
                       <span className="lead">
-                        <b style={{ color: colorOf(e, colors) }}>{e.inDays === 0 ? "Today" : e.inDays}</b>
+                        <b style={{ color: daysColor(e, colors) }}>{e.inDays === 0 ? "Today" : e.inDays}</b>
                         {e.inDays > 0 && ` ${e.inDays === 1 ? "day" : "days"}`}
                       </span>
                     ) : (

@@ -20,7 +20,7 @@ And a little later: "also remember to update the README along the way".
 
 ## Where things stand
 
-Steps 1 to 6 are done. Next: another look round, and the closing steps. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
+All six steps are done, on the branch `next`. What is left needs the author: see "What needs the author's word" at the end. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
 
 ## Steps
 
@@ -77,11 +77,17 @@ Left for later: planning a card into the calendar, more than three columns, a co
 
 ## Closing steps
 
-- [ ] All checks once more, on the last commit; Windows builds for x64 and ARM64 compile; the unit tests on Windows, without the ones that change a desktop.
-- [ ] `docs/windows-checklist.md` has what has to be tried on Windows.
-- [ ] README read from top to bottom against the app.
-- [ ] A report for the author: what is new, what to look at first, what was decided for them, what needs their word.
-- [ ] Delete the scheduler's job.
+- [x] All checks once more, on the last commit; the Windows build for x64 compiles, and for ARM64 as far as it can here; the unit tests on Windows, without the ones that change a desktop.
+- [x] `docs/windows-checklist.md` has what has to be tried on Windows.
+- [x] README read from top to bottom against the app.
+- [x] A report for the author: what is new, what to look at first, what was decided for them, what needs their word.
+- [x] Delete the scheduler's job.
+
+## What needs the author's word
+
+1. Running it on their PC, as the build before 1.5.0 was: their data backed up first, and everything put back afterwards. A debug build is ready: `target/x86_64-pc-windows-msvc/debug/backlith.exe`.
+2. Merging `simpler` and `next` into `main`, and pushing.
+3. A draft release. With three new components it would be 1.6.0.
 
 ## Sources (read 29 December 2026)
 

@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The days left to the next date that counts, in large, and to those after it.
 import type { ComingEvent } from "../generated/ComingEvent";
-import { colorOf, oneLine } from "./calendar/parts";
+import { oneLine } from "./calendar/parts";
 import { dateLabel, formatTime } from "./format";
 import type { Box } from "./geometry";
 import { asManyAsFit, lines, Nothing, PAD, Panel, whole } from "./Panel";
 import { theme } from "./theme";
+
+/** In the colour of its calendar. A card has none, and isn't to look less important for it. */
+export const daysColor = (e: ComingEvent, colors: Map<string, string>) => e.color ?? colors.get(e.calendarId) ?? theme.text;
 
 /** The days left, as a number and its word. */
 const daysLeft = ({ inDays }: ComingEvent) => (inDays === 0 ? ["Today"] : [String(inDays), inDays === 1 ? "day" : "days"]);
@@ -31,7 +34,7 @@ export function CountdownBlock({ events, colors, showTitles, box, locale }: { ev
   const top = (
     <div style={{ ...whole, display: "flex", flexDirection: low ? "row" : "column", gap: low ? 16 : 8, ...(low && { flex: "1 1 0", alignItems: "center" }) }}>
       <div style={{ flex: "none", maxWidth: "100%", display: "flex", flexWrap: narrow && !low ? "wrap" : "nowrap", alignItems: "baseline", columnGap: size * 0.16, fontFamily: theme.display, fontWeight: 600, lineHeight: 1 }}>
-        <span style={{ fontSize: size, color: colorOf(first, colors) }}>{number}</span>
+        <span style={{ fontSize: size, color: daysColor(first, colors) }}>{number}</span>
         {unit && <span style={{ fontSize: Math.max(12, size * 0.42), color: theme.soft }}>{unit}</span>}
       </div>
       <div style={{ minWidth: 0, paddingBottom: low ? 0 : 12 }}>

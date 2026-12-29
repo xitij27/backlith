@@ -1164,7 +1164,7 @@ Settled since 22 November 2026: the language (Rust and TypeScript, one Tauri app
 - The open items in "Every failure or problem met in plan 2" above: finding Backlith after a restart, the planner opening off-screen, and clipping at 150%.
 - A way to pick a different base picture, and showing the base in the planner's preview (left from plan 1).
 - Which features come next: the ideas and Claude's recommended order are in `docs/feature-audit.md`, and plan 3 builds the first five. Of its four questions for the author, the second tool is answered (boards, 28 December 2026); the other three are open.
-- Boards and repeats, once the author has used them: whether anyone needs other columns than one list or the three (names can be changed since 28 December 2026), whether a repeat must be skippable on one day or fall on several weekdays, and whether cards need due dates.
+- Boards and repeats, once the author has used them: whether anyone needs other columns than one list or the three (names can be changed since 28 December 2026), and whether anyone misses an order by due date. (Settled on 29 December 2026: a repeat can be left out on a day and fall on several weekdays, and cards can be due.)
 - Whether to make the background interactive (asked 28 December 2026: "is it possible to make the background interactable? let me know"). Claude's answer, from this project's measurements and a web search, with nothing tried: yes, in one of two ways.
   - **Wake on click (Claude's suggestion).** The wallpaper stays a picture. A click on a board or the calendar on the bare desktop opens a borderless window exactly over it, drawn by the same renderer, so it seems to come alive in place: drag cards, type, add an event. Esc or a click elsewhere closes it, and the picture is redrawn. Idle use stays about 7 MB and 0% CPU; about 120 MB while it's open, like the planner; opening should take about as long as a redraw, 0.5 to 1 s. `BoardsStage` and Add events can be reused. Icons are already kept out of the blocks, unless the user chose "Leave my icons".
   - **Always live,** a web page in a window behind the icons, as Lively does. About 100–150 MB all the time, which the author turned down on 22 November 2026, and it rests on a trick Microsoft doesn't document: some wallpaper apps broke on Windows 11 24H2, and Microsoft held the update back for PCs that had them (https://www.theregister.com/2025/04/14/windows_11_24h2_hold/). Typing is its weak spot: Lively gives a wallpaper the mouse by default but not the keyboard, and hides the desktop icons when the keyboard is on, so that typing doesn't select them (https://github.com/rocksdanister/lively/wiki/Web-Guide-IV-:-Interaction, https://github.com/rocksdanister/lively/wiki/Common-Problems).
@@ -1529,7 +1529,7 @@ An added `.ics` file was only read, and the planner said "To change it, add that
 - **A calendar file can hold thousands of events.** An AI agent is told only what isn't over, and at most 300 of a calendar, with how many more there are. The planner's list of coming events, which is there for the keyboard, holds the nearest 50: with 3,000 events the options opened in 590 ms, and now in 90.
 - Replacing a calendar by a file of the same name says that what was changed in it goes with it.
 
-Checked: 1,040 ways to repeat (13 rules, 5 ways to end, 4 lengths, with and without days left out, in two time zones) draw the same for two and a half years.
+Checked: 1,040 ways to repeat (13 rules, 5 ways to end, 4 lengths, with and without days left out, in two time zones) draw the same for two and a half years, and so do 72 real calendars, Google's of public holidays.
 
 ### Days off, and meetings that were declined
 
@@ -1596,6 +1596,10 @@ At the end of the night Claude went through the window once more from the first 
 - **Public holidays are one more way on the page that connects calendars,** as Google and Outlook offer them. They come from the calendars Google publishes for each country, in the variant with official holidays only (`….official#holiday@…`): the plain one has Halloween, Mother's Day and the change of clocks. All 62 addresses were tried on 29 December 2026 (`app/src/planner/holidays.ts`). Such a calendar is a link like any other, so the core didn't change. Google doesn't document these addresses; if one goes, that calendar says "unreachable" like any link.
 
 Looked at and left: a week that begins on Sunday, and a menu on the right button.
+
+**Checked at the end of the night, on all of it:** 233 Rust tests on Linux; as Windows programs 240 pass, and the 5 that change a real desktop were left out; 370 interface tests, which notice 29 of 29 faults planted in the last features; in Chromium 48 habits, 25 tasks, 25 card drags, 86 pages with axe-core without a finding, 1,155 controls at least 44 px to a finger and 2,890 texts at 4.5:1 or more; what the real core puts out, drawn by the wallpaper page and opened in the planner. The Windows program for x64 builds. For ARM64 only the core and the sources were compiled here, as before: the rest needs GitHub's Windows machines (`ring` doesn't cross-compile). No dependency was added.
+
+**Not checked: anything on Windows itself.** The author hadn't said yes to that for this work when they went to sleep. First to look at there: that the three new components are drawn in WebView2 as in Chromium, that Windows' list of days opens where it should, "New event" in the tray, bringing back a minimised planner, dropping a file from Explorer, and turning over an `.ics` file added with 1.5.0. All of it is in `docs/windows-checklist.md`.
 
 ## Up next, a countdown and notes (29 December 2026)
 
