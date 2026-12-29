@@ -1715,6 +1715,10 @@ Left: with the keyboard, an arrow key still moves by a whole cell, so it can ste
 
 Checked: 385 interface tests (5 new), the Rust tests (1 new) on Linux, the type check, and that the Windows program compiles. In Chromium with a real mouse, on a layout made with cells of 100 px and then given cells of 76 x 84: the picture follows when the pointer comes back, a board goes flush under the calendar, the calendar's right edge goes to the new grid while its lower one stays, and a board in free space goes by the new grid. **Not yet run on Windows,** where Ctrl and the wheel really do it.
 
+**The × beside a name was missing on the author's PC** ("when I hover over these why dont I see an option to remove them with X button on the right?", 29 December 2026). Nothing was wrong: 1.5.0 was still installed there, and the × came with 1.6.0. Backlith had started at 12:42, looks for updates a minute later and then once a day, and 1.6.0 was published at 17:04. So a release reaches a PC that stays on up to a day later, and only while the planner is closed.
+
+**This and the columns are 1.6.1, not 1.7.0.** The author, offered to have `main` pushed and a draft of 1.7.0 prepared: "no next one isnt significant so it becomes 1.6.1". So little that is new raises only the last number, also when it is a feature. Pushed and tagged at that word; publishing the draft needs the author's.
+
 ## Sources
 
 - MCP, read 28 December 2026: https://modelcontextprotocol.io/specification/2026-07-28/changelog, https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning, https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio, https://modelcontextprotocol.io/specification/2026-07-28/server/tools. Connecting it: https://code.claude.com/docs/en/mcp-quickstart, https://modelcontextprotocol.io/docs/develop/connect-local-servers

@@ -119,7 +119,7 @@ The tests that need a signed-in desktop run only on a real PC. Each release is c
 
 Publishing a release updates every installed copy within a day, so the checklist runs before publishing.
 
-1. Set the version in `Cargo.toml` (workspace), `app/package.json` and `app/src-tauri/tauri.conf.json`, and add the version's entry to [`CHANGELOG.md`](../CHANGELOG.md).
+1. Set the version in `Cargo.toml` (workspace), `app/package.json` and `app/src-tauri/tauri.conf.json`, and add the version's entry to [`CHANGELOG.md`](../CHANGELOG.md). When little is new, only the last number goes up (1.6.0 to 1.6.1).
 2. Tag `v<version>` and push the tag. The [release workflow](../.github/workflows/release.yml) builds both installers, signs them for the updater, and puts them with `latest.json` and their SHA-256 on a **draft** GitHub Release.
 3. Run the [release checklist](windows-checklist.md) on the draft's x64 installer.
 4. Write the notes and publish the draft. Installed copies pick it up at their next check: a minute after start-up, then daily.
