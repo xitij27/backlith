@@ -36,6 +36,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 
 - **Much less on the screen at once.** Around the open calendar there are 14 things to press instead of 20, and 19 words instead of 63. The red light behind the screen, the frame, the floor and the line of help are gone. The window has one calm background, in light and in dark.
 - **An × beside a name takes it off your desktop,** and Undo brings it back. There is no "Remove from desktop" to look for any more.
+- **Drop a file anywhere on the window:** an `.ics` file becomes a calendar, and a picture your background. A PDF leads to the way over an AI chatbot.
 - **To rename something, click its name in the list once more,** as in a Windows folder. F2 and Delete work there too.
 - **Your calendars are ticked on and off** by a box in their own colour. Click a name to change it or its colour; the × beside it removes the calendar.
 - **Options open when you ask for them.** The open calendar has "Options" in its row: which calendars show, the style and the days.

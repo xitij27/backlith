@@ -17,7 +17,7 @@ import { dayOfMonth, formatTime, rangeLabel, weekdayShort } from "../render/form
 import { BoardEditor } from "./BoardEditor";
 import { CalendarStage, type Hit, type Place, type Slot } from "./CalendarStage";
 import { Canvas } from "./Canvas";
-import { Connect } from "./Connect";
+import { Connect, readBytes, type Place as CalendarPlace } from "./Connect";
 import { Desk, errorText } from "./desk";
 import { AddDetails, CalendarDetails, isKind, SettingsDetails, ZoneDetails } from "./Details";
 import { EventCard, type Draft } from "./EventCard";
@@ -74,6 +74,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   /** The component whose name is being typed in the sidebar. */
   const [naming, setNaming] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
+  /** What was dropped on the window for the page that connects a calendar. */
+  const [dropped, setDropped] = useState<{ file?: File; start: CalendarPlace } | null>(null);
   /** Whether the open calendar's options show. */
   const [options, setOptions] = useState(false);
   /** The open calendar can look at any other days, those around this one. The desktop always shows its own. */
@@ -112,7 +114,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     return () => listeners.forEach((l) => l.then((stop) => stop(), () => {}));
   }, [api, desk]);
 
-  // Files can be dropped onto the page for adding a calendar. Anywhere else, the web view would open them in place of the planner.
+  // A calendar or a picture can be dropped anywhere on the window; by itself, the web view would open it in place of the planner.
+  const takeIn = useRef<((file: File) => void) | null>(null);
   // Its own menu for the right button, with Refresh and Print, only helps in a text field, where it can paste. On something of the
   // user's own, a right click opens it as a click does: there is what such a menu would offer.
   useEffect(() => {
@@ -125,15 +128,21 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     const over = (e: DragEvent) => {
       if ((e.target as Element).closest(".drop")) return;
       e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
+      if (e.dataTransfer) e.dataTransfer.dropEffect = takeIn.current && e.dataTransfer.types.includes("Files") ? "copy" : "none";
+    };
+    const drop = (e: DragEvent) => {
+      if ((e.target as Element).closest(".drop")) return;
+      e.preventDefault();
+      const file = e.dataTransfer?.files[0];
+      if (file) takeIn.current?.(file);
     };
     window.addEventListener("dragover", over);
-    window.addEventListener("drop", over);
+    window.addEventListener("drop", drop);
     window.addEventListener("contextmenu", menu);
     return () => {
       window.removeEventListener("contextmenu", menu);
       window.removeEventListener("dragover", over);
-      window.removeEventListener("drop", over);
+      window.removeEventListener("drop", drop);
     };
   }, []);
 
@@ -236,7 +245,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     void desk.undo();
   };
   /** Opens something. `then` goes with it: on its own, it would come before the change of the stage. */
-  const show = (to: View, { isNew = false, connect = false, then = () => {} } = {}) => {
+  const show = (to: View, { isNew = false, connect = false, from = null as typeof dropped, then = () => {} } = {}) => {
     const next = desk.layout!.items.find((i) => i.id === to);
     const change = () => {
       setView(to);
@@ -248,6 +257,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       setDraft(null);
       setOptions(false);
       setConnecting(next?.item.kind === "calendar" && (connect || calendars.length === 0));
+      setDropped(from);
       // At the weekend most of a Monday-to-Sunday week is past, so the calendar opens on the next one.
       setAround(next?.item.kind === "calendar" && next.item.week.mode === "thisWeek" && [0, 6].includes(new Date().getDay()) ? addDays(today, 7) : null);
       // A countdown to nothing: what to?
@@ -258,17 +268,35 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     if (alone(next) || alone(open)) smoothly(change);
     else change();
   };
-  const add = (kind: Kind) => {
+  const add = (kind: Kind, from: typeof dropped = null) => {
     const there = ONLY_ONE.includes(kind) && layout.items.find((i) => i.item.kind === kind);
     // There is one calendar component, for all calendars: adding a calendar connects one more to it.
-    if (there) return show(there.id, { connect: kind === "calendar" });
+    if (there) return show(there.id, { connect: kind === "calendar", from });
     const made = withNew(kind, layout, state);
     // What there is to add has the place to say so.
     if (!made) return here === "add" || layout.items.length === 0 ? setNoRoom(kind) : show("add", { then: () => setNoRoom(kind) });
     desk.edit(made.layout);
-    show(made.id, { isNew: true });
+    show(made.id, { isNew: true, connect: !!from, from });
     say(`Added ${A_NEW[kind]}.${made.narrowed ? " The calendar made room for it." : ""}`, true);
   };
+  takeIn.current = state.firstRun
+    ? null
+    : (file) => {
+        const type = (file.name.split(".").pop() ?? "").toLowerCase();
+        if (type === "ics" || type === "json") return add("calendar", { file, start: "file" });
+        // Only a chatbot can read that.
+        if (type === "pdf") return add("calendar", { start: "timetable" });
+        if (!["png", "jpg", "jpeg", "bmp", "webp"].includes(type)) return say("Backlith takes a calendar file (.ics), or a picture for the background.");
+        void readBytes(file)
+          .then((bytes) => api.saveBasePicture(bytes, type))
+          .then(
+            (path) => {
+              desk.edit({ ...desk.layout!, base: { kind: "image", path } });
+              say("That picture is your background now.", true);
+            },
+            (e) => say(errorText(e)),
+          );
+      };
   const remove = (gone: LayoutItem) => {
     desk.edit(without(layout, gone));
     if (view === gone.id) show("desktop");
@@ -643,7 +671,11 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const scene =
     openCalendar && connecting ? (
       <Connect
+        // A new page for what is dropped while it is open.
+        key={dropped ? `${dropped.start} ${dropped.file?.name} ${dropped.file?.lastModified}` : ""}
         api={api}
+        start={dropped?.start}
+        file={dropped?.file}
         color={nextColor(calendars.map((c) => c.color))}
         first={calendars.length === 0}
         onSkip={() => setConnecting(false)}

@@ -84,7 +84,7 @@ From then on, the planner's sidebar lists everything on your desktop. Click some
 - **To rename** a board, a note or an icon zone, click its name in the list once more. **To remove** something from your desktop, press the × beside its name. Undo brings it back.
 - **Settings:** a picture or a colour behind it all, and whether Backlith starts with Windows.
 
-There is nothing to save: each change goes onto your desktop by itself.
+You can also drop a file on the window: an `.ics` file becomes a calendar, and a picture your background. There is nothing to save: each change goes onto your desktop by itself.
 
 Backlith runs in the tray. Click its icon to open the planner. It redraws the wallpaper every 5 minutes, and straight away when you change something or when an event in Up next starts or ends. Windows may hide the tray icon behind the **^** arrow.
 

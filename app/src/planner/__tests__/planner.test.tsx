@@ -344,6 +344,49 @@ describe("the background", () => {
   });
 });
 
+describe("a file dropped on the window", () => {
+  const drop = (name: string, on: Element = document.body) => {
+    const file = Object.assign(new File(["x"], name), { arrayBuffer: async () => new ArrayBuffer(1) });
+    fireEvent.drop(on, { dataTransfer: { files: [file], types: ["Files"] } });
+  };
+
+  test("is added when it is a calendar, wherever it lands", async () => {
+    const core = setup();
+    await row("My desktop");
+    drop("semester.ics");
+    expect(await screen.findByText("Added it to your calendar: 3 events in the next 8 weeks.")).toBeInTheDocument();
+    expect(core.api.upload).toHaveBeenCalledTimes(1);
+    expect(current()).toContain("Calendar");
+  });
+
+  test("becomes the background when it is a picture, and Undo takes it back", async () => {
+    const core = setup();
+    await row("My desktop");
+    drop("Beach.JPG");
+    expect(await screen.findByText("That picture is your background now.")).toBeInTheDocument();
+    expect(core.api.saveBasePicture).toHaveBeenCalledWith(expect.any(Uint8Array), "jpg");
+    await waitFor(() => expect(core.state.settings.layout.base).toEqual({ kind: "image", path: "C:\\base\\picture-1.png" }));
+    key("z");
+    await waitFor(() => expect(core.state.settings.layout.base.kind).toBe("color"));
+  });
+
+  test("leads to the chatbot when it is a PDF, and anything else is told what fits", async () => {
+    setup();
+    await row("My desktop");
+    drop("notes.docx");
+    expect(screen.getByText("Backlith takes a calendar file (.ics), or a picture for the background.")).toBeInTheDocument();
+    drop("timetable.pdf");
+    expect(await screen.findByRole("heading", { name: "Let an AI chatbot read it" })).toBeInTheDocument();
+  });
+
+  test("does nothing before the first start is done", async () => {
+    const core = setup({ firstRun: true });
+    await screen.findByRole("button", { name: "Put it on my desktop" });
+    drop("semester.ics");
+    expect(core.api.upload).not.toHaveBeenCalled();
+  });
+});
+
 describe("Backlith itself", () => {
   test("it can be switched off, and on again from anywhere", async () => {
     const core = setup();

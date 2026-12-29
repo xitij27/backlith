@@ -1584,14 +1584,15 @@ Rulings (Claude):
 
 ## What someone new would try (29 December 2026)
 
-At the end of the night Claude went through the window once more from the first start on, trying what one does elsewhere. Four things did nothing or the wrong thing, and now work:
+At the end of the night Claude went through the window once more from the first start on, trying what one does elsewhere. Five things did nothing or the wrong thing, and now work:
 
 - **The calendar can go to any week,** for two more things to press over it (14 now, 20 in 1.5.0). It stopped eight weeks ahead and never went back, which is too little to plan a semester. The dates over it are a button now, as in Outlook, and open Windows' own list of days. Underneath, the core shows the screen around a day instead of counting screens from today, which is less code (`shown_days`).
 - **A pasted list becomes a card for each line,** as Trello offers. Bullets, numbers and ticks go; "by Friday" is read in each line. One Undo takes all of them back.
 - **A right click opens what it is on.** No menu of its own: the box, the card and the open row already have everything such a menu would. It used to be dead.
 - **Ctrl+N is a new event,** and the arrow keys turn the weeks.
+- **A file can be dropped anywhere,** not only on the page for it: an `.ics` or `.json` file goes through that page, a picture becomes the background, and a PDF leads to the way over an AI chatbot. A picture could also be a photo of a timetable; Undo is one press away, and that way says where photos go.
 
-Looked at and left: public holidays by country, a week that begins on Sunday, dropping a file anywhere on the window, and a menu on the right button.
+Looked at and left: public holidays by country, a week that begins on Sunday, and a menu on the right button.
 
 ## Up next, a countdown and notes (29 December 2026)
 

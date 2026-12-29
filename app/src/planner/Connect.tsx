@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Connecting a calendar: first where it is, then only the steps for that. A
 // link or an answer pasted in is tried at once; there is nothing else to press.
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Api } from "../api";
 import type { SourceStatus } from "../generated/SourceStatus";
 import type { UploadError } from "../generated/UploadError";
@@ -18,7 +18,7 @@ const PLACES = [
   { id: "file", name: "A calendar file" },
   { id: "other", name: "Another calendar with a link" },
 ] as const;
-type Place = (typeof PLACES)[number]["id"];
+export type Place = (typeof PLACES)[number]["id"];
 
 /** The name for a pasted link's calendar: its service's, so that two of them can be told apart. */
 export function calendarName(url: string): string {
@@ -51,13 +51,16 @@ type Props = {
   onSkip: () => void;
   /** The very first one: it says what connecting is for. */
   first: boolean;
+  /** Where it is, when that is clear already, and the file when it was dropped on the window. */
+  start?: Place;
+  file?: File;
 };
 
 /** The page's question or service takes the focus, as what was pressed is gone. Not made inline: it must only run when the heading is new. */
 const focusHeading = (heading: HTMLElement | null) => heading?.focus();
 
 export function Connect(props: Props) {
-  const [place, setPlace] = useState<Place | null>(null);
+  const [place, setPlace] = useState<Place | null>(props.start ?? null);
   const chosen = PLACES.find((p) => p.id === place);
   return (
     <div className="connect">
@@ -302,6 +305,13 @@ function PickFile(props: Props) {
     if (!/\.(json|ics)$/i.test(file.name)) return setProblem("That isn't a calendar file. It should end in .ics, or in .json if it was made for Backlith.");
     await send(file.name, await readBytes(file));
   };
+  const dropped = useRef(props.file);
+  useEffect(() => {
+    void take(dropped.current);
+    // Once.
+    dropped.current = undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div
       className="drop"
