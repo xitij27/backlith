@@ -658,16 +658,22 @@ describe("typed as the title, when an event is", () => {
     await waitFor(() => expect(saved(core)).toEqual([{ title: "Essay tomorrow", date: "2026-11-27", start: "17:00", end: "17:00" }]));
   });
 
-  test("N opens a new event, but not where letters mean something else", async () => {
+  test("typing on the open calendar begins a new event, but not where letters mean something else", async () => {
     await setup();
-    fireEvent.keyDown(window, { key: "n" });
+    // The letter itself arrives in the title: it has the focus by then, and the key isn't taken.
+    expect(fireEvent.keyDown(window, { key: "D" })).toBe(true);
     expect(screen.getByRole("dialog", { name: "New event" })).toBeInTheDocument();
+    expect(field("Title")).toHaveFocus();
+    fireEvent.keyDown(field("Title"), { key: "Escape" });
+    // Ctrl+N is no letter.
+    expect(fireEvent.keyDown(window, { key: "n", ctrlKey: true })).toBe(false);
     fireEvent.keyDown(field("Title"), { key: "Escape" });
     options();
-    fireEvent.keyDown(screen.getByLabelText(/^Style/), { key: "n" });
-    fireEvent.keyDown(window, { key: "n", ctrlKey: true });
+    fireEvent.keyDown(screen.getByLabelText(/^Style/), { key: "s" });
+    for (const key of [" ", "Enter", "Tab", "-"]) fireEvent.keyDown(window, { key });
+    fireEvent.keyDown(window, { key: "a", ctrlKey: true });
     await open("My desktop");
-    fireEvent.keyDown(window, { key: "n" });
+    fireEvent.keyDown(window, { key: "d" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
@@ -780,6 +786,9 @@ test("any week can be looked at, while the desktop shows this one", async () => 
   await waitFor(() => expect(around(core)).toBeNull());
   turnTo("Earlier week");
   await waitFor(() => expect(around(core)).toBe("2026-11-18"));
+  // The arrow keys turn, too.
+  fireEvent.keyDown(document.body, { key: "ArrowRight" });
+  await waitFor(() => expect(around(core)).toBe("2026-11-25"));
   // The dates themselves lead to any day.
   expect(screen.getByRole("button", { name: "23 – 29 November" })).toHaveAttribute("title", "Go to a day");
   fireEvent.change(screen.getByLabelText("Go to a day"), { target: { value: "2027-04-14" } });

@@ -10,7 +10,7 @@ import type { BoardSettings } from "../generated/BoardSettings";
 import { dueLabel, isoDate, readCard } from "../render/format";
 import { addCard, asColumns, asList, isDone, isList, moveCard, setCard, tickCard, type CardSpot } from "./cards";
 import { readDue } from "./typed";
-import { GLYPH, Icon, PickDay } from "./ui";
+import { GLYPH, Icon, isTyping, PickDay } from "./ui";
 import { CLICK_PX } from "./usePointerDrag";
 
 /** What is on each line of a pasted list, without the marks before it. */
@@ -97,6 +97,13 @@ export function BoardEditor({ board, isNew, locale, onChange }: { board: BoardSe
     const into = root.current?.querySelector(`[data-column="${column}"]`);
     (into?.querySelector<HTMLElement>(`[data-card="${card}"] .card-face`) ?? into?.querySelector<HTMLElement>(".add-card"))?.focus();
   });
+
+  // Typing begins a card: its field has the focus before the letter arrives.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => isTyping(e) && setTyping({ column: 0, card: null });
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   /** The place under the pointer: the column it is over, before the first card whose middle is below it. */
   const placeAt = (x: number, y: number): CardSpot | null => {

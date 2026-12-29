@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode, type SelectHTMLAttributes } from "react";
 import { PALETTE } from "./palette";
 
+/** Whether a key is a letter or a digit that no field or list takes. */
+export const isTyping = (e: KeyboardEvent) => /^[\p{L}\p{N}]$/u.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof Element && e.target.closest("input:not([type=checkbox]), textarea, select, [role=dialog]"));
+
 /** Glyphs in Windows' icon font (Segoe Fluent Icons, or Segoe MDL2 Assets on Windows 10). */
 export const GLYPH = {
   add: 0xe710,

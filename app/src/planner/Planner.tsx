@@ -28,7 +28,7 @@ import { nextColor } from "./palette";
 import { SAMPLE_CALENDAR, sampleWeek } from "./sample";
 import { ShownEvents } from "./ShownEvents";
 import { Sidebar, type View } from "./Sidebar";
-import { GLYPH, Icon, PickDay, ToastBar, type Toast } from "./ui";
+import { GLYPH, Icon, isTyping, PickDay, ToastBar, type Toast } from "./ui";
 import { CLICK_PX } from "./usePointerDrag";
 import { Welcome } from "./Welcome";
 
@@ -426,24 +426,29 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     }
   };
 
-  /** What there is to add to what is open: the one button that stands out, and the key N. */
+  /** What there is to add to what is open: the one button that stands out, and what typing begins. */
   const addTo =
     open?.item.kind === "countdown"
-      ? { label: "Add a date", title: "Or press N", run: newDate }
+      ? { label: "Add a date", title: "Or just type", run: newDate }
       : open?.item.kind === "upNext" || (open?.item.kind === "calendar" && !connecting)
-        ? { label: "New event", title: open.item.kind === "calendar" ? "Or drag down a day, or press N" : "Or press N", run: () => newEvent(firstShown()) }
+        ? { label: "New event", title: open.item.kind === "calendar" ? "Or drag down a day, or just type" : "Or just type", run: () => newEvent(firstShown()) }
         : null;
+
+  const openCalendar = isKind(open, "calendar") ? open : null;
+  const turnTo = (by: 1 | -1) => setAround(turn(around ?? today, openCalendar!.item.week, by));
 
   keys.current = (e) => {
     // Text fields have their own undo; switches and lists don't, so there Ctrl+Z still takes back the last change.
     if (e.target instanceof Element && e.target.closest("input:not([type=radio], [type=checkbox], [type=color]), textarea, [role=dialog]")) return;
     const key = e.key.toLowerCase();
-    // N alone, or with Ctrl as elsewhere in Windows.
-    if (key === "n" && !e.metaKey && !e.altKey && addTo && !(e.target instanceof Element && e.target.closest("select"))) {
-      // Or the letter goes on into the title.
+    if (addTo && key === "n" && e.ctrlKey) {
       e.preventDefault();
       return addTo.run();
     }
+    // Whoever just types is typing something new: the box has the focus before the letter arrives, so it is the first one of the title.
+    if (addTo && isTyping(e)) return addTo.run();
+    // A list takes the arrows itself.
+    if (openCalendar && !connecting && (key === "arrowleft" || key === "arrowright") && !(e.target instanceof Element && e.target.closest("select"))) return turnTo(key === "arrowleft" ? -1 : 1);
     if (key === "escape" && options) return setOptions(false);
     if (key === "escape" && here !== "desktop") return show("desktop");
     if (!(e.ctrlKey || e.metaKey) || (key !== "z" && key !== "y")) return;
@@ -549,7 +554,6 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     );
   }
 
-  const openCalendar = isKind(open, "calendar") ? open : null;
   const openBoard = isKind(open, "board") ? open : null;
   const openZone = isKind(open, "iconZone") ? open : null;
   const openNote = isKind(open, "note") ? open : null;
@@ -589,10 +593,10 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           <PickDay day={around ?? today} label="Go to a day" title="Go to a day" onPick={(day) => setAround(day || null)}>
             <span aria-live="polite">{rangeLabel(firstDay, lastDay, locale)}</span>
           </PickDay>
-          <button type="button" className="btn quiet square" aria-label={weekly ? "Earlier week" : "Earlier days"} onClick={() => setAround(turn(around ?? today, openCalendar.item.week, -1))}>
+          <button type="button" className="btn quiet square" aria-label={weekly ? "Earlier week" : "Earlier days"} onClick={() => turnTo(-1)}>
             <Icon glyph={GLYPH.chevronLeft} />
           </button>
-          <button type="button" className="btn quiet square" aria-label={weekly ? "Later week" : "Later days"} onClick={() => setAround(turn(around ?? today, openCalendar.item.week, 1))}>
+          <button type="button" className="btn quiet square" aria-label={weekly ? "Later week" : "Later days"} onClick={() => turnTo(1)}>
             <Icon glyph={GLYPH.chevronRight} />
           </button>
           {around !== null && (

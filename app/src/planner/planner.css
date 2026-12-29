@@ -1313,6 +1313,9 @@ span.tick::before {
   font-weight: 400;
   color: var(--text-2);
 }
+.due .btn::before {
+  inset: -7px 0;
+}
 .due[data-said] .btn {
   color: var(--mark);
 }

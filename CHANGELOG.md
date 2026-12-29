@@ -18,7 +18,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - **Days off:** leave out the holidays, or a week you are ill, for a whole timetable at once. Calendar › Options › the timetable's name.
 - **Meetings you declined don't show any more,** nor count towards how full a day is. This works for Google calendars that are called by your address, as your main one is.
 - **An event can have much more:** all day or over several days, any weekdays, every other week, every year, a first and a last day, days left out, a place, notes, more reminders, and the calendar it belongs to. What it has is in sight, and the rest is behind one line.
-- **Type when it is, as part of the title:** "Gym tomorrow 18:00", "Essay due Fri 17:00", "Lab every Tue 10-12 until 12 Feb", "Rome 3-7 Jan", "Lunch 12:30 @ Mensa". The fields follow as you type, and the event is called just "Gym". **N** opens a new event on the calendar.
+- **Type when it is, as part of the title:** "Gym tomorrow 18:00", "Essay due Fri 17:00", "Lab every Tue 10-12 until 12 Feb", "Rome 3-7 Jan", "Lunch 12:30 @ Mensa". The fields follow as you type, and the event is called just "Gym". On the open calendar, just start typing.
 - **New event is in the tray's menu,** and opens the planner with the box ready to type in.
 - **A colour for each subject.** One click in a timetable's options gives every subject its own, and any event can have the colour you pick for it. "Databases (lecture)" and "Databases (tutorial)" count as one subject.
 - **Places show on the wallpaper,** beside the time where there is room: a lecture's room, for example. Links to online meetings don't.
@@ -35,7 +35,8 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - **Your calendars are ticked on and off** by a box in their own colour. Click a name to change it or its colour; the × beside it removes the calendar.
 - **The calendar goes to any week,** back or ahead. The arrows turn one at a time, a click on the dates lets you pick a day, and Today leads back. Before, it stopped after eight weeks.
 - **Paste a list onto a board** and each line becomes a card, without its bullets or numbers.
-- **A right click opens** an event, a card or a component, like a click. **Ctrl+N** opens a new event, like N.
+- **A right click opens** an event, a card or a component, like a click. The arrow keys turn the weeks, and **Ctrl+N** is a new event.
+- **On an open board, just start typing** for a new card.
 - **Options open when you ask for them.** The open calendar has "Options" in its row: which calendars show, the style and the days. A board turns into one list, or back, with a button beside its name.
 - **Fixed: a minimised planner didn't come back** with a click on the tray icon.
 - **The event box has an ×** that closes it without saving, and in a small window its buttons stay in sight.

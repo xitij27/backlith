@@ -54,6 +54,15 @@ test("a pasted list becomes a card for each line, and one Undo takes them all ba
   expect(cards("To do")).toEqual(["Laundry"]);
 });
 
+test("typing on an open board begins a card in its first column", async () => {
+  await setup("House");
+  fireEvent.keyDown(document.body, { key: "v" });
+  expect(screen.getByLabelText("New card in To do")).toHaveFocus();
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  fireEvent.keyDown(screen.getByLabelText("Board name"), { key: "v" });
+  expect(screen.queryByLabelText("New card in To do")).toBeNull();
+});
+
 test("a right click on a card opens it as a click does", async () => {
   await setup("House");
   fireEvent.contextMenu(screen.getByRole("button", { name: "Laundry" }));

@@ -1548,7 +1548,7 @@ Rulings (Claude):
 - **A day without a time is for the whole day,** as in Google Calendar, unless a time was picked on the calendar. "due Fri" without one is 23:59.
 - **"at 6" is six in the evening;** from 7 on it is the morning. The day on the calendar begins at 7.
 - **English only,** as the window is, but with 18.2. and 18:00 as written in Germany.
-- **N opens a new event** while the calendar is open, as C does in Google Calendar. It is the first letter of the button.
+- **Whoever starts typing on the open calendar is typing a new event.** The first version had a shortcut instead, N, and "Dentist" typed without thinking became "tist". Now every letter or digit opens the box and lands in its title. The same goes for Up next, a countdown, and a new card on a board. There is no shortcut to learn, and what a voice program types ends up in the right place, too.
 
 Checked: some 110 examples in `typed.test.ts`, over 40 of them names that must stay names, and the typing itself in a real browser.
 
@@ -1589,7 +1589,7 @@ At the end of the night Claude went through the window once more from the first 
 - **The calendar can go to any week.** It stopped eight weeks ahead and never went back, which is too little to plan a semester. The dates over it are a button now, as in Outlook, and open Windows' own list of days. Underneath, the core shows the screen around a day instead of counting screens from today, which is less code (`shown_days`).
 - **A pasted list becomes a card for each line,** as Trello offers. Bullets, numbers and ticks go; "by Friday" is read in each line. One Undo takes all of them back.
 - **A right click opens what it is on.** No menu of its own: the box, the card and the open row already have everything such a menu would. It used to be dead.
-- **Ctrl+N is N.**
+- **Ctrl+N is a new event,** and the arrow keys turn the weeks.
 
 Looked at and left: public holidays by country, a week that begins on Sunday, dropping a file anywhere on the window, and a menu on the right button.
 

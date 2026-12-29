@@ -57,9 +57,9 @@ test("Up next opens as a list of what is on and what comes, a click away from be
   expect(screen.getByRole("status")).toHaveTextContent("“Dentist”, 14:00 – 15:00, is from Personal · Google. Change it there.");
 });
 
-test("a new event can be added from Up next, also with the key N", async () => {
+test("a new event can be added from Up next, also by just typing", async () => {
   await setup(desktop({ kind: "upNext" }), "Up next");
-  fireEvent.keyDown(document.body, { key: "n" });
+  fireEvent.keyDown(document.body, { key: "d" });
   expect([field("Day").value, field("Starts").value]).toEqual(["2026-11-25", "14:00"]);
   fireEvent.keyDown(field("Title"), { key: "Escape" });
   fireEvent.click(screen.getByRole("button", { name: "New event" }));
