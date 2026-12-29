@@ -194,9 +194,13 @@ function Source({ source, status, api, desk, locale, onSaid }: { source: Calenda
   );
 }
 
-/** The next day an event is on, from today on and within a year. */
+/** How many of the coming events are listed: a calendar file can hold thousands. */
+const MOST_LISTED = 50;
+
+/** The next day an event is on, from today on, and within a year when it repeats. */
 function nextDay(event: PlannedEvent): string | undefined {
   let day = isoDate(new Date());
+  if (!event.repeat) return event.date >= day ? event.date : undefined;
   // A trip under way is on today.
   if (event.date > day) day = event.date;
   for (let i = 0; i < 366; i++, day = addDays(day, 1)) if (happensOn(event, day)) return day;
@@ -209,7 +213,8 @@ export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent, o
   const coming = desk
     .state!.events.flatMap((l) => l.events.map((event, index) => ({ calendar: l.calendarId, timeZone: l.timeZone, index, event, on: nextDay(event) ?? "" })))
     .filter((e) => e.on !== "")
-    .sort((a, b) => (a.on + a.event.start).localeCompare(b.on + b.event.start));
+    .sort((a, b) => (a.on + a.event.start).localeCompare(b.on + b.event.start))
+    .slice(0, MOST_LISTED);
   return (
     <>
       <div>

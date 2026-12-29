@@ -114,7 +114,7 @@ fn tools() -> Value {
     json!([
         tool(
             "get_overview",
-            "Read what is in Backlith now: today's date and time, the user's own events, the timetables they added, the boards with their cards, the notes, how the calendar looks, and what is on in the coming days in all their calendars. Call it before changing anything, as names and events have to match.",
+            "Read what is in Backlith now: today's date and time, the user's own events and the timetables they added as far as they aren't over, the boards with their cards, the notes, how the calendar looks, and what is on in the coming days in all their calendars. Call it before changing anything, as names and events have to match.",
             reads,
             json!({ "days": { "type": "integer", "minimum": 1, "maximum": MAX_DAYS, "description": "How many coming days to list, from today. 7 if left out." } }),
             json!([]),
@@ -262,10 +262,15 @@ fn overview(core: &AppCore, args: Value, now: NaiveDateTime) -> Result<String, S
     let days = read::<Overview>(args)?.days.unwrap_or(7);
     let settings = core.settings();
     let look = calendar_settings(&settings.layout);
+    // What is over is of no use to an agent, and a calendar from a file can hold years of it.
+    let today = now.format("%Y-%m-%d").to_string();
     let written = |mut events: Vec<PlannedEvent>| {
+        events.retain(|e| if e.repeat.is_some() { e.until.as_ref().is_none_or(|u| *u >= today) } else { e.date >= today });
         events.sort_by(|a, b| (&a.date, &a.start).cmp(&(&b.date, &b.start)));
         events.iter().map(PlannedEvent::as_written).collect::<Vec<_>>()
     };
+    /// More would leave the agent little room for anything else.
+    const MOST: usize = 300;
     let time = |minute: u16| format!("{:02}:{:02}", minute / 60, minute % 60);
     let names: HashMap<&str, &str> = settings.calendars.iter().map(|c| (c.id.as_str(), c.name.as_str())).collect();
     let listed = CalendarToolSettings { week: WeekOptions { mode: WeekMode::Next7Days, days, show_weekend: true, ..look.week.clone() }, ..look.clone() };
@@ -294,7 +299,16 @@ fn overview(core: &AppCore, args: Value, now: NaiveDateTime) -> Result<String, S
             .event_lists()
             .into_iter()
             .filter(|l| !settings.calendars.iter().any(|c| c.id == l.calendar_id && is_my_events(c)))
-            .map(|l| json!({ "name": names.get(l.calendar_id.as_str()), "timeZone": l.time_zone, "events": written(l.events) }))
+            .map(|l| {
+                let mut events = written(l.events);
+                let more = events.len().saturating_sub(MOST);
+                events.truncate(MOST);
+                let mut timetable = json!({ "name": names.get(l.calendar_id.as_str()), "timeZone": l.time_zone, "events": events });
+                if more > 0 {
+                    timetable["notListed"] = format!("{more} later events").into();
+                }
+                timetable
+            })
             .collect::<Vec<_>>(),
         "boards": boards(&settings.layout).map(|(_, b)| b).collect::<Vec<_>>(),
         "notes": notes(&settings.layout).map(|n| json!({ "heading": n.name, "text": n.text })).collect::<Vec<_>>(),

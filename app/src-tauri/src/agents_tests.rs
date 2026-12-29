@@ -97,6 +97,23 @@ fn one_day_of_a_timetable_can_be_cancelled_and_moved() {
 }
 
 #[test]
+fn an_agent_is_told_only_what_isnt_over_and_not_too_much() {
+    let (core, _dir) = applied();
+    let day = |n: i64| (chrono::NaiveDate::from_ymd_opt(2026, 12, 1).unwrap() + chrono::Duration::days(n)).to_string();
+    let mut events: Vec<Value> = (0..320).map(|n| json!({ "title": format!("Talk {n}"), "date": day(n), "due": "10:00" })).collect();
+    events.extend([
+        json!({ "title": "Old", "date": "2026-11-24", "due": "10:00" }),
+        json!({ "title": "Old lecture", "days": ["mon"], "from": "2026-04-13", "until": "2026-07-17", "start": "10:00", "end": "11:00" }),
+        json!({ "title": "Lecture", "days": ["mon"], "from": "2026-10-19", "until": "2027-02-12", "start": "10:00", "end": "11:00" }),
+        json!({ "title": "Today", "date": "2026-11-25", "due": "09:00" }),
+    ]);
+    run(&core, "add_timetable", json!({ "name": "Uni", "events": events })).unwrap();
+    let uni = &overview_of(&core)["timetables"][0];
+    let titles: Vec<&str> = uni["events"].as_array().unwrap().iter().map(|e| e["title"].as_str().unwrap()).collect();
+    assert_eq!((titles.len(), &titles[..3], &uni["notListed"]), (300, &["Lecture", "Today", "Talk 0"][..], &json!("22 later events")));
+}
+
+#[test]
 fn boards_are_placed_beside_the_calendar_until_the_screen_is_full() {
     let (core, _dir) = applied();
     for name in ["Internship", "House", "Studies"] {

@@ -249,7 +249,6 @@ pub fn run() {
         }
         return;
     }
-    core.adopt_files();
     let for_setup = core.clone();
     tauri::Builder::default()
         // First, so a second copy hands over before starting anything: it opens the planner here and exits.
@@ -279,6 +278,8 @@ pub fn run() {
             commands::recent_pictures,
         ])
         .setup(move |app| {
+            // Here, a second copy has already handed over to the running one.
+            for_setup.adopt_files();
             let paused = for_setup.planner_state(chrono::Local::now().naive_local()).map(|s| s.settings.paused).unwrap_or(false);
             build_tray(app.handle(), for_setup.clone(), paused)?;
             app.manage(OverflowShown(std::sync::Mutex::new(false)));

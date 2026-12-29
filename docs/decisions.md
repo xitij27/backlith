@@ -1526,6 +1526,7 @@ An added `.ics` file was only read, and the planner said "To change it, add that
 - What goes past midnight is written day by day, as the format wants it. What is over for more than a year is left out, and what no single event can say, such as every second Monday of the month, is kept for three years.
 - **Files added before are turned at the next start.** The old file stays beside the new one until the calendar is removed.
 - Lost: whether an event was marked as free time. It counts towards how full a day is now. Files hardly use it.
+- **A calendar file can hold thousands of events.** An AI agent is told only what isn't over, and at most 300 of a calendar, with how many more there are. The planner's list of coming events, which is there for the keyboard, holds the nearest 50: with 3,000 events the options opened in 590 ms, and now in 90.
 - Replacing a calendar by a file of the same name says that what was changed in it goes with it.
 
 Checked: 1,040 ways to repeat (13 rules, 5 ways to end, 4 lengths, with and without days left out, in two time zones) draw the same for two and a half years.
