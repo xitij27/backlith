@@ -6,7 +6,7 @@ import { eventText, lanes, visibleHours } from "../fit";
 import { formatHours, formatTime } from "../format";
 import { dim, ink, theme, tint } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
-import { AllDayChips, DayName, eventData, FullnessBar, hiddenTitle, isDeadline, LEVEL_LABEL, levelColor, oneLine, whenText } from "./parts";
+import { AllDayChips, DayName, eventData, FullnessBar, hiddenTitle, isDeadline, LEVEL_LABEL, levelColor, oneLine, whenText, WhenWhere } from "./parts";
 
 const DAY_HEAD_PX = 92;
 /** Without the bar and the hours booked. */
@@ -21,7 +21,7 @@ const FLAG_PX = 20;
 /** A deadline: a line across the day at the due time, and a flag with the time and title. */
 function DeadlineMark({ e, top, color, showTitles, locale, above }: { e: DayEvent; top: number; color: string; showTitles: boolean; locale?: string; above: boolean }) {
   return (
-    <div data-testid="deadline" {...eventData(e.calendarId, e.title, e.startMinute, e.endMinute)} style={{ position: "absolute", left: 0, right: 0, top: top - 1, height: 2, background: color, opacity: e.done ? dim(0.45) : 1 }}>
+    <div data-testid="deadline" {...eventData(e)} style={{ position: "absolute", left: 0, right: 0, top: top - 1, height: 2, background: color, opacity: e.done ? dim(0.45) : 1 }}>
       <div style={{ position: "absolute", left: 4, maxWidth: "calc(100% - 8px)", [above ? "bottom" : "top"]: 2, height: FLAG_PX - 2, boxSizing: "border-box", padding: "0 6px", display: "flex", alignItems: "center", gap: 6, borderRadius: 4, background: `color-mix(in srgb, ${color.slice(0, 7)} 35%, ${theme.ground})`, color: ink(color), fontSize: 11.5, ...oneLine }}>
         <span style={{ fontWeight: 600 }}>{whenText(e.startMinute, e.endMinute, locale)}</span>
         <span data-testid="event-title" style={oneLine}>{showTitles ? e.title : hiddenTitle(e.startMinute, e.endMinute)}</span>
@@ -35,7 +35,7 @@ function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: Da
   return (
     <div
       data-lane={`${lane.lane}/${lane.of}`}
-      {...eventData(e.calendarId, e.title, e.startMinute, e.endMinute)}
+      {...eventData(e)}
       style={{
         position: "absolute",
         left: `calc(${(lane.lane * 100) / lane.of}% + 4px)`,
@@ -59,7 +59,11 @@ function EventBlock({ e, top, height, color, showTitles, locale, lane }: { e: Da
           {showTitles ? e.title : "Busy"}
         </div>
       )}
-      {fit.lines === 2 && <div style={{ ...clamp(fit.timeLines), opacity: 0.8, fontSize: 11.5 }}>{whenText(e.startMinute, e.endMinute, locale)}</div>}
+      {fit.lines === 2 && (
+        <div style={{ fontSize: 11.5 }}>
+          <WhenWhere e={e} showPlace={showTitles} lines={fit.timeLines} linePx={15} locale={locale} />
+        </div>
+      )}
     </div>
   );
 }
@@ -77,7 +81,7 @@ export function TimeGrid({ week, settings, colors, height, locale, plain }: Styl
       <div style={{ display: "grid", gridTemplateColumns: `${GUTTER_PX}px ${columns}`, height: headPx }}>
         <div />
         {week.days.map((day) => (
-          <div key={day.date} style={{ padding: "0 10px", display: "flex", flexDirection: "column", gap: 6, opacity: day.isPast ? dim(0.55) : 1, minWidth: 0 }}>
+          <div key={day.date} data-head={day.date} style={{ padding: "0 10px", display: "flex", flexDirection: "column", gap: 6, opacity: day.isPast ? dim(0.55) : 1, minWidth: 0 }}>
             <DayName day={day} locale={locale} />
             {!plain && <FullnessBar day={day} fullDay={settings.week.fullDayMinutes} />}
             {!plain && <div style={{ ...oneLine, fontSize: 12, color: levelColor(day) }}>{`${formatHours(day.bookedMinutes)} · ${LEVEL_LABEL[day.level]}`}</div>}

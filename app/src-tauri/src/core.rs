@@ -12,9 +12,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use backlith_core::{
-    build_week, check_schedule, decide_redraw, due_reminders, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
+    build_week, check_schedule, day_name, decide_redraw, due_reminders, expand_schedule, first_run_layout, llm_prompt, load_json, plan_icons, read_ics,
     save_json, secret_key, settings_version, shown_days, validate_layout, Base, BoardColumn, CalendarSource, CalendarToolSettings, DateRange, DesktopIcon, IcsError,
-    IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Repeat, same_picture, Settings, SettingsError, SourceKind, Times, UndoRecord,
+    IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Repeat, same_picture, ScheduleEvent, Settings, SettingsError, SourceKind, Times, UndoRecord,
     WeekView, When, ZoneOverflow,
 };
 use backlith_sources::{normalize_link, FetchOutcome, Fetcher, SecretStore, MAX_CALENDAR_BYTES};
@@ -35,47 +35,118 @@ pub const PALETTE: [&str; 8] = ["#5A8CF0", "#F5B65C", "#4FBF9F", "#E06C9F", "#9B
 /// Backlith can still read settings.json.
 pub const MY_EVENTS_FILE: &str = "my-events.json";
 
-/// One event added on the planner's preview. The fields are the schedule
-/// format's own, as text, so the file's checker is the one that judges them.
-/// A deadline has `end` equal to `start`, its due time, as zero-length events
-/// have everywhere else; the file writes it as `due`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+/// One event of a schedule file, as the planner changes it. The fields are the
+/// schedule format's own, as text, so the file's checker is the one that
+/// judges them, with one shape for what the format writes in several.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(deny_unknown_fields)]
 #[ts(export)]
 pub struct PlannedEvent {
     pub title: String,
-    /// `YYYY-MM-DD`.
+    /// `YYYY-MM-DD`: its day, or the first day it can be on when it repeats.
     pub date: String,
-    /// `HH:MM`, 24-hour.
+    /// `HH:MM`, 24-hour. A deadline has `end` equal to `start`, its due time,
+    /// as zero-length events have everywhere else. An all-day event has neither.
+    #[serde(default)]
     pub start: String,
+    #[serde(default)]
     pub end: String,
-    /// Repeats from `date`, up to `until` if it's given.
+    /// Repeats from `date`, up to `until` if it's given, except on the days in `skip`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub repeat: Option<Repeat>,
+    /// The weekdays of a weekly one, `mon` to `sun`. Without any, the weekday of `date`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub days: Option<Vec<String>>,
+    /// 2 is every other day, week, month or year.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub every: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub until: Option<String>,
+    /// Days left out: dates, or a first and a last like `2026-12-21/2027-01-03`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub skip: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub location: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub notes: Option<String>,
     /// Minutes before the start to show a notification.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub remind: Option<u32>,
 }
 
+/// The events of one calendar kept in Backlith's own format, which the planner can change.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct EventList {
+    pub calendar_id: String,
+    /// The time zone its times are in, when that isn't the computer's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub time_zone: Option<String>,
+    /// In the file's order, which is what an `EventRef` counts in.
+    pub events: Vec<PlannedEvent>,
+}
+
 impl PlannedEvent {
-    /// The event as the schedule format writes it: `due` for a deadline.
+    /// The event as the schedule format writes it: `due` for a deadline,
+    /// `allDay` for one without times, and `days` with `from` for weekdays.
     pub fn as_written(&self) -> serde_json::Value {
         let mut event = serde_json::json!(self);
-        if let (true, Some(fields)) = (self.start == self.end, event.as_object_mut()) {
-            fields.remove("end");
+        let fields = event.as_object_mut().expect("a struct is an object");
+        if self.start == self.end {
             fields.remove("start");
-            fields.insert("due".into(), self.start.clone().into());
+            fields.remove("end");
+            if self.start.is_empty() {
+                fields.insert("allDay".into(), true.into());
+            } else {
+                fields.insert("due".into(), self.start.clone().into());
+            }
+        }
+        if self.repeat == Some(Repeat::Weekly) && self.days.is_some() {
+            fields.remove("repeat");
+            if let Some(first) = fields.remove("date") {
+                fields.insert("from".into(), first);
+            }
         }
         event
     }
 }
 
-fn is_my_events(source: &CalendarSource) -> bool {
+impl From<ScheduleEvent> for PlannedEvent {
+    fn from(e: ScheduleEvent) -> Self {
+        let day = |d: NaiveDate| d.format("%Y-%m-%d").to_string();
+        let time = |t: NaiveTime| t.format("%H:%M").to_string();
+        let (start, end) = match e.times {
+            Times::Span { start, end } => (time(start), time(end)),
+            Times::Due(due) => (time(due), time(due)),
+            Times::AllDay => Default::default(),
+        };
+        let event = Self { title: e.title, start, end, location: e.location, notes: e.notes, remind: e.remind, ..Self::default() };
+        match e.when {
+            When::Once(date) => Self { date: day(date), ..event },
+            When::Every(s) => Self {
+                date: day(s.first),
+                repeat: Some(s.repeat),
+                days: (!s.days.is_empty()).then(|| s.days.iter().map(|d| day_name(*d).to_string()).collect()),
+                every: (s.every > 1).then_some(s.every),
+                until: s.until.map(day),
+                skip: (!s.skip.is_empty()).then(|| s.skip.iter().map(|(a, b)| if a == b { day(*a) } else { format!("{}/{}", day(*a), day(*b)) }).collect()),
+                ..event
+            },
+        }
+    }
+}
+
+pub fn is_my_events(source: &CalendarSource) -> bool {
     matches!(&source.kind, SourceKind::Schedule { file } if file == MY_EVENTS_FILE)
 }
 
@@ -100,6 +171,8 @@ pub struct PlannerState {
     pub work_area: RectPx,
     pub grid: IconGrid,
     pub week: WeekView,
+    /// Every event the planner can change, as `week` shows them.
+    pub events: Vec<EventList>,
     pub sources: Vec<SourceStatus>,
     pub auto_arrange: bool,
     pub align_to_grid: bool,
@@ -135,6 +208,8 @@ struct CoreState {
     last_wallpaper: Option<Shown>,
     /// Every reminder that came due up to here has been shown.
     reminded: NaiveDateTime,
+    /// Goes up with every change to a calendar's own file: `WeekView::events_version`.
+    events_version: u32,
 }
 
 /// A picture Backlith set as the wallpaper: its file, its bytes and what it was drawn from.
@@ -246,7 +321,7 @@ impl AppCore {
             secrets,
             data_dir,
             tz: system_zone(),
-            state: Mutex::new(CoreState { settings, first_run, failures: HashMap::new(), redraw: RedrawState::default(), last_wallpaper: None, reminded }),
+            state: Mutex::new(CoreState { settings, first_run, failures: HashMap::new(), redraw: RedrawState::default(), last_wallpaper: None, reminded, events_version: 0 }),
             changed: tokio::sync::Notify::new(),
         })
     }
@@ -311,80 +386,112 @@ impl AppCore {
         }
     }
 
-    fn week(&self, settings: &Settings, now: NaiveDateTime) -> WeekView {
-        self.week_with(settings, &calendar_settings(&settings.layout), now, 0)
+    fn week(&self, state: &CoreState, now: NaiveDateTime) -> WeekView {
+        self.week_with(state, &calendar_settings(&state.settings.layout), now, 0)
     }
 
     /// The week as the calendar tool would show it with `tool`'s settings,
     /// for the planner's preview before anything is saved; `ahead` moves it
     /// that many screens later, for adding events to the coming weeks.
     pub fn preview_week(&self, now: NaiveDateTime, tool: CalendarToolSettings, ahead: u32) -> WeekView {
-        self.week_with(&self.lock().settings, &tool, now, ahead)
+        self.week_with(&self.lock(), &tool, now, ahead)
     }
 
-    fn week_with(&self, settings: &Settings, tool: &CalendarToolSettings, now: NaiveDateTime, ahead: u32) -> WeekView {
+    fn week_with(&self, state: &CoreState, tool: &CalendarToolSettings, now: NaiveDateTime, ahead: u32) -> WeekView {
         let days = shown_days(now, &tool.week, ahead);
         // A day either side, for events that run past midnight.
         let range = DateRange { from: days[0] - Duration::days(1), to: days[days.len() - 1] + Duration::days(2) };
-        let occurrences: Vec<Occurrence> = settings
+        let occurrences: Vec<Occurrence> = state
+            .settings
             .calendars
             .iter()
             .filter(|s| s.enabled && (tool.calendar_ids.is_empty() || tool.calendar_ids.contains(&s.id)))
             .flat_map(|s| self.occurrences(s, &range))
             .collect();
-        build_week(&occurrences, now, &tool.week, ahead)
+        WeekView { events_version: state.events_version, ..build_week(&occurrences, now, &tool.week, ahead) }
     }
 
-    /// The events added on the planner's preview, by date and time.
+    /// A schedule file's events, and its own fields (name, time zone) as they
+    /// are written. None when there is no such file or it can't be read.
+    fn read_events(&self, file: &str) -> Option<(serde_json::Map<String, serde_json::Value>, Vec<PlannedEvent>)> {
+        let bytes = std::fs::read(self.calendars_dir().join(file)).ok()?;
+        let mut head: serde_json::Map<String, serde_json::Value> = serde_json::from_slice(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes)).ok()?;
+        // A timetable whose last event went keeps the rest, though the format wants at least one.
+        let none_left = head.remove("events")?.as_array()?.is_empty();
+        let events = if none_left { Vec::new() } else { check_schedule(&bytes).ok()?.events.into_iter().map(Into::into).collect() };
+        Some((head, events))
+    }
+
+    /// The events of every calendar in Backlith's own format.
+    pub fn event_lists(&self) -> Vec<EventList> {
+        self.event_lists_in(&self.lock())
+    }
+
+    fn event_lists_in(&self, state: &CoreState) -> Vec<EventList> {
+        let zone_of = |head: &serde_json::Map<String, serde_json::Value>| head.get("timezone").and_then(|v| v.as_str()).filter(|z| *z != self.tz.name()).map(String::from);
+        let mut lists = Vec::new();
+        for source in &state.settings.calendars {
+            let SourceKind::Schedule { file } = &source.kind else { continue };
+            let list = |time_zone, events| EventList { calendar_id: source.id.clone(), time_zone, events };
+            match self.read_events(file) {
+                Some((head, events)) => lists.push(list(zone_of(&head), events)),
+                // The last event of "My events" takes the file along.
+                None if !self.calendars_dir().join(file).exists() => lists.push(list(None, Vec::new())),
+                None => {}
+            }
+        }
+        lists
+    }
+
+    /// The events the user added in the planner themselves.
     pub fn planned_events(&self) -> Vec<PlannedEvent> {
-        let Ok(bytes) = std::fs::read(self.calendars_dir().join(MY_EVENTS_FILE)) else { return Vec::new() };
-        let Ok(file) = check_schedule(&bytes) else { return Vec::new() };
-        let day = |d: NaiveDate| d.format("%Y-%m-%d").to_string();
-        let time = |t: NaiveTime| t.format("%H:%M").to_string();
-        file.events
-            .into_iter()
-            .filter_map(|e| {
-                // Only the planner writes this file, and it writes only these.
-                let (date, repeat, until) = match e.when {
-                    When::Once { date } => (date, None, None),
-                    When::Every { repeat, first, until } => (first, Some(repeat), until.map(day)),
-                    When::Weekly { .. } => return None,
-                };
-                let (start, end) = match e.times {
-                    Times::Span { start, end } => (start, end),
-                    Times::Due(due) => (due, due),
-                    Times::AllDay => return None,
-                };
-                Some(PlannedEvent { title: e.title, date: day(date), start: time(start), end: time(end), repeat, until, remind: e.remind })
-            })
-            .collect()
+        self.read_events(MY_EVENTS_FILE).map(|(_, events)| events).unwrap_or_default()
     }
 
-    /// Replaces the events added on the planner's preview, checked as any
-    /// schedule is. The "My events" calendar is made on first use and kept
-    /// when its last event goes, so its colour and switch stay.
-    pub fn save_planned_events(&self, mut events: Vec<PlannedEvent>) -> Result<(), String> {
-        let path = self.calendars_dir().join(MY_EVENTS_FILE);
+    /// Replaces the events of a calendar in Backlith's own format, checked as
+    /// any schedule is. What else its file holds stays. Without a `calendar`
+    /// it is "My events", which is made on first use and kept when its last
+    /// event goes, so its colour and switch stay.
+    pub fn save_planned_events(&self, calendar: Option<&str>, events: Vec<PlannedEvent>) -> Result<(), String> {
         let mut state = self.lock();
-        if events.is_empty() {
+        let (file, name) = match calendar {
+            None => (MY_EVENTS_FILE.to_string(), "My events".to_string()),
+            Some(id) => {
+                let source = state.settings.calendars.iter().find(|s| s.id == id).ok_or("That calendar is gone.")?;
+                let SourceKind::Schedule { file } = &source.kind else { return Err(format!("Backlith only reads “{}”.", source.name)) };
+                (file.clone(), source.name.clone())
+            }
+        };
+        let path = self.calendars_dir().join(&file);
+        if events.is_empty() && file == MY_EVENTS_FILE {
             // A schedule needs at least one event, so no events is no file.
             match std::fs::remove_file(&path) {
                 Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.to_string()),
                 _ => {}
             }
         } else {
-            events.sort_by(|a, b| (&a.date, &a.start, &a.end).cmp(&(&b.date, &b.start, &b.end)));
-            let events: Vec<_> = events.iter().map(PlannedEvent::as_written).collect();
-            let file = serde_json::json!({ "backlith": 1, "name": "My events", "events": events });
-            check_schedule(file.to_string().as_bytes()).map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"))?;
-            save_json(&path, &file).map_err(|e| e.to_string())?;
+            let head = self.read_events(&file).map(|(head, _)| head);
+            let damaged = head.is_none() && path.exists();
+            let written: Vec<_> = events.iter().map(PlannedEvent::as_written).collect();
+            let mut content = head.unwrap_or_else(|| serde_json::json!({ "backlith": 1, "name": name }).as_object().expect("an object").clone());
+            content.insert("events".into(), written.into());
+            let content = serde_json::Value::Object(content);
+            if !events.is_empty() {
+                check_schedule(content.to_string().as_bytes()).map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("\n"))?;
+            }
+            if damaged {
+                // It can't be read, but may be worth something to the user: keep it aside, as with damaged settings.
+                let _ = std::fs::rename(&path, path.with_extension(format!("json.damaged-{}", chrono::Local::now().format("%Y%m%d-%H%M%S"))));
+            }
+            save_json(&path, &content).map_err(|e| e.to_string())?;
         }
+        state.events_version += 1;
         // So a restart doesn't show reminders from before these events were written.
         self.keep_reminded(&state);
-        if !state.settings.calendars.iter().any(is_my_events) {
+        if calendar.is_none() && !state.settings.calendars.iter().any(is_my_events) {
             let id = Self::new_id(&state);
             let color = Self::free_color(&state);
-            state.settings.calendars.push(CalendarSource { id, name: "My events".into(), color, enabled: true, kind: SourceKind::Schedule { file: MY_EVENTS_FILE.into() } });
+            state.settings.calendars.push(CalendarSource { id, name, color, enabled: true, kind: SourceKind::Schedule { file } });
             if let Err(e) = self.save(&state) {
                 state.settings.calendars.pop();
                 return Err(e);
@@ -453,7 +560,8 @@ impl AppCore {
             screen: self.desktop.screen()?,
             work_area: self.desktop.work_area()?,
             grid: self.desktop.icon_grid()?,
-            week: self.week(&state.settings, now),
+            week: self.week(&state, now),
+            events: self.event_lists_in(&state),
             sources,
             auto_arrange: self.desktop.auto_arrange()?,
             align_to_grid: self.desktop.align_to_grid()?,
@@ -892,6 +1000,7 @@ impl AppCore {
         if write.is_err() {
             return Err(UploadError::Invalid { errors: vec!["Backlith could not save the file on this computer.".into()] });
         }
+        state.events_version += 1;
         let kind = if kind_is_schedule { SourceKind::Schedule { file } } else { SourceKind::IcsFile { file } };
         match existing {
             Some(i) => state.settings.calendars[i].kind = kind,
@@ -958,7 +1067,7 @@ impl AppCore {
         let state = self.lock();
         Ok(RenderInput {
             layout: state.settings.layout.clone(),
-            week: self.week(&state.settings, now),
+            week: self.week(&state, now),
             calendars: state.settings.calendars.clone(),
             screen: self.desktop.screen()?,
             work_area: self.desktop.work_area()?,

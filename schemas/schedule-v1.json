@@ -27,11 +27,11 @@
         "notes": { "type": "string" },
         "date": { "$ref": "#/$defs/date", "description": "The day of a one-off event, or the first day of one with repeat." },
         "days": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/day" }, "description": "The weekdays a repeating event happens on." },
-        "from": { "$ref": "#/$defs/date", "description": "The first day a repeating event can happen." },
-        "until": { "$ref": "#/$defs/date", "description": "The last day a repeating event can happen. With repeat it can be left out: the event then repeats for good." },
-        "every": { "type": "integer", "minimum": 1, "description": "Weeks between repeats. 2 means every other week. Defaults to 1." },
+        "from": { "$ref": "#/$defs/date", "description": "The first day an event with days can happen." },
+        "until": { "$ref": "#/$defs/date", "description": "The last day a repeating event can happen. Without it, the event repeats for good." },
+        "every": { "type": "integer", "minimum": 1, "description": "How many weeks apart it repeats, or days, months or years with repeat. 2 means every other one. Defaults to 1." },
         "skip": { "type": "array", "items": { "$ref": "#/$defs/skip" }, "description": "Dates or date ranges when a repeating event does not happen." },
-        "repeat": { "enum": ["daily", "weekly", "monthly"], "description": "Repeats the event every day, week or month from date. In a month too short for its day, it falls on the last day." },
+        "repeat": { "enum": ["daily", "weekly", "monthly", "yearly"], "description": "Repeats the event every day, week, month or year from date. In a month too short for its day, it falls on the last day." },
         "start": { "$ref": "#/$defs/time" },
         "end": { "$ref": "#/$defs/time", "description": "Must be after start. An event past midnight is written as two events." },
         "due": { "$ref": "#/$defs/time", "description": "A deadline's time, instead of start and end. A deadline is a moment and books no time." },
@@ -43,11 +43,11 @@
           "oneOf": [
             {
               "required": ["date"],
-              "dependentRequired": { "until": ["repeat"] },
-              "not": { "anyOf": [{ "required": ["days"] }, { "required": ["from"] }, { "required": ["every"] }, { "required": ["skip"] }] }
+              "dependentRequired": { "until": ["repeat"], "every": ["repeat"], "skip": ["repeat"] },
+              "not": { "anyOf": [{ "required": ["days"] }, { "required": ["from"] }] }
             },
             {
-              "required": ["days", "from", "until"],
+              "required": ["days", "from"],
               "not": { "anyOf": [{ "required": ["date"] }, { "required": ["repeat"] }] }
             }
           ]

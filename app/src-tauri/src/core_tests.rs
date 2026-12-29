@@ -521,7 +521,7 @@ fn forget_links_deletes_every_link_from_the_password_store() {
 }
 
 fn planned(title: &str, date: &str, start: &str, end: &str) -> PlannedEvent {
-    PlannedEvent { title: title.into(), date: date.into(), start: start.into(), end: end.into(), repeat: None, until: None, remind: None }
+    PlannedEvent { title: title.into(), date: date.into(), start: start.into(), end: end.into(), ..PlannedEvent::default() }
 }
 
 #[test]
@@ -529,7 +529,7 @@ fn a_repeating_planned_event_is_kept_as_written_and_shows_on_each_of_its_days() 
     let e = env();
     let laundry = PlannedEvent { repeat: Some(Repeat::Daily), until: Some("2026-11-27".into()), remind: Some(10), ..planned("Laundry", "2026-11-25", "18:00", "19:00") };
     let rent = PlannedEvent { repeat: Some(Repeat::Monthly), ..planned("Rent", "2026-11-26", "12:00", "12:00") };
-    e.core.save_planned_events(vec![laundry.clone(), rent.clone()]).unwrap();
+    e.core.save_planned_events(None, vec![laundry.clone(), rent.clone()]).unwrap();
     assert_eq!(e.core.planned_events(), vec![laundry, rent]);
     let week = e.core.planner_state(at("2026-11-25T13:40")).unwrap().week;
     let days: Vec<&str> = week.days.iter().filter(|d| d.events.iter().any(|ev| ev.title == "Laundry")).map(|d| d.weekday.as_str()).collect();
@@ -541,7 +541,7 @@ fn with_daily_reminder() -> Env {
     let e = env();
     e.core.remind(at("2026-11-24T20:00"));
     let bins = PlannedEvent { repeat: Some(Repeat::Daily), remind: Some(10), ..planned("Bins", "2026-11-25", "08:10", "08:20") };
-    e.core.save_planned_events(vec![bins]).unwrap();
+    e.core.save_planned_events(None, vec![bins]).unwrap();
     e
 }
 
@@ -590,7 +590,7 @@ fn after_the_clock_goes_back_reminders_start_again_from_now() {
 
 #[test]
 fn reminders_say_when_in_plain_words() {
-    let event = |start: &str, end: &str| Occurrence { calendar_id: String::new(), title: String::new(), location: None, start: at(start), end: at(end), all_day: false, counts_as_busy: true };
+    let event = |start: &str, end: &str| Occurrence { calendar_id: String::new(), title: String::new(), location: None, start: at(start), end: at(end), all_day: false, counts_as_busy: true, event: None };
     let says = |event: &Occurrence, now: &str| reminder_text(event, at(now));
     let meeting = event("2026-11-25T10:00", "2026-11-25T11:00");
     assert_eq!(says(&meeting, "2026-11-25T10:00"), "Now");
@@ -645,8 +645,8 @@ fn cards_are_saved_at_once_and_change_nothing_else() {
 #[test]
 fn planned_events_make_one_my_events_calendar_shown_in_the_week() {
     let e = env();
-    e.core.save_planned_events(vec![planned("Gym", "2026-11-26", "18:00", "19:00"), planned("Call", "2026-11-24", "09:00", "09:30")]).unwrap();
-    e.core.save_planned_events(vec![planned("Gym", "2026-11-26", "18:00", "19:30")]).unwrap();
+    e.core.save_planned_events(None, vec![planned("Gym", "2026-11-26", "18:00", "19:00"), planned("Call", "2026-11-24", "09:00", "09:30")]).unwrap();
+    e.core.save_planned_events(None, vec![planned("Gym", "2026-11-26", "18:00", "19:30")]).unwrap();
     let state = e.core.planner_state(at("2026-11-25T13:40")).unwrap();
     assert_eq!(state.settings.calendars.iter().filter(|s| s.name == "My events").count(), 1);
     assert_eq!(e.core.planned_events(), vec![planned("Gym", "2026-11-26", "18:00", "19:30")]);
@@ -655,19 +655,105 @@ fn planned_events_make_one_my_events_calendar_shown_in_the_week() {
 }
 
 #[test]
-fn planned_events_are_sorted_and_checked() {
+fn planned_events_keep_their_order_and_are_checked() {
     let e = env();
-    e.core.save_planned_events(vec![planned("B", "2026-11-26", "10:00", "11:00"), planned("A", "2026-11-24", "09:00", "09:30")]).unwrap();
-    assert_eq!(e.core.planned_events().iter().map(|p| p.title.as_str()).collect::<Vec<_>>(), ["A", "B"]);
-    let err = e.core.save_planned_events(vec![planned("Late", "2026-11-26", "11:00", "10:00")]).unwrap_err();
+    e.core.save_planned_events(None, vec![planned("B", "2026-11-26", "10:00", "11:00"), planned("A", "2026-11-24", "09:00", "09:30")]).unwrap();
+    assert_eq!(e.core.planned_events().iter().map(|p| p.title.as_str()).collect::<Vec<_>>(), ["B", "A"]);
+    let err = e.core.save_planned_events(None, vec![planned("Late", "2026-11-26", "11:00", "10:00")]).unwrap_err();
     assert!(err.contains("`end` 10:00 is before `start` 11:00"), "{err}");
     assert_eq!(e.core.planned_events().len(), 2, "a refused save changes nothing");
+}
+
+/// A timetable with every way the format has to say when: weekdays, every other week, days left out, repeats, all day and a deadline.
+const TIMETABLE: &str = r#"{
+  "backlith": 1, "name": "Winter", "timezone": "Europe/Berlin", "events": [
+    { "title": "Databases", "location": "Room A1", "notes": "Bring the book", "days": ["mon", "thu"], "from": "2026-10-19", "until": "2027-02-12", "every": 2, "skip": ["2026-12-21/2027-01-03", "2027-01-18"], "start": "10:00", "end": "11:40", "remind": 15 },
+    { "title": "Tutorial", "days": ["wed"], "from": "2026-10-19", "start": "12:00", "end": "13:00" },
+    { "title": "Term break", "date": "2026-12-21", "repeat": "daily", "until": "2027-01-03", "allDay": true },
+    { "title": "Essay", "date": "2026-11-27", "due": "17:00" },
+    { "title": "Rent", "date": "2026-11-01", "repeat": "monthly", "due": "12:00" }
+  ]
+}"#;
+
+#[test]
+fn changing_one_event_of_a_timetable_leaves_the_rest_of_its_file_as_it_was() {
+    let e = env();
+    let id = e.core.upload("winter.json".into(), TIMETABLE.into(), false).unwrap().id;
+    let written = || -> serde_json::Value { serde_json::from_slice(&std::fs::read(e.core.calendars_dir().join(format!("{id}.json"))).unwrap()).unwrap() };
+    let before: serde_json::Value = serde_json::from_str(TIMETABLE).unwrap();
+    let list = e.core.event_lists().remove(0);
+    // Saved as they came, nothing is lost on the way through the planner.
+    e.core.save_planned_events(Some(&id), list.events.clone()).unwrap();
+    assert_eq!(written(), before);
+    let mut events = list.events;
+    events[0].location = Some("Room B2".into());
+    e.core.save_planned_events(Some(&id), events).unwrap();
+    let mut after = before;
+    after["events"][0]["location"] = "Room B2".into();
+    assert_eq!(written(), after);
+}
+
+#[test]
+fn a_drawn_event_leads_to_the_one_in_its_file() {
+    let e = env();
+    e.core.save_planned_events(None, vec![planned("Gym", "2026-11-26", "18:00", "19:00")]).unwrap();
+    let id = e.core.upload("winter.json".into(), TIMETABLE.into(), false).unwrap().id;
+    let state = e.core.planner_state(at("2026-11-25T13:40")).unwrap();
+    let list = state.events.iter().find(|l| l.calendar_id == id).unwrap();
+    let shown: Vec<_> = state.week.days.iter().flat_map(|d| d.events.iter().map(move |ev| (d, ev))).filter(|(_, ev)| ev.calendar_id == id).collect();
+    assert_eq!(shown.len(), 2, "the tutorial and the essay, as the lecture is every other week");
+    for (day, ev) in shown {
+        let of = ev.event.as_ref().unwrap();
+        assert_eq!((list.events[of.index as usize].title.as_str(), of.date.to_string()), (ev.title.as_str(), day.date.clone()));
+    }
+    // Where an event is in its file changes with the file, and the version says so.
+    let before = state.week.events_version;
+    e.core.save_planned_events(Some(&id), list.events[1..].to_vec()).unwrap();
+    assert!(e.core.planner_state(at("2026-11-25T13:40")).unwrap().week.events_version > before);
+}
+
+#[test]
+fn only_backliths_own_calendars_can_be_changed() {
+    let e = env();
+    let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART:20261126T100000\r\nDTEND:20261126T110000\r\nSUMMARY:Lab\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    let id = e.core.upload("lab.ics".into(), ics.into(), false).unwrap().id;
+    assert!(e.core.event_lists().is_empty());
+    let gym = vec![planned("Gym", "2026-11-26", "18:00", "19:00")];
+    assert_eq!(e.core.save_planned_events(Some(&id), gym.clone()).unwrap_err(), "Backlith only reads “lab”.");
+    assert_eq!(e.core.save_planned_events(Some("nobody"), gym).unwrap_err(), "That calendar is gone.");
+    assert_eq!(std::fs::read(e.core.calendars_dir().join(format!("{id}.ics"))).unwrap(), ics.as_bytes());
+}
+
+#[test]
+fn a_timetable_keeps_its_name_and_time_zone_when_its_last_event_goes() {
+    let e = env();
+    let id = e.core.upload("winter.json".into(), TIMETABLE.into(), false).unwrap().id;
+    let tz = e.core.event_lists()[0].time_zone.clone();
+    e.core.save_planned_events(Some(&id), Vec::new()).unwrap();
+    assert_eq!(e.core.event_lists(), vec![EventList { calendar_id: id.clone(), time_zone: tz, events: Vec::new() }]);
+    e.core.save_planned_events(Some(&id), vec![planned("Lab", "2026-11-26", "18:00", "19:00")]).unwrap();
+    let file: serde_json::Value = serde_json::from_slice(&std::fs::read(e.core.calendars_dir().join(format!("{id}.json"))).unwrap()).unwrap();
+    assert_eq!((&file["name"], &file["timezone"], file["events"].as_array().unwrap().len()), (&"Winter".into(), &"Europe/Berlin".into(), 1));
+}
+
+#[test]
+fn a_file_of_events_that_cant_be_read_is_kept_aside_not_written_over() {
+    let e = env();
+    let dir = e.core.calendars_dir();
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(MY_EVENTS_FILE), "{ half a file").unwrap();
+    assert!(e.core.save_planned_events(None, vec![planned("Late", "2026-11-26", "11:00", "10:00")]).is_err());
+    assert_eq!(std::fs::read_to_string(dir.join(MY_EVENTS_FILE)).unwrap(), "{ half a file", "a refused save changes nothing");
+    e.core.save_planned_events(None, vec![planned("Gym", "2026-11-26", "18:00", "19:00")]).unwrap();
+    assert_eq!(e.core.planned_events().len(), 1);
+    let aside = std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).find(|f| f.file_name().to_string_lossy().contains("damaged")).expect("the old file");
+    assert_eq!(std::fs::read_to_string(aside.path()).unwrap(), "{ half a file");
 }
 
 #[test]
 fn a_planned_deadline_is_saved_as_due_and_books_no_time() {
     let e = env();
-    e.core.save_planned_events(vec![planned("Essay", "2026-11-26", "17:00", "17:00")]).unwrap();
+    e.core.save_planned_events(None, vec![planned("Essay", "2026-11-26", "17:00", "17:00")]).unwrap();
     let file: serde_json::Value = serde_json::from_slice(&std::fs::read(e.core.calendars_dir().join(MY_EVENTS_FILE)).unwrap()).unwrap();
     assert_eq!(file["events"][0], serde_json::json!({ "title": "Essay", "date": "2026-11-26", "due": "17:00" }));
     assert_eq!(e.core.planned_events(), vec![planned("Essay", "2026-11-26", "17:00", "17:00")]);
@@ -679,8 +765,8 @@ fn a_planned_deadline_is_saved_as_due_and_books_no_time() {
 #[test]
 fn removing_the_last_planned_event_keeps_the_calendar() {
     let e = env();
-    e.core.save_planned_events(vec![planned("Gym", "2026-11-26", "18:00", "19:00")]).unwrap();
-    e.core.save_planned_events(Vec::new()).unwrap();
+    e.core.save_planned_events(None, vec![planned("Gym", "2026-11-26", "18:00", "19:00")]).unwrap();
+    e.core.save_planned_events(None, Vec::new()).unwrap();
     assert!(e.core.planned_events().is_empty());
     let state = e.core.planner_state(at("2026-11-25T13:40")).unwrap();
     assert!(state.settings.calendars.iter().any(|s| s.name == "My events"));
@@ -690,7 +776,7 @@ fn removing_the_last_planned_event_keeps_the_calendar() {
 #[test]
 fn an_upload_named_my_events_does_not_replace_the_planners_events() {
     let e = env();
-    e.core.save_planned_events(vec![planned("Gym", "2026-11-26", "18:00", "19:00")]).unwrap();
+    e.core.save_planned_events(None, vec![planned("Gym", "2026-11-26", "18:00", "19:00")]).unwrap();
     let mine = EXAMPLE.replace("University timetable, winter 2026/27", "My events");
     e.core.upload("mine.json".into(), mine.into_bytes(), false).unwrap();
     assert_eq!(e.core.planned_events().len(), 1);
@@ -750,7 +836,7 @@ fn apply_resumes_a_pause() {
 #[test]
 fn preview_week_can_look_ahead_for_adding_events() {
     let e = env();
-    e.core.save_planned_events(vec![planned("Next week", "2026-12-01", "10:00", "11:00")]).unwrap();
+    e.core.save_planned_events(None, vec![planned("Next week", "2026-12-01", "10:00", "11:00")]).unwrap();
     let tool = backlith_core::CalendarToolSettings::default();
     let later = e.core.preview_week(at("2026-11-28T18:00"), tool.clone(), 1);
     assert_eq!(later.days[0].date, "2026-11-30");

@@ -5,4 +5,8 @@ export type WeekView = { days: Array<DayView>,
 /**
  * Minutes since today's midnight.
  */
-nowMinute: number, };
+nowMinute: number, 
+/**
+ * Which state of the calendars' own files each [`EventRef`] counts in. It goes up with every change to one.
+ */
+eventsVersion: number, };

@@ -9,9 +9,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { flushSync } from "react-dom";
 import { api as realApi, type Api } from "../api";
 import type { LayoutItem } from "../generated/LayoutItem";
-import type { PlannedEvent } from "../generated/PlannedEvent";
 import type { WeekView } from "../generated/WeekView";
-import { formatTime, rangeLabel } from "../render/format";
+import { dayOfMonth, formatTime, rangeLabel, weekdayShort } from "../render/format";
 import { BoardEditor } from "./BoardEditor";
 import { CalendarStage, type Hit, type Place, type Slot } from "./CalendarStage";
 import { Canvas } from "./Canvas";
@@ -19,7 +18,7 @@ import { Connect } from "./Connect";
 import { Desk, errorText } from "./desk";
 import { AddDetails, CalendarDetails, isKind, SettingsDetails, ZoneDetails } from "./Details";
 import { EventCard, type Draft } from "./EventCard";
-import { addDays, daysBetween, happensOn, isoDate, LAST_MINUTE, MY_EVENTS_FILE, toMinute, toTime, whenIs } from "./events";
+import { addDays, change, daysBetween, endOf, isMine, isoDate, isSeries, isStay, LAST_MINUTE, once, shift, toMinute, toTime, whenIs, type Edit, type Scope } from "./events";
 import { itemName, withItem, withNew, without, type Kind } from "./kinds";
 import { nextColor } from "./palette";
 import { SAMPLE_CALENDAR, sampleWeek } from "./sample";
@@ -77,9 +76,9 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const [noRoom, setNoRoom] = useState<Kind | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   /** The event in the box as it is being changed, to mark on the calendar. */
-  const [typed, setTyped] = useState<PlannedEvent | null>(null);
+  const [typed, setTyped] = useState<Edit | null>(null);
   const [draftProblem, setDraftProblem] = useState<string | null>(null);
-  /** `at` ties a note's Undo to its step: once another is made, the note is out of date. */
+  /** `at` ties a note to the step it is about, with an Undo for it: once another is made, the note is out of date. */
   const [note, setNote] = useState<(Toast & { at?: number }) | null>(null);
   const [week, setWeek] = useState<WeekView | null>(null);
   /** Counts the changes that reached the desktop while the window was open, to say so each time. */
@@ -209,7 +208,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const here: View = open || view === "add" || view === "settings" ? view : "desktop";
   const { calendars } = state.settings;
 
-  const say = (text: string, undo = false) => setNote({ text, at: undo ? desk.moment : undefined });
+  const say = (text: string, undo = false, actions?: Toast["actions"]) => setNote({ text, actions, at: undo ? desk.moment : undefined });
   const undo = () => {
     setNote(null);
     void desk.undo();
@@ -261,65 +260,101 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   };
 
   const today = isoDate(new Date());
-  /** Opens the box for a new event on `date`: the next hour today, once its day has begun, and otherwise 9 am, unless the press gave times. */
-  const newEvent = (date: string, start: number | null = null, end: number | null = null, beside: Draft["beside"] = null) => {
+  const mine = calendars.find(isMine)?.id ?? null;
+  /** Opens the box for a new event on `date`: the next hour today, once its day has begun, and otherwise 9 am, unless the press gave times or was where all-day events are. */
+  const newEvent = (date: string, start: number | null = null, end: number | null = null, beside: Draft["beside"] = null, allDay = false) => {
     const next = new Date().getHours() + 1;
     const from = start ?? (date === today && next >= (settings?.dayStartHour ?? 0) ? Math.min(22, next) : 9) * 60;
-    openEvent({ index: null, event: { title: "", date, start: toTime(from), end: toTime(end ?? Math.min(LAST_MINUTE, from + 60)) }, beside });
+    const times = allDay ? { start: "", end: "" } : { start: toTime(from), end: toTime(end ?? Math.min(LAST_MINUTE, from + 60)) };
+    openEvent({ calendar: mine, index: null, event: { title: "", date, ...times }, on: date, beside });
   };
   const openEvent = (next: Draft) => {
     // It opens beside its day, if that is in sight.
-    const day = document.querySelector(`.calendar-stage [data-date="${next.event.date}"]`)?.getBoundingClientRect();
+    const day = document.querySelector(`.calendar-stage [data-date="${next.on}"]`)?.getBoundingClientRect();
     setNote(null);
     setDraftProblem(null);
-    setTyped(next.event);
+    setTyped({ event: next.event, day: next.on });
     setDraft({ ...next, beside: next.beside ?? day ?? null });
   };
-  const saveEvents = async (list: PlannedEvent[], said: string) => {
-    try {
-      await desk.saveEvents(list);
-      setDraft(null);
-      say(said, true);
-    } catch (e) {
-      setDraftProblem(errorText(e));
-    }
+  /** The event Backlith can change that is drawn there. None for one it only reads, or while the calendar is about to show another state. */
+  const drawn = ({ calendarId, event }: Hit): Omit<Draft, "beside"> | undefined => {
+    const list = event && shown.eventsVersion === state.week.eventsVersion ? state.events.find((l) => l.calendarId === calendarId) : undefined;
+    const found = list?.events[event!.index];
+    // A trip is opened as a whole, whichever of its days was pressed.
+    return found && { calendar: calendarId, index: event!.index, event: found, on: isStay(found) ? found.date : event!.date, timeZone: list!.timeZone };
   };
-  const mine = calendars.find((c) => c.kind.kind === "schedule" && c.kind.file === MY_EVENTS_FILE);
-  /** Which of the user's own events is drawn there; -1 for another calendar's. */
-  const indexOf = (hit: Hit, date: string) => (hit.calendarId === mine?.id ? desk.events.findIndex((e) => happensOn(e, date) && e.title === hit.title && toMinute(e.start) === hit.start && toMinute(e.end) === hit.end) : -1);
-  /** Puts one of them where it was dragged to, with all its repeats. */
+  /** Saves what a change makes of the event's calendar, and of the one it goes to if that is another. Without an `edit` it is deleted. */
+  const saveEvent = async (from: Omit<Draft, "beside">, edit: Edit | null, scope: Scope, to = from.calendar) => {
+    const { kept, made } = from.index === null ? { kept: [], made: [edit!.event] } : change(from.event, from.on, edit, scope);
+    const list = desk.eventsOf(from.calendar);
+    // Found by what it is, not where it was: the list can have changed since.
+    const at = from.index === null ? -1 : list.findIndex((e) => JSON.stringify(e) === JSON.stringify(from.event));
+    if (from.index !== null && at < 0) throw "That event isn't there any more.";
+    const left = (more = kept) => list.toSpliced(at, 1, ...more);
+    await desk.saveEvents(
+      from.index === null || to !== from.calendar
+        ? [{ calendar: to, events: [...desk.eventsOf(to), ...made] }, ...(from.index === null ? [] : [{ calendar: from.calendar, events: left() }])]
+        : [{ calendar: to, events: left([...kept, ...made]) }],
+    );
+  };
+  /** Which of an event's days something was done to: " on Thu 26 only". */
+  const which = (from: Omit<Draft, "beside">, scope: Scope) => {
+    const day = `${weekdayShort(from.on, locale)} ${dayOfMonth(from.on)}`;
+    return !isSeries(from.event) || scope === "all" ? "" : scope === "one" ? ` on ${day} only` : ` from ${day} on`;
+  };
+  const named = (from: Omit<Draft, "beside">, scope: Scope, title = from.event.title) => `${isSeries(from.event) && scope === "all" ? "every " : ""}“${title}”${which(from, scope)}`;
+  /** For what was done to one of many without being asked: the same for all of them. */
+  const forAll = (label: string, from: Omit<Draft, "beside">, edit: Edit, said: string): Toast["actions"] =>
+    isSeries(from.event)
+      ? [
+          {
+            label,
+            run: () =>
+              void desk
+                .undo()
+                .then(() => saveEvent(from, edit, "all"))
+                .then(
+                  () => say(said, true),
+                  (e) => say(errorText(e)),
+                ),
+          },
+        ]
+      : undefined;
+
+  /** Puts an event where it was dragged to: one of many by itself, as that is what was seen to move. */
   const moveEvent = async (hit: Hit, date: string, to: Place) => {
-    const index = indexOf(hit, date);
-    if (index < 0) return false;
-    const event = desk.events[index];
-    // Every day has one already, so there only the time changes.
-    // shortcut: one on the 31st, dragged in a shorter month, can stay on that month's last day. Counting from the day it is on would mend it.
-    const by = event.repeat === "daily" ? 0 : daysBetween(date, to.date);
-    if (by === 0 && to.start === hit.start && to.end === hit.end) {
-      say(`“${event.title}” is on every day already.`);
-      return false;
-    }
-    const moved = { ...event, date: addDays(event.date, by), start: toTime(to.start), end: toTime(to.end), ...(event.until && { until: addDays(event.until, by) }) };
+    const from = drawn(hit);
+    if (!from) return false;
+    const { start, end, days } = shift(from.event, to.start - hit.start, endOf(to.end) - to.start - (endOf(hit.end) - hit.start));
+    const edit = { event: { ...from.event, start, end }, day: addDays(from.on, daysBetween(date, to.date) + days) };
     try {
-      await desk.saveEvents(desk.events.with(index, moved));
+      await saveEvent(from, edit, "one");
     } catch (e) {
       say(errorText(e));
       return false;
     }
-    say(by === 0 && to.start === hit.start ? `“${event.title}” now ends at ${formatTime(to.end, locale)}.` : `Moved “${event.title}” to ${whenIs(moved, locale)}.`, true);
+    const { title } = from.event;
+    const longer = to.date === date && to.start === hit.start;
+    const only = isSeries(from.event) ? ", only this one" : "";
+    say(
+      longer ? `“${title}” now ends at ${formatTime(to.end, locale)}${only}.` : `Moved “${title}” to ${whenIs({ ...once(edit.event), date: edit.day }, locale)}${only}.`,
+      true,
+      forAll(longer ? "Change all" : "Move all", from, edit, `${longer ? "Changed" : "Moved"} every “${title}”.`),
+    );
     return true;
   };
-  const onSlot = ({ date, start, end, hit, at }: Slot) => {
-    if (!hit) return newEvent(date, start, end, at);
-    const index = indexOf(hit, date);
-    if (index >= 0) return openEvent({ index, event: desk.events[index], beside: at });
+  const onSlot = ({ date, start, end, allDay, hit, at }: Slot) => {
+    if (!hit) return newEvent(date, start, end, at, allDay);
+    const own = drawn(hit);
+    if (own) return openEvent({ ...own, beside: at });
+    if (hit.event) return;
     const source = calendars.find((c) => c.id === hit.calendarId);
-    const when = hit.start === hit.end ? `due ${formatTime(hit.start, locale)}` : `${formatTime(hit.start, locale)} – ${formatTime(hit.end % 1440, locale)}`;
+    const when = allDay ? "all day" : hit.start === hit.end ? `due ${formatTime(hit.start, locale)}` : `${formatTime(hit.start, locale)} – ${formatTime(hit.end % 1440, locale)}`;
     setNote({
-      // A file, or a chatbot's answer, has no "there".
+      // A file has no "there".
       text: `“${hit.title}”, ${when}, is from ${source?.name ?? "another calendar"}. ${source && source.kind.kind !== "link" ? "To change it, add that calendar again." : "Change it there."}`,
       // At another calendar's deadline, the new event gets the usual hour rather than becoming a deadline too.
-      action: { label: "Add my own here", run: () => newEvent(date, hit.start, hit.end > hit.start ? Math.min(LAST_MINUTE, hit.end) : null, at) },
+      actions: [{ label: "Add my own here", run: () => newEvent(date, allDay ? null : hit.start, !allDay && hit.end > hit.start ? Math.min(LAST_MINUTE, hit.end) : null, at, allDay) }],
     });
   };
 
@@ -334,6 +369,21 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     if (key === "y" || e.shiftKey) void desk.redo();
     else undo();
   };
+
+  /** Closes the event's box once its change is saved, or says in it why it can't be. */
+  const finish = async (saved: Promise<void>, said: string, actions?: Toast["actions"]) => {
+    try {
+      await saved;
+      setDraft(null);
+      say(said, true, actions);
+    } catch (e) {
+      setDraftProblem(errorText(e));
+    }
+  };
+  const ownCalendars = [
+    { id: mine, name: calendars.find(isMine)?.name ?? "My events" },
+    ...calendars.filter((c) => !isMine(c) && state.events.some((l) => l.calendarId === c.id)).map(({ id, name }) => ({ id, name })),
+  ];
 
   const canvas = (preview = state) => (
     <Canvas
@@ -366,7 +416,9 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
           {hint && <p className="hint">{hint}</p>}
         </div>
       </main>
-      {note && (note.at === undefined || note.at === desk.moment) && desk.status !== "failed" && <ToastBar toast={{ text: note.text, action: note.at === undefined ? note.action && { ...note.action, run: () => (setNote(null), note.action!.run()) } : { label: "Undo", run: undo } }} onDismiss={dismiss} />}
+      {note && (note.at === undefined || note.at === desk.moment) && desk.status !== "failed" && (
+        <ToastBar toast={{ text: note.text, actions: [...(note.actions ?? []).map(({ label, run }) => ({ label, run: () => (setNote(null), run()) })), ...(note.at === undefined ? [] : [{ label: "Undo", run: undo }])] }} onDismiss={dismiss} />
+      )}
       {desk.status === "failed" && !state.firstRun && (
         <div className="toast" role="alert">
           <span>That isn't on your desktop yet: {desk.problem}</span>
@@ -377,12 +429,20 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
       )}
       {draft && (
         <EventCard
-          key={JSON.stringify([draft.index, draft.event])}
+          key={JSON.stringify([draft.calendar, draft.index, draft.on, draft.event])}
           draft={draft}
+          calendars={ownCalendars}
+          locale={locale}
           problem={draftProblem}
           onChange={setTyped}
-          onSave={(event) => void saveEvents(draft.index === null ? [...desk.events, event] : desk.events.map((e, i) => (i === draft.index ? event : e)), `${draft.index === null ? "Added" : "Changed"} “${event.title}”.`)}
-          onDelete={() => void saveEvents(desk.events.filter((_, i) => i !== draft.index), `Deleted “${draft.event.title}”.`)}
+          onSave={(edit, calendar, scope, asked) =>
+            void finish(
+              saveEvent(draft, edit, scope, calendar),
+              draft.index === null ? `Added “${edit.event.title}”.` : `Changed ${named(draft, scope, edit.event.title)}.`,
+              asked || scope !== "one" ? undefined : forAll("Change all", draft, edit, `Changed every “${edit.event.title}”.`),
+            )
+          }
+          onDelete={(scope) => void finish(saveEvent(draft, null, scope), `Deleted ${named(draft, scope)}.`)}
           onClose={() => setDraft(null)}
         />
       )}
@@ -428,7 +488,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         setOptions(false);
         setConnecting(true);
       }}
-      onEvent={(e) => openEvent({ index: desk.events.indexOf(e), event: e, beside: null })}
+      onEvent={(next) => openEvent({ ...next, beside: null })}
     />
   ) : null;
   // What fails is told where it can be seen, as the options it is in are closed.
@@ -499,7 +559,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         }}
       />
     ) : openCalendar ? (
-      <CalendarStage settings={openCalendar.item} week={shown} calendars={calendars} width={room.w} height={Math.max(320, room.h)} locale={locale} mine={mine?.id} slot={draft && typed && typed.start && typed.end ? { date: typed.date, start: toMinute(typed.start), end: toMinute(typed.end) } : null} onSlot={onSlot} onMove={moveEvent} />
+      <CalendarStage settings={openCalendar.item} week={shown} calendars={calendars} width={room.w} height={Math.max(320, room.h)} locale={locale} slot={draft && !draft.timeZone && typed?.event.start && typed.event.end ? { date: typed.day, start: toMinute(typed.event.start), end: toMinute(typed.event.end) } : null} onSlot={onSlot} onMove={moveEvent} />
     ) : openBoard ? (
       <BoardEditor
         key={openBoard.id}

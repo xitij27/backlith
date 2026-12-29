@@ -62,9 +62,9 @@ fn events_change_all_or_nothing() {
     assert!(run(&core, "change_events", json!({ "add": [gym] })).unwrap().starts_with("Saved: 0 added"));
     let later = json!({ "title": "Gym", "date": "2026-11-26", "start": "19:00", "end": "20:00" });
     for (bad, says) in [
-        (json!({ "remove": [gym], "add": [{ "title": "Gym", "date": "2026-11-26", "start": "19:00", "end": "18:00" }] }), "Event 1 (Gym): `end` 18:00 is before `start` 19:00"),
+        (json!({ "remove": [gym], "add": [{ "title": "Gym", "date": "2026-11-26", "start": "19:00", "end": "18:00" }] }), "`end` 18:00 is before `start` 19:00"),
         (json!({ "remove": [later] }), "There is no such event to remove"),
-        (json!({ "add": [{ "title": "Gym", "date": "2026-11-26", "start": "19:00", "end": "20:00", "location": "Hall 2" }] }), "unknown field `location`"),
+        (json!({ "add": [{ "title": "Gym", "date": "2026-11-26", "start": "19:00", "end": "20:00", "room": "Hall 2" }] }), "unknown field `room`"),
         (json!({ "add": [{ "title": "Gym", "date": "tomorrow", "due": "19:00" }] }), "`date` \"tomorrow\" is not a date like 2026-10-19."),
         (json!({ "add": [{ "title": "Gym", "date": "2026-11-26", "due": "19:00", "end": "20:00" }] }), "a deadline has `due` alone"),
         (json!({ "events": [later] }), "unknown field `events`"),
@@ -75,6 +75,25 @@ fn events_change_all_or_nothing() {
     }
     run(&core, "change_events", json!({ "remove": [gym], "add": [later] })).unwrap();
     assert_eq!(overview_of(&core)["ownEvents"], json!([later]));
+}
+
+#[test]
+fn one_day_of_a_timetable_can_be_cancelled_and_moved() {
+    let (core, _dir) = applied();
+    let lecture = json!({ "title": "Databases", "location": "Room A1", "days": ["mon", "thu"], "from": "2026-10-19", "until": "2027-02-12", "start": "10:00", "end": "11:40" });
+    run(&core, "add_timetable", json!({ "name": "Winter semester", "events": [lecture] })).unwrap();
+    assert_eq!(overview_of(&core)["timetables"], json!([{ "name": "Winter semester", "timeZone": null, "events": [lecture] }]));
+    let mut without = lecture.clone();
+    without["skip"] = json!(["2026-11-26"]);
+    let moved = json!({ "title": "Databases", "location": "Room B2", "date": "2026-11-27", "start": "14:00", "end": "15:40" });
+    let said = run(&core, "change_events", json!({ "calendar": "winter semester", "remove": [lecture], "add": [without, moved] })).unwrap();
+    assert!(said.starts_with("Saved: 2 added, 1 removed."), "{said}");
+    let seen = overview_of(&core);
+    assert_eq!((&seen["timetables"][0]["events"], &seen["ownEvents"]), (&json!([without, moved]), &json!([])));
+    let on = |day: usize| seen["comingDays"][day]["events"].as_array().unwrap().len();
+    assert_eq!((on(1), on(2)), (0, 1), "not on Thursday, but on Friday");
+    let error = run(&core, "change_events", json!({ "calendar": "Summer", "add": [moved] })).unwrap_err();
+    assert_eq!(error, "There is no timetable called “Summer”. Those that can be changed: Winter semester.");
 }
 
 #[test]

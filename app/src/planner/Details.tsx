@@ -10,7 +10,8 @@ import type { SourceStatus } from "../generated/SourceStatus";
 import { CalendarLook } from "./CalendarLook";
 import { readBytes, upcoming } from "./Connect";
 import { errorText, type Desk } from "./desk";
-import { MY_EVENTS_FILE, whenIs } from "./events";
+import { addDays, happensOn, isMine, isoDate, isStay, whenIs } from "./events";
+import type { Draft } from "./EventCard";
 import { placeIcons } from "./geometry";
 import { itemName, KINDS, withItem, type Kind } from "./kinds";
 import { PALETTE } from "./palette";
@@ -42,7 +43,7 @@ function Source({ source, status, api, desk }: { source: CalendarSource; status?
   const [problem, setProblem] = useState<string | null>(null);
   /** Closed by a key, its name takes the focus back. */
   const back = useRef(false);
-  const isMine = source.kind.kind === "schedule" && source.kind.file === MY_EVENTS_FILE;
+  const own = isMine(source);
   const run = async (work: Promise<void>) => {
     try {
       await work;
@@ -106,9 +107,9 @@ function Source({ source, status, api, desk }: { source: CalendarSource; status?
       {/* A calendar can't be brought back with Undo: its link is gone from Windows' password store with it. */}
       {sure && (
         <div className="ask" role="alert">
-          <p>{isMine ? "Every event you added in Backlith goes with it, for good." : "You can connect it again later."}</p>
+          <p>{own ? "Every event you added in Backlith goes with it, for good." : "You can connect it again later."}</p>
           <button type="button" className="btn danger" onClick={() => void run(api.removeSource(source.id))}>
-            Remove {isMine ? "all my events" : "it"}
+            Remove {own ? "all my events" : "it"}
           </button>
           {/* The focus brings it into sight, and rests on the safe answer. */}
           <button type="button" className="btn quiet" autoFocus onClick={() => setSure(false)}>
@@ -121,11 +122,22 @@ function Source({ source, status, api, desk }: { source: CalendarSource; status?
   );
 }
 
-export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent }: { desk: Desk; api: Api; open: Of<"calendar">; locale?: string; onConnect: () => void; onEvent: (event: PlannedEvent) => void }) {
+/** The next day an event is on, from today on and within a year. */
+function nextDay(event: PlannedEvent): string | undefined {
+  let day = isoDate(new Date());
+  // A trip under way is on today.
+  if (event.date > day) day = event.date;
+  for (let i = 0; i < 366; i++, day = addDays(day, 1)) if (happensOn(event, day)) return day;
+}
+
+export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent }: { desk: Desk; api: Api; open: Of<"calendar">; locale?: string; onConnect: () => void; onEvent: (event: Omit<Draft, "beside">) => void }) {
   const { calendars } = desk.state!.settings;
   const statuses = new Map(desk.state!.sources.map((s) => [s.id, s]));
-  const today = new Date().toLocaleDateString("sv"); // YYYY-MM-DD
-  const coming = desk.events.filter((e) => (e.repeat ? !e.until || e.until >= today : e.date >= today));
+  // Those that can be changed, for whoever can't press them on the calendar.
+  const coming = desk
+    .state!.events.flatMap((l) => l.events.map((event, index) => ({ calendar: l.calendarId, timeZone: l.timeZone, index, event, on: nextDay(event) ?? "" })))
+    .filter((e) => e.on !== "")
+    .sort((a, b) => (a.on + a.event.start).localeCompare(b.on + b.event.start));
   return (
     <>
       <div>
@@ -144,11 +156,11 @@ export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent }:
         <details className="more">
           <summary>Your coming events ({coming.length})</summary>
           <ul className="coming">
-            {coming.map((e, i) => (
-              <li key={i}>
-                <button type="button" onClick={() => onEvent(e)}>
-                  {e.title}
-                  <span className="caption">{whenIs(e, locale)}</span>
+            {coming.map((e) => (
+              <li key={`${e.calendar} ${e.index}`}>
+                <button type="button" onClick={() => onEvent({ ...e, on: isStay(e.event) ? e.event.date : e.on })}>
+                  {e.event.title}
+                  <span className="caption">{whenIs(e.event, locale)}</span>
                 </button>
               </li>
             ))}

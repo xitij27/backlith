@@ -1,38 +1,118 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The box for one of your events or deadlines. It opens beside the day it is
-// about, ready for the title. Enter, or a click anywhere else, saves; Escape and
-// the cross don't. A repeating event is one event with its first day: a change or a
-// delete is for every repeat.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+// The box for one event or deadline. It opens beside the day it is about, ready
+// for the title. What the event has is in sight, how it repeats as a sentence to
+// open, and the rest is behind one line.
+// Enter, or a click anywhere else, saves; Escape and the cross don't. A change
+// or a delete of a repeating event then asks which of them it is for.
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { PlannedEvent } from "../generated/PlannedEvent";
 import type { Repeat } from "../generated/Repeat";
-import { isDue, isoDate, LAST_MINUTE, toMinute, toTime } from "./events";
-import { Cross, GLYPH, Icon, Select, Toggle } from "./ui";
+import { dayOfMonth, parseDate, weekdayShort } from "../render/format";
+import { addDays, DAYS, daysBetween, daysOf, isAllDay, isDue, isoDate, isSeries, isStay, LAST_MINUTE, once, toMinute, toTime, whichDays, type Day, type Edit, type Scope } from "./events";
+import { Cross, GLYPH, Icon, Select } from "./ui";
 
-/** `index` is the event's place in the list when changing one, null for a new one. `beside` is what the box opens next to, in window coordinates; without it, the middle. */
-export type Draft = { index: number | null; event: PlannedEvent; beside: { left: number; top: number; right: number } | null };
+export type Draft = {
+  /** The calendar it is in: null for "My events", which may not be there yet. */
+  calendar: string | null;
+  /** Its place there, or null for a new one. */
+  index: number | null;
+  event: PlannedEvent;
+  /** The day it was opened on. */
+  on: string;
+  /** The time zone its times are in, when that isn't the computer's. */
+  timeZone?: string;
+  /** What the box opens next to, in window coordinates; without it, the middle. */
+  beside: { left: number; top: number; right: number } | null;
+};
+
+type Props = {
+  draft: Draft;
+  /** The calendars it can be in. */
+  calendars: { id: string | null; name: string }[];
+  locale?: string;
+  /** Why the last try to save it failed. */
+  problem: string | null;
+  /** The event as it is being changed, to show on the calendar. */
+  onChange: (edit: Edit) => void;
+  /** `asked`: whether the user said which of its days it is for. */
+  onSave: (edit: Edit, calendar: string | null, scope: Scope, asked: boolean) => void;
+  onDelete: (scope: Scope) => void;
+  onClose: () => void;
+};
 
 const GAP = 12;
+/** An event with times, all day, or a moment by which something is due. */
+type Kind = "timed" | "allDay" | "due";
+const kindOf = (e: PlannedEvent): Kind => (isAllDay(e) ? "allDay" : isDue(e) ? "due" : "timed");
 
-export function EventCard({ draft, problem, onChange, onSave, onDelete, onClose }: { draft: Draft; /** Why the last try to save it failed. */ problem: string | null; /** Its times as they are being changed, to show on the calendar. */ onChange: (event: PlannedEvent) => void; onSave: (event: PlannedEvent) => void; onDelete: () => void; onClose: () => void }) {
+/** The fields an event needn't have, in the order they stand in. */
+const EXTRAS = ["kind", "repeat", "place", "remind", "notes", "calendar"] as const;
+type Extra = (typeof EXTRAS)[number];
+const EXTRA_NAME: Record<Extra, string> = { kind: "all day", repeat: "repeat", place: "place", remind: "reminder", notes: "notes", calendar: "calendar" };
+
+/** How it repeats and how many days, weeks, months or years apart. */
+const REPEATS = ["daily:1", "workdays", "weekly:1", "weekly:2", "monthly:1", "yearly:1"];
+const UNIT = { daily: "day", weekly: "week", monthly: "month", yearly: "year" };
+const WORKDAYS = DAYS.slice(0, 5);
+const REMINDERS = [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080];
+/** For an all-day event, which starts at midnight: 6 pm and 9 am the day before, and 9 am two days and a week before. */
+const DAY_REMINDERS = [360, 900, 2340, 9540];
+
+function reminder(minutes: number, allDay: boolean): string {
+  if (allDay && DAY_REMINDERS.includes(minutes)) return ["The evening before", "The day before", "2 days before", "A week before"][DAY_REMINDERS.indexOf(minutes)];
+  if (minutes === 0) return "At the time";
+  const [n, unit] = minutes % 10080 === 0 ? [minutes / 10080, "week"] : minutes % 1440 === 0 ? [minutes / 1440, "day"] : minutes % 60 === 0 ? [minutes / 60, "hour"] : [minutes, "min"];
+  return `${n} ${unit}${n === 1 || unit === "min" ? "" : "s"} before`;
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** A field with its name on the left. */
+const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+  <label className="row">
+    <span>{label}</span>
+    {children}
+  </label>
+);
+
+export function EventCard({ draft, calendars, locale, problem, onChange, onSave, onDelete, onClose }: Props) {
   const isNew = draft.index === null;
   const [event, setEvent] = useState(draft.event);
-  const [deadline, setDeadline] = useState(isDue(draft.event));
-  const [extras] = useState(isDue(draft.event) || !!draft.event.repeat || draft.event.remind != null);
+  const [day, setDay] = useState(draft.on);
+  const [calendar, setCalendar] = useState(draft.calendar);
+  const [kind, setKind] = useState<Kind>(kindOf(draft.event));
+  /** An all-day event's last day as it is typed: on the way to a year, a date is a very old one. */
+  const [last, setLast] = useState(isStay(draft.event) ? draft.event.until! : "");
+  /** What it had when it was opened stays in sight; the rest stays behind the line, also once it is filled in. */
+  const [has] = useState<Extra[]>(() => {
+    const { repeat, location, remind, notes } = draft.event;
+    const set: Record<Extra, boolean> = { kind: kindOf(draft.event) !== "timed", repeat: !!repeat && !isStay(draft.event), place: !!location, remind: remind != null, notes: !!notes, calendar: false };
+    return EXTRAS.filter((x) => set[x]);
+  });
+  /** How it repeats is a sentence until it is pressed. */
+  const [repeatOpen, setRepeatOpen] = useState(!has.includes("repeat"));
   /** Set once saving was tried, so nothing is called wrong before it's typed. */
   const [tried, setTried] = useState(false);
+  /** Waiting to hear which of its days this is for. */
+  const [asking, setAsking] = useState<"save" | "delete" | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
 
-  // Beside the slot, on the side with room, and inside the window.
+  // Beside the slot, on the side with room, and inside the window, also as it grows.
   useLayoutEffect(() => {
-    const { offsetWidth: w, offsetHeight: h } = box.current!;
-    const [ww, wh] = [document.documentElement.clientWidth, document.documentElement.clientHeight];
-    const b = draft.beside;
-    const left = !b ? (ww - w) / 2 : b.right + GAP + w <= ww - GAP ? b.right + GAP : Math.max(GAP, b.left - GAP - w);
-    setAt({ left, top: Math.max(GAP, Math.min(b ? b.top : (wh - h) / 2, wh - h - GAP)) });
-  }, [draft.beside, deadline, event.repeat]);
+    const place = () => {
+      const { offsetWidth: w, offsetHeight: h } = box.current!;
+      const [ww, wh] = [document.documentElement.clientWidth, document.documentElement.clientHeight];
+      const b = draft.beside;
+      const left = !b ? (ww - w) / 2 : b.right + GAP + w <= ww - GAP ? b.right + GAP : Math.max(GAP, b.left - GAP - w);
+      setAt({ left, top: Math.max(GAP, Math.min(b ? b.top : (wh - h) / 2, wh - h - GAP)) });
+    };
+    place();
+    const grows = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    grows?.observe(box.current!);
+    return () => grows?.disconnect();
+  }, [draft.beside]);
   useEffect(
     () => () => {
       if (opener?.isConnected) opener.focus();
@@ -40,31 +120,77 @@ export function EventCard({ draft, problem, onChange, onSave, onDelete, onClose 
     [opener],
   );
 
-  const change = (patch: Partial<PlannedEvent>) => {
+  /** The event as it would be saved. */
+  const made = (e = event, k = kind): PlannedEvent => ({
+    ...(e.repeat ? e : once(e)),
+    title: e.title.trim(),
+    start: k === "allDay" ? "" : e.start,
+    end: k === "allDay" ? "" : k === "due" ? e.start : e.end,
+    location: e.location?.trim() || undefined,
+    notes: e.notes?.trim() || undefined,
+    skip: e.repeat && e.skip?.length ? e.skip : undefined,
+  });
+  const change = (patch: Partial<PlannedEvent>, to = day, k = kind) => {
     const next = { ...event, ...patch };
     setEvent(next);
-    onChange(next);
+    onChange({ event: made(next, k), day: to });
   };
-  /** How long it lasts, which stays as it is when it starts at another time. An hour for what was a deadline. */
-  const length = useRef(toMinute(draft.event.end) - toMinute(draft.event.start) || 60);
+  const changeDay = (to: string) => {
+    setDay(to);
+    // One of many knows its first day by itself.
+    if (!isNew && isSeries(draft.event)) return change({}, to);
+    // A trip stays as long as it is.
+    const until = isStay(event) && to !== "" && event.date !== "" ? addDays(event.until!, daysBetween(event.date, to)) : undefined;
+    if (until) setLast(until);
+    change({ date: to, ...(until && { until }) }, to);
+  };
+  /** How long it lasts, which stays as it is when it starts at another time. An hour for what had no length. */
+  const length = useRef((kindOf(draft.event) === "timed" && toMinute(draft.event.end) - toMinute(draft.event.start)) || 60);
   const endFor = (start: string) => toTime(Math.min(LAST_MINUTE, toMinute(start) + length.current));
   const changeEnd = (end: string) => {
     if (event.start !== "" && end > event.start) length.current = toMinute(end) - toMinute(event.start);
     change({ end });
   };
-  const toDeadline = (on: boolean) => {
-    setDeadline(on);
-    // Turned from a deadline, it has no end yet.
-    if (!on && event.start !== "" && event.end <= event.start) change({ end: endFor(event.start) });
+  const changeKind = (to: Kind) => {
+    setKind(to);
+    // From a day or a moment to a time, it needs an end, and first of all a start.
+    const start = event.start || "09:00";
+    const { remind } = event;
+    // What reminds before a day doesn't suit an hour, and the other way round.
+    const remindToo = remind != null && (to === "allDay") !== (kind === "allDay") ? { remind: to === "allDay" ? 900 : 10 } : {};
+    change({ ...(to !== "allDay" && { start, ...(event.end <= start && { end: endFor(start) }) }), ...remindToo }, day, to);
   };
-  const wrong = event.title.trim() === "" ? "Give it a name." : event.date === "" || event.start === "" ? "Pick a day and a time." : !deadline && event.end <= event.start ? "It has to end after it starts, on the same day." : null;
-  const save = () => {
+
+  const now = made();
+  const before = made(draft.event, kindOf(draft.event));
+  const unchanged = JSON.stringify([now, day, calendar]) === JSON.stringify([before, draft.on, draft.calendar]);
+  const pattern = ({ repeat, every, days, until, skip, date }: PlannedEvent) => JSON.stringify([repeat, every, days, until, skip, date]);
+  /** When it repeats was changed, so it can't be for one of its days alone. That it no longer does, can. */
+  const otherPattern = !!now.repeat && pattern(now) !== pattern(before);
+  const wrong =
+    event.title.trim() === ""
+      ? "Give it a name."
+      : day === "" || (kind !== "allDay" && event.start === "")
+        ? "Pick a day and a time."
+        : kind === "timed" && event.end <= event.start
+          ? "It has to end after it starts, on the same day."
+          : now.repeat && now.until && now.until < (isNew ? day : now.date)
+            ? "Its last day is before its first."
+            : null;
+  const many = !isNew && isSeries(draft.event);
+  const save = (scope?: Scope, asked = true) => {
     setTried(true);
-    if (!wrong) onSave({ ...event, title: event.title.trim(), end: deadline ? event.start : event.end });
+    if (wrong) return setAsking(null);
+    if (many && !scope) return setAsking("save");
+    onSave({ event: isNew ? { ...now, date: day } : now, day }, calendar, scope ?? "all", asked);
   };
   const leave = useRef(() => {});
-  // Left with nothing typed, or as it was, there is nothing to save.
-  leave.current = () => (isNew ? event.title.trim() === "" : JSON.stringify(event) === JSON.stringify(draft.event) && deadline === isDue(draft.event)) ? onClose() : save();
+  leave.current = () => {
+    // Left with nothing typed, or as it was, there is nothing to save. A delete that wasn't said yes to is a no.
+    if ((isNew ? event.title.trim() === "" : unchanged) || asking === "delete") return onClose();
+    // Asked and left unanswered, it is for the least: this one. The note offers the rest.
+    save(asking === "save" ? (otherPattern ? "later" : "one") : undefined, false);
+  };
   useEffect(() => {
     const away = (e: PointerEvent) => {
       if (box.current?.contains(e.target as Node)) return;
@@ -77,18 +203,152 @@ export function EventCard({ draft, problem, onChange, onSave, onDelete, onClose 
     return () => window.removeEventListener("pointerdown", away, true);
   }, []);
 
+  const pickRepeat = (choice: string) => {
+    if (choice === "") return change({ repeat: undefined, days: undefined, every: undefined, until: undefined, skip: undefined });
+    if (choice === "workdays") return change({ repeat: "weekly", days: [...WORKDAYS], every: undefined });
+    const [repeat, n] = choice.split(":") as [Repeat, string];
+    change({ repeat, every: n === "1" ? undefined : Number(n), days: repeat === "weekly" && event.repeat === "weekly" && !onWorkdays ? event.days : undefined });
+  };
+  const stay = isStay(now);
+  const opened = `${weekdayShort(draft.on, locale)} ${dayOfMonth(draft.on)}`;
+  const days = event.repeat === "weekly" ? daysOf({ ...event, date: isNew ? day || event.date : event.date }) : [];
+  const onWorkdays = event.repeat === "weekly" && !event.every && days.join() === WORKDAYS.join();
+  const repeats = event.repeat && !stay ? `${event.repeat}:${event.every ?? 1}` : "";
+  const pressDay = (d: Day) => {
+    const next = DAYS.filter((x) => (x === d ? !days.includes(d) : days.includes(x)));
+    // One day at least is left.
+    if (next.length > 0) change({ days: next });
+  };
+  const repeatName = (choice: string) => {
+    const [repeat, n] = choice.split(":") as [Repeat, string];
+    return n === "1" ? `Every ${UNIT[repeat]}` : n === "2" ? `Every other ${UNIT[repeat]}` : `Every ${n} ${UNIT[repeat]}s`;
+  };
+  // What an all-day event does every day it has a last day for. What a timetable has besides, such as every third week, is there too.
+  const choices = [...REPEATS.filter((r) => kind !== "allDay" || r !== "daily:1"), ...(repeats && !REPEATS.includes(repeats) ? [repeats] : [])];
+  if (repeats === "daily:1" && !choices.includes(repeats)) choices.unshift(repeats);
+  const short = (date: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(parseDate(date));
+
+  const until = event.until ? ` until ${short(event.until)}` : "";
+  const fields: Record<Extra, ReactNode> = {
+    kind: (
+      <Row key="kind" label="Kind">
+        <Select value={kind} onChange={(e) => changeKind(e.target.value as Kind)}>
+          <option value="timed">At a time</option>
+          <option value="allDay">All day</option>
+          <option value="due">Deadline</option>
+        </Select>
+      </Row>
+    ),
+    repeat: repeatOpen ? (
+      <div key="repeat" className="repeats">
+        <Row label="Repeats">
+          <Select value={onWorkdays ? "workdays" : repeats} onChange={(e) => pickRepeat(e.target.value)}>
+            <option value="">Never</option>
+            {choices.map((choice) => (
+              <option key={choice} value={choice}>
+                {choice === "workdays" ? "Monday to Friday" : repeatName(choice)}
+              </option>
+            ))}
+          </Select>
+        </Row>
+        {event.repeat === "weekly" && (
+          <div className="weekdays" role="group" aria-label="On">
+            {DAYS.map((d, i) => (
+              <button key={d} type="button" aria-pressed={days.includes(d)} aria-label={new Intl.DateTimeFormat("en", { weekday: "long" }).format(parseDate(`2026-11-${23 + i}`))} onClick={() => pressDay(d)}>
+                {d[0].toUpperCase() + d[1]}
+              </button>
+            ))}
+          </div>
+        )}
+        {event.repeat && !stay && (
+          <>
+            {many && (
+              <Row label="From">
+                <input type="date" className="field" value={event.date} onChange={(e) => change({ date: e.target.value })} />
+              </Row>
+            )}
+            <Row label="Until">
+              <input type="date" className="field" min={isNew ? day : event.date} value={event.until ?? ""} onChange={(e) => change({ until: e.target.value || undefined })} />
+            </Row>
+          </>
+        )}
+        {event.repeat && !!event.skip?.length && (
+          <div className="row" role="group" aria-label="Not on">
+            <span>Not on</span>
+            <div className="skips">
+              {event.skip.map((s) => {
+                const name = [...new Set(s.split("/"))].map(short).join(" – ");
+                return (
+                  <span key={s}>
+                    {name}
+                    <Cross label={`Put ${name} back`} title="Put it back" onClick={() => change({ skip: event.skip!.filter((x) => x !== s) })} />
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    ) : (
+      <div key="repeat" className="row">
+        <span>Repeats</span>
+        <button type="button" className="sentence" title="Change how it repeats" onClick={() => setRepeatOpen(true)}>
+          {capital(event.repeat ? whichDays(event, locale) + until : "never")}
+        </button>
+      </div>
+    ),
+    place: (
+      <Row key="place" label="Place">
+        <input className="field" value={event.location ?? ""} onChange={(e) => change({ location: e.target.value })} />
+      </Row>
+    ),
+    remind: (
+      <Row key="remind" label="Reminder">
+        <Select value={event.remind ?? ""} onChange={(e) => change({ remind: e.target.value === "" ? undefined : Number(e.target.value) })}>
+          <option value="">None</option>
+          {[...new Set([...(kind === "allDay" ? DAY_REMINDERS : REMINDERS), ...(event.remind != null ? [event.remind] : [])])]
+            .sort((a, b) => a - b)
+            .map((m) => (
+              <option key={m} value={m}>
+                {reminder(m, kind === "allDay")}
+              </option>
+            ))}
+        </Select>
+      </Row>
+    ),
+    notes: (
+      <Row key="notes" label="Notes">
+        <textarea className="field" rows={2} value={event.notes ?? ""} onChange={(e) => change({ notes: e.target.value })} />
+      </Row>
+    ),
+    calendar: calendars.length > 1 && (
+      <Row key="calendar" label="Calendar">
+        <Select value={calendar ?? ""} onChange={(e) => setCalendar(e.target.value || null)}>
+          {calendars.map((c) => (
+            <option key={c.id} value={c.id ?? ""}>
+              {c.name}
+            </option>
+          ))}
+        </Select>
+      </Row>
+    ),
+  };
+  const more = EXTRAS.filter((x) => !has.includes(x) && fields[x]);
+  const moreNames = more.length > 3 ? `${more.filter((x) => x !== "kind").slice(0, 3).map((x) => EXTRA_NAME[x]).join(", ")} and more` : more.map((x) => EXTRA_NAME[x]).join(", ");
+
   return (
     <div
       ref={box}
       className="event-card"
       role="dialog"
-      aria-label={`${isNew ? "New" : "Change"} ${deadline ? "deadline" : "event"}`}
+      aria-label={`${isNew ? "New" : "Change"} ${kind === "due" ? "deadline" : "event"}`}
       // Not `visibility`: a hidden field can't take the focus.
       style={at ?? { left: 0, top: 0, opacity: 0 }}
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         e.stopPropagation();
-        onClose();
+        if (asking) setAsking(null);
+        else onClose();
       }}
     >
       <form
@@ -98,71 +358,77 @@ export function EventCard({ draft, problem, onChange, onSave, onDelete, onClose 
           save();
         }}
       >
-        <input className="event-title" aria-label="Title" autoFocus value={event.title} onChange={(e) => change({ title: e.target.value })} placeholder={deadline ? "What is due?" : "What is it?"} />
-        <label>
-          {event.repeat ? "First day" : "Day"}
-          <input type="date" className="field" value={event.date} onChange={(e) => change({ date: e.target.value })} />
-        </label>
-        <div className="pair">
-          <label>
-            {deadline ? "Due" : "Starts"}
-            <input type="time" step={300} className="field" value={event.start} onChange={(e) => change(deadline || e.target.value === "" ? { start: e.target.value } : { start: e.target.value, end: endFor(e.target.value) })} />
-          </label>
-          {!deadline && (
-            <label>
-              Ends
-              <input type="time" step={300} className="field" value={event.end} onChange={(e) => changeEnd(e.target.value)} />
-            </label>
-          )}
-        </div>
-        {/* Open from the start only for an event that has one of these. */}
-        <details className="more" open={extras}>
-          <summary>Repeat, reminder, deadline</summary>
-          <label>
-            Repeats
-            <Select value={event.repeat ?? ""} onChange={(e) => change({ repeat: (e.target.value || undefined) as Repeat | undefined, until: e.target.value ? event.until : undefined })}>
-              <option value="">Never</option>
-              <option value="daily">Every day</option>
-              <option value="weekly">Every week</option>
-              <option value="monthly">Every month</option>
-            </Select>
-          </label>
-          {event.repeat && (
-            <label>
-              Until (optional)
-              <input type="date" className="field" min={event.date} value={event.until ?? ""} onChange={(e) => change({ until: e.target.value || undefined })} />
-            </label>
-          )}
-          <label>
-            Reminds you
-            <Select value={event.remind ?? ""} onChange={(e) => change({ remind: e.target.value === "" ? undefined : Number(e.target.value) })}>
-              <option value="">Not at all</option>
-              <option value={0}>At the time</option>
-              <option value={10}>10 min before</option>
-              <option value={60}>1 hour before</option>
-              <option value={1440}>1 day before</option>
-            </Select>
-          </label>
-          <Toggle label="It's a deadline" checked={deadline} onChange={toDeadline} />
-        </details>
-        {!isNew && draft.event.repeat && <p className="caption">This is for every repeat, not only this one.</p>}
-        {!event.repeat && event.date !== "" && event.date < isoDate(new Date()) && <p className="caption">This day has already passed.</p>}
+        <input className="event-title" aria-label="Title" autoFocus value={event.title} onChange={(e) => change({ title: e.target.value })} placeholder={kind === "due" ? "What is due?" : "What is it?"} />
+        <Row label={stay ? "First day" : "Day"}>
+          <input type="date" className="field" value={day} onChange={(e) => changeDay(e.target.value)} />
+        </Row>
+        {kind === "allDay" && (stay || !event.repeat) && (
+          <Row label="Last day">
+            <input
+              type="date"
+              className="field"
+              min={day}
+              value={last || day}
+              onChange={(e) => {
+                setLast(e.target.value);
+                change(e.target.value > day ? { repeat: "daily", until: e.target.value } : { repeat: undefined, until: undefined });
+              }}
+            />
+          </Row>
+        )}
+        {kind === "timed" && (
+          <div className="row">
+            <span aria-hidden="true">Time</span>
+            <div className="times">
+              <input type="time" step={300} className="field" aria-label="Starts" value={event.start} onChange={(e) => change({ start: e.target.value, ...(e.target.value !== "" && { end: endFor(e.target.value) }) })} />
+              <span aria-hidden="true">–</span>
+              <input type="time" step={300} className="field" aria-label="Ends" value={event.end} onChange={(e) => changeEnd(e.target.value)} />
+            </div>
+          </div>
+        )}
+        {kind === "due" && (
+          <Row label="Due">
+            <input type="time" step={300} className="field" value={event.start} onChange={(e) => change({ start: e.target.value })} />
+          </Row>
+        )}
+        {draft.timeZone && kind !== "allDay" && <p className="caption">Times are those of {draft.timeZone.replaceAll("_", " ")}, as in the rest of this calendar.</p>}
+        {has.map((x) => fields[x])}
+        {more.length > 0 && (
+          <details className="more">
+            <summary>{capital(moreNames)}</summary>
+            {more.map((x) => fields[x])}
+          </details>
+        )}
+        {!event.repeat && day !== "" && day < isoDate(new Date()) && (isNew || day !== draft.on) && <p className="caption">This day has already passed.</p>}
         {((tried && wrong) || problem) && (
           <p className="caption bad" role="alert">
             {(tried && wrong) || problem}
           </p>
         )}
-        <div className="buttons">
-          {!isNew && (
-            <button type="button" className="btn quiet danger" onClick={onDelete}>
-              <Icon glyph={GLYPH.delete} />
-              {draft.event.repeat ? "Delete every repeat" : "Delete"}
+        {asking ? (
+          <div className="which" role="group" aria-label={asking === "save" ? "Change which?" : "Delete which?"}>
+            <p>{asking === "save" ? "Change which?" : "Delete which?"}</p>
+            {(["one", "later", "all"] as const)
+              .filter((scope) => scope !== "one" || asking === "delete" || !otherPattern)
+              .map((scope, i) => (
+                <button key={scope} type="button" className="btn" autoFocus={i === 0} onClick={() => (asking === "save" ? save(scope) : onDelete(scope))}>
+                  {scope === "one" ? `Only ${opened}` : scope === "later" ? `${opened} and later` : "All of them"}
+                </button>
+              ))}
+          </div>
+        ) : (
+          <div className="buttons">
+            {!isNew && (
+              <button type="button" className="btn quiet danger" onClick={() => (many ? setAsking("delete") : onDelete("all"))}>
+                <Icon glyph={GLYPH.delete} />
+                Delete
+              </button>
+            )}
+            <button type="submit" className="btn main">
+              {isNew ? "Add" : "Done"}
             </button>
-          )}
-          <button type="submit" className="btn main">
-            {isNew ? "Add" : "Done"}
-          </button>
-        </div>
+          </div>
+        )}
       </form>
       <Cross label="Close without saving" title="Close without saving (Esc)" onClick={onClose} />
     </div>

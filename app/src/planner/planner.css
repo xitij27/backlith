@@ -989,9 +989,98 @@ ul:has(.source) + .btn {
   box-shadow: 0 0 0 1px var(--line), var(--shadow);
   animation: rise 220ms var(--ease);
 }
-.event-card form {
+.event-card form,
+.event-card .more[open],
+.repeats {
   display: grid;
-  gap: 14px;
+  gap: 8px;
+}
+.event-card .event-title {
+  margin-bottom: 6px;
+}
+.event-card :is(.more, .buttons, .which) {
+  margin-top: 6px;
+}
+/* A field with its name on the left, so that a full box is still a short one. */
+.row {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.row > span:first-child {
+  color: var(--text-2);
+}
+.row:has(textarea) > span:first-child,
+.row:has(.skips) > span:first-child {
+  align-self: start;
+  padding-top: 8px;
+}
+.row > .field,
+.row > .select {
+  min-width: 0;
+  margin: 0;
+}
+.times {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+/* A time is typed; its little clock would leave no room for the time itself. */
+.times ::-webkit-calendar-picker-indicator {
+  display: none;
+}
+/* A value in words, which a click opens. */
+.sentence {
+  min-height: 36px;
+  margin: 0 -10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  text-align: left;
+}
+.sentence:hover {
+  background: var(--fill-hover);
+}
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.weekdays button {
+  min-height: 36px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text-2);
+}
+.weekdays button:hover {
+  background: var(--fill-press);
+}
+.weekdays button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--raised);
+}
+.skips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.skips > span {
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  border-radius: 10px;
+  background: var(--fill);
+}
+.which {
+  display: grid;
+  gap: 8px;
+}
+.which .btn {
+  background: var(--fill-hover);
+}
+.which .btn:hover {
+  background: var(--fill-press);
 }
 .event-card > .x {
   position: absolute;

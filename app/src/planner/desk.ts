@@ -7,13 +7,16 @@ import type { Api } from "../api";
 import type { Layout } from "../generated/Layout";
 import type { PlannedEvent } from "../generated/PlannedEvent";
 import type { PlannerState } from "../generated/PlannerState";
+import { isMine } from "./events";
 
 /** How long after the last change it goes onto the desktop, so that a row of changes is one redraw. */
 const SETTLE_MS = 600;
 const MAX_STEPS = 100;
 
+/** All the events of a calendar. Without an id it is "My events", which may not be there yet. */
+export type EventsOf = { calendar: string | null; events: PlannedEvent[] };
 /** One step back or forward. Edits in a row with the same `key`, such as the letters of a name, are one step. */
-type Step = { key?: string; layout?: { from: Layout; to: Layout }; events?: { from: PlannedEvent[]; to: PlannedEvent[] } };
+type Step = { key?: string; layout?: { from: Layout; to: Layout }; events?: { from: EventsOf[]; to: EventsOf[] } };
 
 export const errorText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -23,7 +26,6 @@ export class Desk {
   /** What the core last said; null until it has. */
   state: PlannerState | null = null;
   layout: Layout | null = null;
-  events: PlannedEvent[] = [];
   /** Whether what is on screen is on the desktop too, as the core tells with `drawing` and `drawn`. */
   status: "shown" | "updating" | "failed" = "shown";
   /** Why it isn't, or why there is nothing to show. */
@@ -74,11 +76,10 @@ export class Desk {
   /** Asks the core for everything again. Changes that aren't on the desktop yet stay on screen. */
   async reload() {
     try {
-      const [state, events] = await Promise.all([this.api.plannerState(), this.api.plannedEvents()]);
+      const state = await this.api.plannerState();
       if (!this.layout || !this.dirty) this.layout = state.settings.layout;
       this.state = state;
       this.saved = state.settings.layout;
-      this.events = events;
     } catch (e) {
       this.problem = errorText(e);
     }
@@ -93,12 +94,32 @@ export class Desk {
     this.show(to);
   }
 
-  /** Saves your own events at once. Rejects with what is wrong with them, and then changes nothing. */
-  async saveEvents(to: PlannedEvent[]) {
-    const from = this.events;
-    await this.api.savePlannedEvents(to);
+  /** The events of one of Backlith's own calendars, or without one, of "My events". */
+  eventsOf(calendar: string | null): PlannedEvent[] {
+    const id = calendar ?? this.state?.settings.calendars.find(isMine)?.id;
+    return this.state?.events.find((l) => l.calendarId === id)?.events ?? [];
+  }
+
+  /** Saves what the events of calendars become, at once and as one step. Rejects with what is wrong with them, and then changes nothing. */
+  async saveEvents(to: EventsOf[]) {
+    const from = to.map(({ calendar }) => ({ calendar, events: this.eventsOf(calendar) }));
+    await this.sendEvents(from, to);
     this.did({ events: { from, to } });
     await this.reload();
+  }
+
+  private async sendEvents(from: EventsOf[], to: EventsOf[]) {
+    const sent: EventsOf[] = [];
+    try {
+      for (const [i, { calendar, events }] of to.entries()) {
+        await this.api.savePlannedEvents(calendar, events);
+        sent.unshift(from[i]);
+      }
+    } catch (e) {
+      // All or nothing: an event moved to another calendar must not end up in both.
+      for (const { calendar, events } of sent) await this.api.savePlannedEvents(calendar, events).catch(() => {});
+      throw e;
+    }
   }
 
   undo = () => this.go(this.past, this.future, "from");
@@ -177,7 +198,7 @@ export class Desk {
     into.push(step);
     this.moment += 1;
     if (step.layout) this.show(step.layout[side]);
-    if (step.events) await this.attempt(() => this.api.savePlannedEvents(step.events![side]));
+    if (step.events) await this.attempt(() => this.sendEvents(step.events![side === "from" ? "to" : "from"], step.events![side]));
   }
 
   private put(layout: Layout) {

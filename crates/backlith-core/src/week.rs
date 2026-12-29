@@ -9,6 +9,16 @@ use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, Timelike, Weekday};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+/// Which event of its calendar's own file an occurrence is, for the planner to change it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct EventRef {
+    /// Its place in the file, from 0.
+    pub index: u32,
+    /// The day it is on there. In another time zone than the viewer's, it can show on the day before or after.
+    pub date: NaiveDate,
+}
+
 /// One event, or one instance of a repeating event, in local time.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -24,6 +34,10 @@ pub struct Occurrence {
     pub all_day: bool,
     /// False for events marked free (`TRANSP:TRANSPARENT`): shown, not counted.
     pub counts_as_busy: bool,
+    /// None for a calendar Backlith only reads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub event: Option<EventRef>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -94,6 +108,9 @@ pub struct DayEvent {
     pub counts_as_busy: bool,
     pub continues_from_previous_day: bool,
     pub continues_to_next_day: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub event: Option<EventRef>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -102,6 +119,9 @@ pub struct DayEvent {
 pub struct AllDayEvent {
     pub calendar_id: String,
     pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub event: Option<EventRef>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -130,6 +150,9 @@ pub struct WeekView {
     pub days: Vec<DayView>,
     /// Minutes since today's midnight.
     pub now_minute: u16,
+    /// Which state of the calendars' own files each [`EventRef`] counts in. It goes up with every change to one.
+    #[serde(default)]
+    pub events_version: u32,
 }
 
 /// How busy a day is, from its booked time as a share of a full day:
@@ -210,7 +233,7 @@ fn build_day(date: NaiveDate, occurrences: &[Occurrence], now: NaiveDateTime, fu
         if o.all_day {
             let last = if o.end > o.start { (o.end - Duration::seconds(1)).date() } else { o.start.date() };
             if o.start.date() <= date && date <= last {
-                all_day.push(AllDayEvent { calendar_id: o.calendar_id.clone(), title: o.title.clone() });
+                all_day.push(AllDayEvent { calendar_id: o.calendar_id.clone(), title: o.title.clone(), event: o.event.clone() });
             }
             continue;
         }
@@ -229,6 +252,7 @@ fn build_day(date: NaiveDate, occurrences: &[Occurrence], now: NaiveDateTime, fu
             counts_as_busy: o.counts_as_busy,
             continues_from_previous_day: o.start < day_start,
             continues_to_next_day: o.end > day_end,
+            event: o.event.clone(),
         });
     }
     events.sort_by_key(|e| (e.start_minute, e.end_minute));
@@ -261,6 +285,7 @@ pub fn build_week(occurrences: &[Occurrence], now: NaiveDateTime, options: &Week
     WeekView {
         days: shown_days(now, options, ahead).into_iter().map(|d| build_day(d, occurrences, now, options.full_day_minutes)).collect(),
         now_minute: (now.hour() * 60 + now.minute()) as u16,
+        events_version: 0,
     }
 }
 
@@ -286,6 +311,7 @@ mod tests {
             end: at(end),
             all_day: false,
             counts_as_busy: true,
+            event: None,
         }
     }
     fn week(occs: &[Occurrence]) -> WeekView {
@@ -346,7 +372,7 @@ mod tests {
         free.counts_as_busy = false;
         let w = week(&[holiday, free]);
         let thu = on(&w, "2026-11-26");
-        assert_eq!(thu.all_day, vec![AllDayEvent { calendar_id: "work".into(), title: "Holiday".into() }]);
+        assert_eq!(thu.all_day, vec![AllDayEvent { calendar_id: "work".into(), title: "Holiday".into(), event: None }]);
         assert_eq!(thu.events.len(), 1);
         assert!(!thu.events[0].counts_as_busy);
         assert_eq!(thu.booked_minutes, 0);

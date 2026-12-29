@@ -155,8 +155,8 @@ fn bad_skip() {
 
 #[test]
 fn bad_every() {
-    assert_eq!(errors(gym(json!({ "every": 0 }))), vec!["Event 1 (Gym): `every` must be a whole number of weeks, 1 or more."]);
-    assert_eq!(errors(gym(json!({ "every": 1.5 }))), vec!["Event 1 (Gym): `every` must be a whole number of weeks, 1 or more."]);
+    assert_eq!(errors(gym(json!({ "every": 0 }))), vec!["Event 1 (Gym): `every` must be a whole number, 1 or more."]);
+    assert_eq!(errors(gym(json!({ "every": 1.5 }))), vec!["Event 1 (Gym): `every` must be a whole number, 1 or more."]);
 }
 
 #[test]
@@ -258,18 +258,56 @@ fn repeats_every_day_week_or_month_from_its_date() {
 }
 
 #[test]
+fn every_kind_of_repeat_can_be_every_other_one_and_leave_days_out() {
+    let from = |date: &str, repeat: &str, more: Value| {
+        let mut e = json!({ "title": "Laundry", "date": date, "repeat": repeat, "every": 2, "start": "18:00", "end": "19:00" });
+        e.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        e
+    };
+    assert_eq!(dates(from("2026-11-24", "daily", json!({ "skip": ["2026-11-28"] })), "2026-11-23", "2026-12-04"), "11-24 11-26 11-30 12-02");
+    assert_eq!(dates(from("2026-11-25", "weekly", json!({ "skip": ["2026-12-20/2026-12-24"] })), "2026-11-23", "2027-01-11"), "11-25 12-09 01-06");
+    assert_eq!(dates(from("2026-08-31", "monthly", json!({})), "2026-08-01", "2027-03-01"), "08-31 10-31 12-31 02-28");
+    assert_eq!(dates(from("2024-02-29", "yearly", json!({})), "2026-01-01", "2028-12-31"), "02-28 02-29", "a 29 February falls on the 28th in other years");
+    // Weekdays without a last day go on for good.
+    let gym = json!({ "title": "Gym", "days": ["mon", "fri"], "from": "2026-11-26", "start": "18:00", "end": "19:00" });
+    assert_eq!(dates(gym, "2036-11-24", "2036-12-01"), "11-24 11-28");
+}
+
+#[test]
+fn an_occurrence_says_which_event_it_is_and_on_which_of_its_days() {
+    let file = check_schedule(EXAMPLE.as_bytes()).unwrap();
+    // Late on a Sunday evening in California it is Monday morning in Berlin, where the lecture is.
+    let v = expand_schedule(&file, "uni", chrono_tz::America::Los_Angeles, &DateRange { from: d("2027-02-07"), to: d("2027-02-19") });
+    let of = |i: usize| (v[i].start, v[i].event.clone().map(|e| (e.index, e.date)));
+    assert_eq!(of(0), (at("2027-02-08T01:00"), Some((0, d("2027-02-08")))));
+    assert_eq!(v.last().unwrap().event.clone().map(|e| (e.index, e.date)), Some((1, d("2027-02-18"))));
+    let late = one(json!({ "title": "Late", "date": "2027-02-08", "start": "02:00", "end": "03:00" }));
+    let late = check_schedule(json!({ "backlith": 1, "name": "x", "timezone": "Europe/Berlin", "events": late["events"] }).to_string().as_bytes()).unwrap();
+    let v = expand_schedule(&late, "uni", chrono_tz::America::Los_Angeles, &DateRange { from: d("2027-02-07"), to: d("2027-02-08") });
+    assert_eq!((v[0].start, v[0].event.as_ref().unwrap().date), (at("2027-02-07T17:00"), d("2027-02-08")), "the day it is on in its own zone");
+}
+
+#[test]
 fn schema_and_checker_agree_on_repeat_and_remind() {
     let rent = |extra: Value| {
         let mut e = json!({ "title": "Rent", "date": "2026-11-01", "due": "12:00" });
         e.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
         one(e)
     };
-    for good in [rent(json!({ "repeat": "monthly" })), rent(json!({ "repeat": "monthly", "until": "2027-03-01", "remind": 0 }))] {
+    for good in [
+        rent(json!({ "repeat": "monthly" })),
+        rent(json!({ "repeat": "monthly", "until": "2027-03-01", "remind": 0 })),
+        rent(json!({ "repeat": "yearly", "every": 2, "skip": ["2027-11-01"] })),
+        gym(json!({ "until": null })),
+    ] {
         assert!(schema_accepts(&good) && check_schedule(good.to_string().as_bytes()).is_ok(), "{good}");
     }
     for (bad, message) in [
-        (rent(json!({ "repeat": "yearly" })), "Event 1 (Rent): `repeat` is \"yearly\"; use daily, weekly or monthly."),
+        (rent(json!({ "repeat": "hourly" })), "Event 1 (Rent): `repeat` is \"hourly\"; use daily, weekly, monthly or yearly."),
         (rent(json!({ "until": "2027-03-01" })), "Event 1 (Rent): `until` goes with `days`, or with `date` and `repeat`."),
+        (rent(json!({ "every": 2 })), "Event 1 (Rent): `every` goes with `days`, or with `date` and `repeat`."),
+        (rent(json!({ "skip": ["2026-11-08"] })), "Event 1 (Rent): `skip` goes with `days`, or with `date` and `repeat`."),
+        (gym(json!({ "from": null })), "Event 1 (Gym): `days` needs `from`, and `from` and `until` need `days`."),
         (rent(json!({ "remind": -5 })), "Event 1 (Rent): `remind` must be a whole number of minutes, 0 or more."),
         (gym(json!({ "repeat": "daily" })), "Event 1 (Gym): `repeat` goes with `date`; `days` already repeats every week."),
     ] {

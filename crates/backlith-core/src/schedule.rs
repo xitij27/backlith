@@ -14,7 +14,7 @@ use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use crate::ics::{resolve, DateRange};
-use crate::week::Occurrence;
+use crate::week::{EventRef, Occurrence};
 
 /// Uploaded schedules may be at most 1 MB.
 pub const MAX_SCHEDULE_BYTES: usize = 1_048_576;
@@ -49,14 +49,29 @@ pub enum Repeat {
     Daily,
     Weekly,
     Monthly,
+    Yearly,
+}
+
+/// How an event repeats.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Series {
+    pub repeat: Repeat,
+    /// The weekdays of a weekly one, written as `days`. None for the weekday of `first`, written as `date`.
+    pub days: Vec<Weekday>,
+    /// The first day it can happen.
+    pub first: NaiveDate,
+    /// The last day it can happen. Without one it goes on for good.
+    pub until: Option<NaiveDate>,
+    /// How many days, weeks, months or years apart: 2 is every other one.
+    pub every: u32,
+    /// Days left out, each the first and the last of a stretch.
+    pub skip: Vec<(NaiveDate, NaiveDate)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum When {
-    Once { date: NaiveDate },
-    /// Every day, week or month from `first`, for good unless `until` is given.
-    Every { repeat: Repeat, first: NaiveDate, until: Option<NaiveDate> },
-    Weekly { days: Vec<Weekday>, from: NaiveDate, until: NaiveDate, every: u32, skip: Vec<(NaiveDate, NaiveDate)> },
+    Once(NaiveDate),
+    Every(Series),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -114,6 +129,15 @@ fn unknown_field(name: &str, allowed: &[&str]) -> String {
         Some((_, a)) => format!("unknown field `{name}`; did you mean `{a}`?"),
         None => format!("unknown field `{name}`."),
     }
+}
+
+fn weekday(name: &str) -> Option<Weekday> {
+    DAY_NAMES.iter().find(|(n, _)| *n == name).map(|(_, wd)| *wd)
+}
+
+/// The format's name for a weekday, `mon` to `sun`.
+pub fn day_name(day: Weekday) -> &'static str {
+    DAY_NAMES[day.num_days_from_monday() as usize].0
 }
 
 fn parse_date(s: &str) -> Option<NaiveDate> {
@@ -208,12 +232,7 @@ fn check_event(number: usize, value: &Value, errors: &mut Vec<ScheduleError>) ->
             c.fail("needs either `date`, or `days` with `from` and `until`.");
             None
         }
-        (true, false) => {
-            if obj.contains_key("every") || obj.contains_key("skip") {
-                c.fail("`every` and `skip` only go with `days`.");
-            }
-            check_dated(obj, &mut c)
-        }
+        (true, false) => check_dated(obj, &mut c),
         (false, true) => check_weekly(obj, &mut c),
     };
 
@@ -273,42 +292,36 @@ fn check_event(number: usize, value: &Value, errors: &mut Vec<ScheduleError>) ->
     Some(ScheduleEvent { title: title?, location, notes, when: when?, times: times?, remind })
 }
 
-/// An event with a `date`: once, or every day, week or month from it.
+/// An event with a `date`: once, or every day, week, month or year from it.
 fn check_dated(obj: &Map<String, Value>, c: &mut EventCheck<'_>) -> Option<When> {
     let date = c.date(obj, "date");
-    let until = c.date(obj, "until");
     let Some(v) = obj.get("repeat") else {
-        if obj.contains_key("until") {
-            c.fail("`until` goes with `days`, or with `date` and `repeat`.");
+        for key in ["until", "every", "skip"].into_iter().filter(|k| obj.contains_key(*k)) {
+            c.fail(format!("`{key}` goes with `days`, or with `date` and `repeat`."));
         }
-        return date.map(|date| When::Once { date });
+        return date.map(When::Once);
     };
     let repeat = Repeat::deserialize(v).ok();
     if repeat.is_none() {
-        c.fail(format!("`repeat` is {}; use daily, weekly or monthly.", show(v)));
+        c.fail(format!("`repeat` is {}; use daily, weekly, monthly or yearly.", show(v)));
     }
-    if let (Some(d), Some(u)) = (date, until) {
-        if u < d {
-            c.fail(format!("`until` {u} is before `date` {d}."));
-        }
-    }
-    Some(When::Every { repeat: repeat?, first: date?, until })
+    check_series(obj, c, repeat, Vec::new(), date, "date")
 }
 
 fn check_weekly(obj: &Map<String, Value>, c: &mut EventCheck<'_>) -> Option<When> {
     if obj.contains_key("repeat") {
         c.fail("`repeat` goes with `date`; `days` already repeats every week.");
     }
-    if !(obj.contains_key("days") && obj.contains_key("from") && obj.contains_key("until")) {
-        c.fail("`days` needs `from` and `until`, and they need `days`.");
+    if !(obj.contains_key("days") && obj.contains_key("from")) {
+        c.fail("`days` needs `from`, and `from` and `until` need `days`.");
         return None;
     }
     let mut days = Vec::new();
     match obj.get("days") {
         Some(Value::Array(list)) if !list.is_empty() => {
             for v in list {
-                match v.as_str().and_then(|s| DAY_NAMES.iter().find(|(n, _)| *n == s)) {
-                    Some((_, wd)) if !days.contains(wd) => days.push(*wd),
+                match v.as_str().and_then(weekday) {
+                    Some(wd) if !days.contains(&wd) => days.push(wd),
                     Some(_) => {}
                     None => c.fail(format!("`days` has {}; use mon, tue, wed, thu, fri, sat or sun.", show(v))),
                 }
@@ -317,10 +330,15 @@ fn check_weekly(obj: &Map<String, Value>, c: &mut EventCheck<'_>) -> Option<When
         _ => c.fail("`days` must list at least one day, like [\"mon\", \"thu\"]."),
     }
     let from = c.date(obj, "from");
+    check_series(obj, c, Some(Repeat::Weekly), days, from, "from")
+}
+
+/// What both kinds of repeating event have: how long, how often and when not. `named` is the field `first` came from.
+fn check_series(obj: &Map<String, Value>, c: &mut EventCheck<'_>, repeat: Option<Repeat>, days: Vec<Weekday>, first: Option<NaiveDate>, named: &str) -> Option<When> {
     let until = c.date(obj, "until");
-    if let (Some(f), Some(u)) = (from, until) {
+    if let (Some(f), Some(u)) = (first, until) {
         if u < f {
-            c.fail(format!("`until` {u} is before `from` {f}."));
+            c.fail(format!("`until` {u} is before `{named}` {f}."));
         }
     }
     let every = match obj.get("every") {
@@ -328,7 +346,7 @@ fn check_weekly(obj: &Map<String, Value>, c: &mut EventCheck<'_>) -> Option<When
         Some(v) => match v.as_u64() {
             Some(n) if (1..=u64::from(u32::MAX)).contains(&n) => Some(n as u32),
             _ => {
-                c.fail("`every` must be a whole number of weeks, 1 or more.");
+                c.fail("`every` must be a whole number, 1 or more.");
                 None
             }
         },
@@ -351,7 +369,7 @@ fn check_weekly(obj: &Map<String, Value>, c: &mut EventCheck<'_>) -> Option<When
         }
         Some(_) => c.fail("`skip` must be a list, like [\"2026-12-24\", \"2026-12-21/2027-01-03\"]."),
     }
-    Some(When::Weekly { days, from: from?, until: until?, every: every?, skip })
+    Some(When::Every(Series { repeat: repeat?, days, first: first?, until, every: every?, skip }))
 }
 
 pub fn check_schedule(bytes: &[u8]) -> Result<ScheduleFile, Vec<ScheduleError>> {
@@ -411,45 +429,43 @@ pub fn check_schedule(bytes: &[u8]) -> Result<ScheduleFile, Vec<ScheduleError>> 
     }
 }
 
-/// The days one event falls on within `[from, to)`, before times are added.
+/// The days one event falls on within `[from, to]`, before times are added.
 fn event_dates(when: &When, from: NaiveDate, to: NaiveDate) -> Vec<NaiveDate> {
-    match when {
-        When::Once { date } => vec![*date],
-        // Keep in step with `happensOn` in app/src/planner/events.ts.
-        When::Every { repeat, first, until } => (*first)
-            .max(from)
-            .iter_days()
-            .take_while(|d| *d <= until.unwrap_or(to).min(to))
-            .filter(|d| match repeat {
-                Repeat::Daily => true,
-                Repeat::Weekly => d.weekday() == first.weekday(),
-                // A 31st falls on the last day of a shorter month.
-                Repeat::Monthly => d.day() == first.day().min(d.num_days_in_month().into()),
-            })
-            .collect(),
-        When::Weekly { days, from: first, until, every, skip } => {
-            let anchor = *first - Duration::days(i64::from(first.weekday().num_days_from_monday()));
-            let start = (*first).max(from);
-            let end = (*until).min(to);
-            start
-                .iter_days()
-                .take_while(|d| *d <= end)
-                .filter(|d| days.contains(&d.weekday()))
-                .filter(|d| ((*d - anchor).num_days() / 7) % i64::from(*every) == 0)
-                .filter(|d| !skip.iter().any(|(a, b)| a <= d && d <= b))
-                .collect()
+    let s = match when {
+        When::Once(date) => return vec![*date],
+        When::Every(series) => series,
+    };
+    let monday = |d: NaiveDate| d - Duration::days(i64::from(d.weekday().num_days_from_monday()));
+    // A 31st falls on the last day of a shorter month, and a 29 February on the 28th.
+    let same_day = |d: &NaiveDate| d.day() == s.first.day().min(d.num_days_in_month().into());
+    // How many days, weeks, months or years after the first one `d` is; None if it isn't on such a day.
+    let apart = |d: &NaiveDate| match s.repeat {
+        Repeat::Daily => Some((*d - s.first).num_days()),
+        Repeat::Weekly => {
+            let on = if s.days.is_empty() { d.weekday() == s.first.weekday() } else { s.days.contains(&d.weekday()) };
+            on.then(|| (monday(*d) - monday(s.first)).num_weeks())
         }
-    }
+        Repeat::Monthly => same_day(d).then(|| i64::from((d.year() - s.first.year()) * 12 + d.month() as i32 - s.first.month() as i32)),
+        Repeat::Yearly => (same_day(d) && d.month() == s.first.month()).then(|| i64::from(d.year() - s.first.year())),
+    };
+    let end = s.until.unwrap_or(to).min(to);
+    s.first
+        .max(from)
+        .iter_days()
+        .take_while(|d| *d <= end)
+        .filter(|d| apart(d).is_some_and(|n| n % i64::from(s.every) == 0))
+        .filter(|d| !s.skip.iter().any(|(a, b)| a <= d && d <= b))
+        .collect()
 }
 
 pub fn expand_schedule(file: &ScheduleFile, calendar_id: &str, viewer_tz: Tz, range: &DateRange) -> Vec<Occurrence> {
     let zone = file.timezone.unwrap_or(viewer_tz);
-    let mut out: Vec<Occurrence> = file.events.iter().flat_map(|ev| expand_event(ev, zone, calendar_id, viewer_tz, range)).collect();
+    let mut out: Vec<Occurrence> = file.events.iter().enumerate().flat_map(|(i, ev)| expand_event(i, ev, zone, calendar_id, viewer_tz, range)).collect();
     out.sort_by(|a, b| (a.start, a.end).cmp(&(b.start, b.end)));
     out
 }
 
-fn expand_event(ev: &ScheduleEvent, zone: Tz, calendar_id: &str, viewer_tz: Tz, range: &DateRange) -> Vec<Occurrence> {
+fn expand_event(index: usize, ev: &ScheduleEvent, zone: Tz, calendar_id: &str, viewer_tz: Tz, range: &DateRange) -> Vec<Occurrence> {
     let window_start = range.from.and_time(NaiveTime::MIN);
     let window_end = range.to.and_time(NaiveTime::MIN);
     // A day either side, for events moved across midnight by a zone change.
@@ -478,6 +494,7 @@ fn expand_event(ev: &ScheduleEvent, zone: Tz, calendar_id: &str, viewer_tz: Tz, 
                 end,
                 all_day,
                 counts_as_busy: true,
+                event: Some(EventRef { index: index as u32, date }),
             });
         }
     }
@@ -488,12 +505,12 @@ fn expand_event(ev: &ScheduleEvent, zone: Tz, calendar_id: &str, viewer_tz: Tz, 
 pub fn due_reminders(file: &ScheduleFile, viewer_tz: Tz, after: NaiveDateTime, now: NaiveDateTime) -> Vec<Occurrence> {
     let zone = file.timezone.unwrap_or(viewer_tz);
     let mut out = Vec::new();
-    for ev in &file.events {
+    for (i, ev) in file.events.iter().enumerate() {
         let Some(minutes) = ev.remind else { continue };
         let lead = Duration::minutes(minutes.into());
         let (first, last) = (after + lead, now + lead);
         let range = DateRange { from: first.date(), to: last.date() + Duration::days(1) };
-        out.extend(expand_event(ev, zone, "", viewer_tz, &range).into_iter().filter(|o| o.start > first && o.start <= last));
+        out.extend(expand_event(i, ev, zone, "", viewer_tz, &range).into_iter().filter(|o| o.start > first && o.start <= last));
     }
     out
 }
@@ -510,7 +527,7 @@ pub fn llm_prompt() -> String {
          - \"name\" names the calendar, for example \"University timetable, winter 2026/27\".\n\
          - \"timezone\" is the IANA time zone the timetable's times are in, for example \"Europe/Berlin\". Leave it out if you don't know it.\n\
          - A repeating event has \"days\" (mon, tue, wed, thu, fri, sat, sun) and \"from\" and \"until\", the first and last dates it can happen, both included. Add \"every\": 2 for every other week.\n\
-         - A one-off event has \"date\" instead. If it repeats every day, week or month from that date, add \"repeat\" (daily, weekly or monthly), and \"until\" if it ends.\n\
+         - A one-off event has \"date\" instead. If it repeats every day, week, month or year from that date, add \"repeat\" (daily, weekly, monthly or yearly), and \"until\" if it ends.\n\
          - \"start\" and \"end\" are 24-hour times like 09:30, and \"end\" is after \"start\". An event that runs past midnight is written as two events.\n\
          - For an all-day event, write \"allDay\": true and leave out \"start\" and \"end\".\n\
          - A deadline, such as an assignment or a form to hand in, has \"due\" (a 24-hour time like 23:59) instead of \"start\" and \"end\".\n\

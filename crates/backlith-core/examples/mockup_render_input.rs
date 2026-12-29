@@ -31,6 +31,7 @@ fn main() {
                 end: at(&format!("{d}T{e}")),
                 all_day: false,
                 counts_as_busy: true,
+                event: None,
             })
         })
         .collect();

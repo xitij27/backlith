@@ -422,7 +422,8 @@
         "freeGaps": []
       }
     ],
-    "nowMinute": 820
+    "nowMinute": 820,
+    "eventsVersion": 0
   },
   "calendars": [
     {

@@ -4,7 +4,7 @@ import type { Layout } from "../../generated/Layout";
 import type { PlannedEvent } from "../../generated/PlannedEvent";
 import type { PlannerState } from "../../generated/PlannerState";
 import { Desk } from "../desk";
-import { fakeCore, twoZones } from "./fixture";
+import { fakeCore, plannerState, twoZones, withEvents } from "./fixture";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -166,27 +166,56 @@ test("the core's own order of fields isn't a change to save again", async () => 
   expect(desk.dirty).toBe(false);
 });
 
-test("your events are saved at once, and are undone in turn with everything else", async () => {
+test("events are saved at once, and are undone in turn with everything else", async () => {
   const { core, desk, first } = await setup({}, [GYM]);
   const both = [GYM, { ...GYM, title: "Swim" }];
-  await desk.saveEvents(both);
-  expect(core.planned).toEqual(both);
-  expect(desk.events).toEqual(both);
+  await desk.saveEvents([{ calendar: "mine", events: both }]);
+  expect(core.events()).toEqual(both);
+  // Without an id it is "My events" too, as it is before there is any.
+  expect([desk.eventsOf("mine"), desk.eventsOf(null)]).toEqual([both, both]);
   desk.edit(withColor(first, "#111111"));
   await desk.undo();
-  expect(desk.events).toEqual(both);
+  expect(desk.eventsOf("mine")).toEqual(both);
   await desk.undo();
-  expect(core.planned).toEqual([GYM]);
-  expect(desk.events).toEqual([GYM]);
+  expect(core.events()).toEqual([GYM]);
+  expect(desk.eventsOf("mine")).toEqual([GYM]);
   await desk.redo();
-  expect(core.planned).toEqual(both);
+  expect(core.events()).toEqual(both);
+});
+
+test("the first event of all makes a calendar, and undoing it leaves that empty", async () => {
+  const { core, desk } = await setup();
+  await desk.saveEvents([{ calendar: null, events: [GYM] }]);
+  expect(core.events()).toEqual([GYM]);
+  await desk.undo();
+  expect(core.events()).toEqual([]);
+  await desk.redo();
+  expect(core.events()).toEqual([GYM]);
+});
+
+test("an event going to another calendar is one step, and never in both nor in neither", async () => {
+  const lab: PlannedEvent = { ...GYM, title: "Lab" };
+  const { core, desk } = await setup(withEvents(withEvents(plannerState(), "mine", "My events", [GYM]), "uni", "Uni", [lab]));
+  const toUni = [
+    { calendar: "uni", events: [lab, GYM] },
+    { calendar: "mine", events: [] },
+  ];
+  await desk.saveEvents(toUni);
+  expect([core.events(), core.events("uni")]).toEqual([[], [lab, GYM]]);
+  await desk.undo();
+  expect([core.events(), core.events("uni")]).toEqual([[GYM], [lab]]);
+  // The second half fails, so the first is taken back.
+  const save = core.api.savePlannedEvents.getMockImplementation()!;
+  core.api.savePlannedEvents.mockImplementationOnce(save).mockRejectedValueOnce("The disk is full.");
+  await expect(desk.saveEvents(toUni)).rejects.toBe("The disk is full.");
+  expect([core.events(), core.events("uni")]).toEqual([[GYM], [lab]]);
 });
 
 test("events the core refuses change nothing, and leave no step to undo", async () => {
   const { core, desk } = await setup({}, [GYM]);
   core.api.savePlannedEvents.mockRejectedValueOnce("Event 1: `title` is missing.");
-  await expect(desk.saveEvents([{ ...GYM, title: "" }])).rejects.toBe("Event 1: `title` is missing.");
-  expect(desk.events).toEqual([GYM]);
+  await expect(desk.saveEvents([{ calendar: "mine", events: [{ ...GYM, title: "" }] }])).rejects.toBe("Event 1: `title` is missing.");
+  expect(desk.eventsOf("mine")).toEqual([GYM]);
   expect(desk.canUndo).toBe(false);
   expect(desk.status).toBe("shown");
 });

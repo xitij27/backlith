@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // One card per day: hours booked large, events in order, and gaps of an
 // hour or more shown as free time. docs/mockups/DayStacks.dc.html.
+import type { DayEvent } from "../../generated/DayEvent";
 import { fitCount } from "../fit";
 import { formatHours } from "../format";
 import { dim, ink, theme, tint } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
-import { AllDayChips, DayName, eventData, FullnessBar, hiddenTitle, LEVEL_LABEL, levelColor, oneLine, whenText } from "./parts";
+import { AllDayChips, DayName, eventData, FullnessBar, hiddenTitle, LEVEL_LABEL, levelColor, oneLine, whenText, WhenWhere } from "./parts";
 
 /** A card's head: day name, hours, level, bar and all-day chips. */
 export const DAY_STACK_HEAD_PX = 148;
@@ -13,7 +14,7 @@ export const DAY_STACK_HEAD_PX = 148;
 export const ITEM_PX = 64;
 
 type Item =
-  | { kind: "event"; start: number; end: number; title: string; calendarId: string; done: boolean; counts: boolean }
+  | { kind: "event"; start: number; end: number; event: DayEvent }
   | { kind: "free"; start: number; end: number; done: boolean };
 
 export function DayStacks({ week, settings, colors, height, locale }: StyleProps) {
@@ -21,7 +22,7 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${week.days.length}, minmax(0, 1fr))`, gap: 12, height }}>
       {week.days.map((day) => {
         const items: Item[] = [
-          ...day.events.map((e): Item => ({ kind: "event", start: e.startMinute, end: e.endMinute, title: e.title, calendarId: e.calendarId, done: e.done, counts: e.countsAsBusy })),
+          ...day.events.map((e): Item => ({ kind: "event", start: e.startMinute, end: e.endMinute, event: e })),
           // Redraws are skipped by this rule too: drawn_minute in crates/backlith-core/src/redraw.rs.
           ...day.freeGaps.map((g): Item => ({ kind: "free", start: g.startMinute, end: g.endMinute, done: day.isPast || (day.isToday && g.endMinute <= week.nowMinute) })),
         ].sort((a, b) => a.start - b.start || (a.kind === "free" ? -1 : 1));
@@ -55,22 +56,24 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {items.slice(0, shown).map((it, i) => {
-                const range = whenText(it.start, it.end, locale);
                 if (it.kind === "free") {
                   return (
                     <div key={i} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: "8px 12px", borderRadius: 10, border: "1px dashed rgba(255,255,255,0.18)", display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, fontSize: 12, color: theme.muted, opacity: it.done ? dim(0.45) : 1 }}>
                       <span style={{ fontWeight: 600, color: theme.soft }}>{`${formatHours(it.end - it.start)} free`}</span>
-                      <span style={oneLine}>{range}</span>
+                      <span style={oneLine}>{whenText(it.start, it.end, locale)}</span>
                     </div>
                   );
                 }
-                const color = colors.get(it.calendarId) ?? theme.fallbackCalendar;
+                const e = it.event;
+                const color = colors.get(e.calendarId) ?? theme.fallbackCalendar;
                 const due = it.start === it.end;
                 return (
-                  <div key={i} {...eventData(it.calendarId, it.title, it.start, it.end)} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: due ? "8px 12px 8px 9px" : "8px 12px", borderRadius: 10, background: tint(color, it.counts && !due ? 0.2 : 0.08), borderLeft: due ? `3px solid ${color}` : undefined, color: ink(color), opacity: it.done ? dim(0.45) : 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minWidth: 0 }}>
-                    <span style={{ ...oneLine, fontSize: 12, opacity: 0.8 }}>{range}</span>
+                  <div key={i} {...eventData(e)} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: due ? "8px 12px 8px 9px" : "8px 12px", borderRadius: 10, background: tint(color, e.countsAsBusy && !due ? 0.2 : 0.08), borderLeft: due ? `3px solid ${color}` : undefined, color: ink(color), opacity: e.done ? dim(0.45) : 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minWidth: 0 }}>
+                    <div style={{ fontSize: 12 }}>
+                      <WhenWhere e={e} showPlace={settings.showTitles} lines={1} linePx={16} locale={locale} />
+                    </div>
                     <span data-testid="event-title" style={{ ...oneLine, fontSize: 14, fontWeight: 600 }}>
-                      {settings.showTitles ? it.title : hiddenTitle(it.start, it.end)}
+                      {settings.showTitles ? e.title : hiddenTitle(it.start, it.end)}
                     </span>
                   </div>
                 );

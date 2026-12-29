@@ -119,7 +119,7 @@ export function Problem({ children }: { children: ReactNode }) {
   );
 }
 
-export type Toast = { text: string; action?: { label: string; run: () => void } };
+export type Toast = { text: string; actions?: { label: string; run: () => void }[] };
 const TOAST_MS = 8000;
 
 /** What just happened, over the stage, with a way back. It goes by itself, but not while it is pointed at or has focus. */
@@ -135,11 +135,11 @@ export function ToastBar({ toast, onDismiss }: { toast: Toast; onDismiss: () => 
   return (
     <div className="toast" role="status" onPointerEnter={hold(true)} onPointerLeave={hold(false)} onFocus={hold(true)} onBlur={hold(false)}>
       <span>{toast.text}</span>
-      {toast.action && (
-        <button type="button" className="btn quiet" onClick={toast.action.run}>
-          {toast.action.label}
+      {toast.actions?.map(({ label, run }) => (
+        <button key={label} type="button" className="btn quiet" onClick={run}>
+          {label}
         </button>
-      )}
+      ))}
       <button type="button" className="btn quiet square" aria-label="Dismiss" onClick={onDismiss}>
         <Icon glyph={GLYPH.cancel} />
       </button>

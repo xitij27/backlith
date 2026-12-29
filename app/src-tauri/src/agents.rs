@@ -14,13 +14,13 @@
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
 
-use backlith_core::{room_for_board, to_fraction, BoardColumn, BoardSettings, CalendarToolSettings, ItemKind, Layout, LayoutItem, WeekMode, WeekOptions, MAX_DAYS};
+use backlith_core::{check_schedule, room_for_board, to_fraction, BoardColumn, BoardSettings, CalendarToolSettings, ItemKind, Layout, LayoutItem, WeekMode, WeekOptions, MAX_DAYS};
 use chrono::NaiveDateTime;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::core::{calendar_settings, AppCore, PlannedEvent, UploadError};
+use crate::core::{calendar_settings, is_my_events, AppCore, PlannedEvent, UploadError};
 
 // ---------- MCP ----------
 
@@ -92,22 +92,18 @@ fn tools() -> Value {
         "start": text("HH:MM, 24-hour."),
         "end": text("HH:MM, after start on the same day."),
         "due": text("A deadline's time, HH:MM, instead of start and end. Also right for a plain reminder: it takes up no time."),
-        "repeat": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+        "allDay": { "type": "boolean", "description": "Instead of start and end." },
+        "repeat": { "type": "string", "enum": ["daily", "weekly", "monthly", "yearly"] },
+        "days": { "type": "array", "items": { "type": "string", "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, "description": "Weekdays it is on, every week from `from`, instead of date and repeat." },
+        "from": text("With days: the first day it can happen, YYYY-MM-DD."),
         "until": text("The last day it can repeat, YYYY-MM-DD. Without it, it repeats for good."),
+        "every": { "type": "integer", "minimum": 1, "description": "2 for every other week, or day, month or year." },
+        "skip": { "type": "array", "items": { "type": "string" }, "description": "Dates a repeating event doesn't happen, or ranges such as 2026-12-21/2027-01-03." },
+        "location": { "type": "string" },
+        "notes": { "type": "string" },
         "remind": { "type": "integer", "minimum": 0, "description": "Minutes before to show a Windows notification; 0 is at that time. Leave it out for none." }
     });
-    let mut lesson = event.clone();
-    for (field, about) in [
-        ("location", json!({ "type": "string" })),
-        ("days", json!({ "type": "array", "items": { "type": "string", "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }, "description": "Weekdays it is on, every week from `from` until `until`, instead of date and repeat." })),
-        ("from", text("With days: the first day it can happen, YYYY-MM-DD.")),
-        ("every", json!({ "type": "integer", "minimum": 1, "description": "With days: 2 for every other week." })),
-        ("skip", json!({ "type": "array", "items": { "type": "string" }, "description": "With days: dates it doesn't happen, or ranges such as 2026-12-21/2027-01-03." })),
-        ("allDay", json!({ "type": "boolean", "description": "Instead of start and end." })),
-    ] {
-        lesson[field] = about;
-    }
-    let events = |fields: &Value, about: &str| json!({ "type": "array", "description": about, "items": { "type": "object", "properties": fields, "required": ["title"] } });
+    let events = |about: &str| json!({ "type": "array", "description": about, "items": { "type": "object", "properties": event, "required": ["title"] } });
     let tool = |name: &str, about: &str, hints: Value, fields: Value, required: Value| {
         json!({ "name": name, "description": about, "annotations": hints, "inputSchema": { "type": "object", "properties": fields, "required": required, "additionalProperties": false } })
     };
@@ -116,16 +112,20 @@ fn tools() -> Value {
     json!([
         tool(
             "get_overview",
-            "Read what is in Backlith now: today's date and time, the user's own events, the boards with their cards, how the calendar looks, and what is on in the coming days in all their calendars. Call it before changing anything, as names and events have to match.",
+            "Read what is in Backlith now: today's date and time, the user's own events, the timetables they added, the boards with their cards, how the calendar looks, and what is on in the coming days in all their calendars. Call it before changing anything, as names and events have to match.",
             reads,
             json!({ "days": { "type": "integer", "minimum": 1, "maximum": MAX_DAYS, "description": "How many coming days to list, from today. 7 if left out." } }),
             json!([]),
         ),
         tool(
             "change_events",
-            "Add or remove the user's own events, deadlines and reminders. They go into Backlith's \"My events\" calendar and onto the wallpaper, not into Google or Outlook. To change an event, remove it and add the new version in the same call. If any part is wrong, nothing is changed.",
+            "Add or remove the user's own events, deadlines and reminders. They go into Backlith's \"My events\" calendar, or the timetable named in `calendar`, and onto the wallpaper, not into Google or Outlook. To change an event, remove it and add the new version in the same call. To cancel or move one day of an event that repeats, add that date to its `skip`, and for a move add the new one on its own. If any part is wrong, nothing is changed.",
             changes.clone(),
-            json!({ "add": events(&event, "New events."), "remove": events(&event, "Events to remove, copied whole from ownEvents in get_overview. One that repeats goes with all its repeats.") }),
+            json!({
+                "add": events("New events."),
+                "remove": events("Events to remove, copied whole from ownEvents or timetables in get_overview. One that repeats goes with all its repeats."),
+                "calendar": text("One of the timetables in get_overview, by its name. Leave it out for the user's own events.")
+            }),
             json!([]),
         ),
         tool(
@@ -167,7 +167,7 @@ fn tools() -> Value {
             json!({
                 "name": text("The calendar's name, such as \"Winter semester 2026/27\"."),
                 "timezone": text("The IANA time zone its times are in, such as \"Europe/Berlin\". Leave it out if they are in the user's own."),
-                "events": events(&lesson, "The timetable's events."),
+                "events": events("The timetable's events."),
                 "replace": { "type": "boolean", "description": "Replace the calendar of the same name. Only if the user agreed." }
             }),
             json!(["name", "events"]),
@@ -237,6 +237,10 @@ fn overview(core: &AppCore, args: Value, now: NaiveDateTime) -> Result<String, S
     let days = read::<Overview>(args)?.days.unwrap_or(7);
     let settings = core.settings();
     let look = calendar_settings(&settings.layout);
+    let written = |mut events: Vec<PlannedEvent>| {
+        events.sort_by(|a, b| (&a.date, &a.start).cmp(&(&b.date, &b.start)));
+        events.iter().map(PlannedEvent::as_written).collect::<Vec<_>>()
+    };
     let time = |minute: u16| format!("{:02}:{:02}", minute / 60, minute % 60);
     let names: HashMap<&str, &str> = settings.calendars.iter().map(|c| (c.id.as_str(), c.name.as_str())).collect();
     let listed = CalendarToolSettings { week: WeekOptions { mode: WeekMode::Next7Days, days, show_weekend: true, ..look.week.clone() }, ..look.clone() };
@@ -260,7 +264,13 @@ fn overview(core: &AppCore, args: Value, now: NaiveDateTime) -> Result<String, S
     let shown = if look.week.mode == WeekMode::ThisWeek { "week".to_string() } else { look.week.days.to_string() };
     Ok(json!({
         "now": now.format("%A %Y-%m-%d %H:%M").to_string(),
-        "ownEvents": core.planned_events().iter().map(PlannedEvent::as_written).collect::<Vec<_>>(),
+        "ownEvents": written(core.planned_events()),
+        "timetables": core
+            .event_lists()
+            .into_iter()
+            .filter(|l| !settings.calendars.iter().any(|c| c.id == l.calendar_id && is_my_events(c)))
+            .map(|l| json!({ "name": names.get(l.calendar_id.as_str()), "timeZone": l.time_zone, "events": written(l.events) }))
+            .collect::<Vec<_>>(),
         "boards": boards(&settings.layout).map(|(_, b)| b).collect::<Vec<_>>(),
         "calendarOnWallpaper": has_calendar(&settings.layout),
         "calendarLooks": { "days": shown, "style": look.style, "showWeekend": look.week.show_weekend, "showTitles": look.show_titles, "dayStartHour": look.day_start_hour, "dayEndHour": look.day_end_hour },
@@ -277,30 +287,38 @@ struct ChangeEvents {
     add: Vec<Value>,
     #[serde(default)]
     remove: Vec<Value>,
+    calendar: Option<String>,
 }
 
-/// An event as the schedule format writes it, the other way round from [`PlannedEvent::as_written`].
+/// An event as the schedule format writes it, the other way round from [`PlannedEvent::as_written`]. The format's own checker reads it, so all of its ways to write one work.
 fn planned(written: &Value) -> Result<PlannedEvent, String> {
-    let mut event = written.clone();
-    if let Some(fields) = event.as_object_mut() {
-        if let Some(due) = fields.remove("due") {
-            if fields.contains_key("start") || fields.contains_key("end") {
-                return Err(format!("{written}: a deadline has `due` alone, without `start` or `end`."));
-            }
-            fields.insert("start".into(), due.clone());
-            fields.insert("end".into(), due);
-        }
-    }
-    serde_json::from_value(event).map_err(|e| format!("{written}: {e}."))
+    let file = json!({ "backlith": 1, "name": "one", "events": [written] });
+    let mut checked = check_schedule(file.to_string().as_bytes()).map_err(|errors| {
+        let why: Vec<&str> = errors.iter().map(|e| e.message.as_str()).collect();
+        format!("{written}: {}", why.join(" "))
+    })?;
+    Ok(checked.events.remove(0).into())
 }
 
 fn change_events(core: &AppCore, args: Value) -> Result<String, String> {
     let change: ChangeEvents = read(args)?;
-    let mut events = core.planned_events();
+    let (id, mut events) = match &change.calendar {
+        None => (None, core.planned_events()),
+        Some(name) => {
+            let settings = core.settings();
+            let name_of = |id: &str| settings.calendars.iter().find(|c| c.id == id).map_or("", |c| c.name.as_str());
+            let lists = core.event_lists();
+            let list = lists.iter().find(|l| same(name_of(&l.calendar_id), name)).ok_or_else(|| {
+                let known: Vec<&str> = lists.iter().map(|l| name_of(&l.calendar_id)).collect();
+                format!("There is no timetable called “{name}”. Those that can be changed: {}.", if known.is_empty() { "none yet".into() } else { known.join(", ") })
+            })?;
+            (Some(list.calendar_id.clone()), list.events.clone())
+        }
+    };
     let mut added = 0;
     for written in &change.remove {
         let event = planned(written)?;
-        let at = events.iter().position(|e| *e == event).ok_or_else(|| format!("There is no such event to remove: {written}. Copy it whole from ownEvents in get_overview."))?;
+        let at = events.iter().position(|e| *e == event).ok_or_else(|| format!("There is no such event to remove: {written}. Copy it whole from get_overview."))?;
         events.remove(at);
     }
     for written in &change.add {
@@ -311,7 +329,7 @@ fn change_events(core: &AppCore, args: Value) -> Result<String, String> {
             added += 1;
         }
     }
-    core.save_planned_events(events)?;
+    core.save_planned_events(id.as_deref(), events)?;
     Ok(format!("Saved: {added} added, {} removed.", change.remove.len()))
 }
 

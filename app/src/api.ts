@@ -52,10 +52,8 @@ export const api = {
   renderInput: () => invoke<RenderInput>("render_input"),
   /** The days shown with these calendar settings, without saving them, or those `ahead` screens later. */
   previewWeek: (settings: CalendarToolSettings, ahead = 0) => invoke<WeekView>("preview_week", { settings, ahead }),
-  /** The events added on the planner's preview. */
-  plannedEvents: () => invoke<PlannedEvent[]>("planned_events"),
-  /** Replaces them all; rejects with the schedule checker's errors, one per line. */
-  savePlannedEvents: (events: PlannedEvent[]) => invoke<void>("save_planned_events", { events }),
+  /** Replaces the events of one of Backlith's own calendars, or without one, "My events". Rejects with the schedule checker's errors, one per line. */
+  savePlannedEvents: (calendar: string | null, events: PlannedEvent[]) => invoke<void>("save_planned_events", { calendar, events }),
 };
 
 export type Api = typeof api;

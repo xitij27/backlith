@@ -2,24 +2,36 @@
 import type { Repeat } from "./Repeat";
 
 /**
- * One event added on the planner's preview. The fields are the schedule
- * format's own, as text, so the file's checker is the one that judges them.
- * A deadline has `end` equal to `start`, its due time, as zero-length events
- * have everywhere else; the file writes it as `due`.
+ * One event of a schedule file, as the planner changes it. The fields are the
+ * schedule format's own, as text, so the file's checker is the one that
+ * judges them, with one shape for what the format writes in several.
  */
 export type PlannedEvent = { title: string, 
 /**
- * `YYYY-MM-DD`.
+ * `YYYY-MM-DD`: its day, or the first day it can be on when it repeats.
  */
 date: string, 
 /**
- * `HH:MM`, 24-hour.
+ * `HH:MM`, 24-hour. A deadline has `end` equal to `start`, its due time,
+ * as zero-length events have everywhere else. An all-day event has neither.
  */
 start: string, end: string, 
 /**
- * Repeats from `date`, up to `until` if it's given.
+ * Repeats from `date`, up to `until` if it's given, except on the days in `skip`.
  */
-repeat?: Repeat, until?: string, 
+repeat?: Repeat, 
+/**
+ * The weekdays of a weekly one, `mon` to `sun`. Without any, the weekday of `date`.
+ */
+days?: Array<string>, 
+/**
+ * 2 is every other day, week, month or year.
+ */
+every?: number, until?: string, 
+/**
+ * Days left out: dates, or a first and a last like `2026-12-21/2027-01-03`.
+ */
+skip?: Array<string>, location?: string, notes?: string, 
 /**
  * Minutes before the start to show a notification.
  */

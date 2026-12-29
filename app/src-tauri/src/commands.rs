@@ -150,12 +150,8 @@ pub fn preview_week(core: Core<'_>, settings: CalendarToolSettings, ahead: Optio
     core.preview_week(now(), settings, ahead.unwrap_or(0))
 }
 
+/// Without a `calendar`, the user's own "My events".
 #[tauri::command]
-pub fn planned_events(core: Core<'_>) -> Vec<PlannedEvent> {
-    core.planned_events()
-}
-
-#[tauri::command]
-pub fn save_planned_events(core: Core<'_>, events: Vec<PlannedEvent>) -> Result<(), String> {
-    core.save_planned_events(events)
+pub fn save_planned_events(core: Core<'_>, calendar: Option<String>, events: Vec<PlannedEvent>) -> Result<(), String> {
+    core.save_planned_events(calendar.as_deref(), events)
 }

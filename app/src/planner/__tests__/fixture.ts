@@ -9,7 +9,9 @@ import type { Layout } from "../../generated/Layout";
 import type { PlannedEvent } from "../../generated/PlannedEvent";
 import type { PlannerState } from "../../generated/PlannerState";
 import type { RenderInput } from "../../generated/RenderInput";
+import type { WeekView } from "../../generated/WeekView";
 import mockup from "../../render/__tests__/mockup-week.json";
+import { happensOn, isAllDay, isMine, MY_EVENTS_FILE, toMinute } from "../events";
 
 const input = mockup as unknown as RenderInput;
 
@@ -28,6 +30,7 @@ export function plannerState(layout: Layout = structuredClone(input.layout)): Pl
     workArea: input.workArea,
     grid: { cellW: 100, cellH: 100, scale: 1 },
     week: structuredClone(input.week),
+    events: [],
     sources: [],
     autoArrange: false,
     alignToGrid: false,
@@ -62,9 +65,33 @@ export function withBoards(house = columns(["Laundry"], [], [])): Layout {
   return layout;
 }
 
-/** A stand-in for the core. It keeps what it is given, and draws the wallpaper at once; `calls` are its changes to the desktop, in order. */
+/** `state` with a calendar kept in Backlith's own format. */
+export function withEvents(state: PlannerState, id: string, name: string, events: PlannedEvent[], timeZone?: string): PlannerState {
+  state.settings.calendars.push({ id, name, color: "#8FD15A", enabled: true, kind: { kind: "schedule", file: id === "mine" ? MY_EVENTS_FILE : `${id}.json` } });
+  state.events.push({ calendarId: id, ...(timeZone && { timeZone }), events });
+  return state;
+}
+
+/** The fixture's week with the events of Backlith's own calendars drawn into it, as the core does. */
+function drawnWeek({ week, events: lists }: PlannerState): WeekView {
+  const drawn = structuredClone(week);
+  for (const { calendarId, events } of lists) {
+    for (const [index, e] of events.entries()) {
+      for (const day of drawn.days.filter((d) => happensOn(e, d.date))) {
+        const event = { index, date: day.date };
+        if (isAllDay(e)) day.allDay.push({ calendarId, title: e.title, event });
+        else day.events.push({ calendarId, title: e.title, location: e.location ?? null, startMinute: toMinute(e.start), endMinute: toMinute(e.end), done: false, countsAsBusy: true, continuesFromPreviousDay: false, continuesToNextDay: false, event });
+      }
+    }
+  }
+  for (const day of drawn.days) day.events.sort((a, b) => a.startMinute - b.startMinute);
+  return drawn;
+}
+
+/** A stand-in for the core. It keeps what it is given, and draws the wallpaper at once; `calls` are its changes to the desktop, in order. `planned` is what "My events" holds. */
 export function fakeCore(start: Partial<PlannerState> = {}, planned: PlannedEvent[] = [], extra: Partial<Record<keyof Api, unknown>> = {}) {
-  const core = { state: { ...plannerState(), ...start }, planned, calls: [] as string[] };
+  const core = { state: { ...plannerState(), ...start }, calls: [] as string[] };
+  if (planned.length > 0 && !core.state.settings.calendars.some(isMine)) withEvents(core.state, "mine", "My events", planned);
   const hear = { drawing: () => {}, drawn: (_problem: string | null) => {}, paused: () => {}, close: () => false as boolean };
   const listen = <K extends keyof typeof hear>(what: K) => vi.fn(async (handler: (typeof hear)[K]) => ((hear[what] = handler), () => {}));
   const set = (patch: Partial<PlannerState["settings"]>) => (core.state = { ...core.state, settings: { ...core.state.settings, ...patch } });
@@ -82,13 +109,16 @@ export function fakeCore(start: Partial<PlannerState> = {}, planned: PlannedEven
     });
   const add = (source: CalendarSource) => (set({ calendars: [...core.state.settings.calendars, source] }), draw(), { id: source.id, ok: true, message: null, eventCount: 3 });
   const api = {
-    plannerState: vi.fn(async () => structuredClone(core.state)),
+    plannerState: vi.fn(async () => ({ ...structuredClone(core.state), week: drawnWeek(core.state) })),
     saveLayout: change("save", (layout: Layout) => void set({ layout: structuredClone(layout) })),
     applyLayout: change("place icons", () => void (core.state = { ...core.state, firstRun: false, iconsLeftAlone: false, autoArrange: false, alignToGrid: false })),
     applyWithoutMovingIcons: change("leave icons", () => void (core.state = { ...core.state, firstRun: false, iconsLeftAlone: true })),
-    plannedEvents: vi.fn(async () => structuredClone(core.planned)),
-    savePlannedEvents: change("events", (events: PlannedEvent[]) => void (core.planned = structuredClone(events))),
-    previewWeek: vi.fn(async () => structuredClone(core.state.week)),
+    savePlannedEvents: change("events", (calendar: string | null, events: PlannedEvent[]) => {
+      if (calendar === null && !core.state.settings.calendars.some(isMine)) core.state = withEvents(structuredClone(core.state), "mine", "My events", []);
+      const id = calendar ?? core.state.settings.calendars.find(isMine)!.id;
+      core.state = { ...core.state, week: { ...core.state.week, eventsVersion: core.state.week.eventsVersion + 1 }, events: core.state.events.map((l) => (l.calendarId === id ? { ...l, events: structuredClone(events) } : l)) };
+    }),
+    previewWeek: vi.fn(async () => drawnWeek(core.state)),
     setStartAtSignIn: vi.fn(async (startAtSignIn: boolean) => void set({ startAtSignIn })),
     saveBasePicture: vi.fn(async () => "C:\\base\\picture-1.png"),
     recentPictures: vi.fn(async () => []),
@@ -109,7 +139,7 @@ export function fakeCore(start: Partial<PlannerState> = {}, planned: PlannedEven
     removeSource: vi.fn(async (id: string) => void set({ calendars: core.state.settings.calendars.filter((c) => c.id !== id) })),
     llmPrompt: vi.fn(async () => "PROMPT"),
   };
-  return Object.assign(core, { api: { ...api, ...extra } as unknown as Api & typeof api, hear, item: (id: string) => core.state.settings.layout.items.find((i) => i.id === id) });
+  return Object.assign(core, { api: { ...api, ...extra } as unknown as Api & typeof api, hear, item: (id: string) => core.state.settings.layout.items.find((i) => i.id === id), events: (id = "mine") => core.state.events.find((l) => l.calendarId === id)?.events ?? [] });
 }
 
 let presses = 0;
