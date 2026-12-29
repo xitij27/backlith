@@ -36,7 +36,7 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 - **Boards for what you have going on.** One for your internship, one for the house, one for your studies: each one plain list, or columns for To do, Doing and Done. Open a board in the planner to type cards, tick them off and drag them along; the wallpaper follows straight away. "Write the report by Friday" is due on Friday: it says so on the card, on the calendar and on the countdown.
 - **Up next.** What's on now and until when, what comes next and in which room, and what follows. It changes the minute something starts or ends.
 - **Countdown.** The days left to your exams, deadlines and trips. Deadlines are counted by themselves; for anything else, type "Rome on 14 Feb".
-- **Notes.** A few words to keep in sight, as large as there's room for: a goal, a shopping list, the Wi-Fi password.
+- **Notes.** A few words to keep in sight, as large as there's room for: a goal, a shopping list, a line you like.
 - **Any calendar.** Connect Google, Outlook, iCloud or any other with its private link; Backlith shows you where to find it, step by step. Or add a calendar file, or a timetable in Backlith's [schedule format](schemas/).
 - **Your own events.** Open the calendar in the planner and drag across the hours, as in Teams or Outlook. The event goes on the wallpaper straight away. Drag it to move it, or its lower edge to make it longer. Deadlines show as a line at the due time, and all-day events and trips over the hours.
 - **Type it as you'd say it.** "Gym tomorrow 18:00", "Essay due Fri", "Lab every Tue 10-12 until 12 Feb", "Lunch 12:30 @ Mensa": on the open calendar, just type and press Enter. The day, the time and the rest fill in as you type.

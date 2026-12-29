@@ -149,7 +149,7 @@ The user's screen, or the one thing opened from it, on an empty wall. A short li
 
 It replaced "The Slab" after one day in use (28 to 29 December 2026): a red light behind the screen, a frame, a floor, a line of help, and every option of what was open always in sight. The author, looking at it on their own PC: "theres a lot of stuff on the screen and it is overwhelming for the eyes. Can you make it simpler". Before that the window had followed Windows 11's Fluent design (2 to 28 December). What stays from both: it behaves as a Windows app does, with the system's light or dark mode, its contrast themes and its icon font.
 
-The measure is how much there is to take in. The open calendar had 20 things to press, 28 separate texts and 63 words around it; it has 12, 11 and 19. New things have to be worth making that number go up.
+The measure is how much there is to take in. The open calendar had 20 things to press, 28 separate texts and 63 words around it; it has 14, 11 and 19. New things have to be worth making that number go up.
 
 **Key Characteristics:**
 - One flat ground for the whole window. No gradients, frames, dividers or shadows, except under what floats and will go again.

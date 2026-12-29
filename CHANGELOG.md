@@ -4,49 +4,51 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 
 ## Not released yet — events you can change, three new components, and a quieter window
 
-- **Up next, a new component:** what's on now and until when, what comes next with its time and room, and what follows. It is redrawn the minute something starts or ends, not only every 5 minutes.
-- **Countdown, a new component:** the days left to your deadlines, exams and trips. Deadlines are on it by themselves. For anything else, type "Rome on 14 Feb", or switch on Countdown in an event's box; the × beside a date takes it off again.
-- **Cards can be due.** Type "Write the report by Friday", or click a card and pick a day. The day stands on the card, in red once it is late, and the card shows on your calendar that day and on the countdown, until it is done.
-- **Notes, a new component:** a heading if you want one, and your text, as large as there is room for.
-- They open, move and go like the calendar and the boards. AI agents can write notes, put up the other two, and say what to count down to.
-- In the [schedule format](schemas/), an event can have `countdown`: `true` for an exam, `false` for a deadline that shouldn't count.
-- Once one of them is on your desktop, Backlith 1.5.0 and older can't read your settings any more, and say so.
+### New components
+
+- **Up next:** what's on now and until when, what comes next with its time and room, and what follows. It is redrawn the minute something starts or ends, not only every 5 minutes.
+- **Countdown:** the days left to your deadlines, exams and trips. Deadlines are on it by themselves. For anything else, type "Rome on 14 Feb", or switch on Countdown in an event's box; the × beside a date takes it off again.
+- **Notes:** a heading if you want one, and your text, as large as there is room for.
+- They open, move and go like the calendar and the boards. Once one of them is on your desktop, Backlith 1.5.0 and older can't read your settings any more, and say so.
+
+### Events
 
 - **Click any event of a timetable you added to change it,** such as a lecture's room or time. Until now only events added in the planner could be changed.
 - **Calendar files (`.ics`) can be changed, too,** also those you added before. Lectures that your university's file lists one by one become one that repeats, so you can change all of them at once.
-- **Only this one, this and later, or all of them.** Changing, moving or deleting an event that repeats asks which you mean. A drag moves only the one you dragged, and the note offers to move them all.
-- **Days off:** leave out the holidays, or a week you are ill, for a whole timetable at once. Calendar › Options › the timetable's name.
-- **Meetings you declined don't show any more,** nor count towards how full a day is. This works for Google calendars that are called by your address, as your main one is.
-- **An event can have much more:** all day or over several days, any weekdays, every other week, every year, a first and a last day, days left out, a place, notes, more reminders, and the calendar it belongs to. What it has is in sight, and the rest is behind one line.
-- **Type when it is, as part of the title:** "Gym tomorrow 18:00", "Essay due Fri 17:00", "Lab every Tue 10-12 until 12 Feb", "Rome 3-7 Jan", "Lunch 12:30 @ Mensa". The fields follow as you type, and the event is called just "Gym". On the open calendar, just start typing.
+- **Only this one, this and later, or all of them.** Changing or deleting an event that repeats asks which you mean.
+- **Events can be dragged:** to another time or day, or by the lower edge to make them longer or shorter. Of one that repeats, only the one you dragged moves, and the note offers to move them all.
+- **Just type.** On the open calendar, "Gym tomorrow 18:00", "Essay due Fri 17:00", "Lab every Tue 10-12 until 12 Feb", "Rome 3-7 Jan" or "Lunch 12:30 @ Mensa" and Enter is a new event. The fields follow as you type, and the event is called just "Gym".
 - **New event is in the tray's menu,** and opens the planner with the box ready to type in.
-- **A colour for each subject.** One click in a timetable's options gives every subject its own, and any event can have the colour you pick for it. "Databases (lecture)" and "Databases (tutorial)" count as one subject.
-- **Places show on the wallpaper,** beside the time where there is room: a lecture's room, for example. Links to online meetings don't.
-- **Press over the hours of a day** to add an event that lasts all day.
-- AI agents can change the events of a timetable, too, and cancel or move one day of an event that repeats.
-- In Backlith's [schedule format](schemas/), `days` can go on without `until`, `every` and `skip` also go with `repeat`, `repeat` can be `yearly`, and an event can have a `color`. Files made before stay as they are.
-
-- **Much less on the screen at once.** Around the open calendar there are 12 things to press instead of 20, and 19 words instead of 63. The list on the left is all that is always there.
-- **The red light behind the screen is gone,** and so are the frame, the floor and the line of help. The window has one calm background, in light and in dark.
-- **An × beside a name takes it off your desktop,** and Undo brings it back. There is no "Remove from desktop" to look for any more.
-- **To rename a board or an icon zone, click its name in the list once more,** as in a Windows folder. F2 and Delete work there too.
-- **Events can be dragged:** to another time or day, or by the lower edge to make them longer or shorter. And when you change when one starts, its end goes along.
-- **A double-click does what a click does.** On an event it opened the box and closed it again, and on a card's × it deleted the next card too.
-- **Your calendars are ticked on and off** by a box in their own colour. Click a name to change it or its colour; the × beside it removes the calendar.
+- **An event can have much more:** all day or over several days, any weekdays, every other week, every year, a first and a last day, days left out, a place, notes, a colour, more reminders, and the calendar it belongs to. What it has is in sight, and the rest is behind one line.
+- **Days off:** leave out the holidays, or a week you are ill, for a whole timetable at once. Calendar › Options › the timetable's name. There, one click also gives each subject its own colour.
 - **The calendar goes to any week,** back or ahead. The arrows turn one at a time, a click on the dates lets you pick a day, and Today leads back. Before, it stopped after eight weeks.
-- **Paste a list onto a board** and each line becomes a card, without its bullets or numbers.
-- **A right click opens** an event, a card or a component, like a click. The arrow keys turn the weeks, and **Ctrl+N** is a new event.
-- **On an open board, just start typing** for a new card.
-- **Options open when you ask for them.** The open calendar has "Options" in its row: which calendars show, the style and the days. A board turns into one list, or back, with a button beside its name.
-- **Fixed: a minimised planner didn't come back** with a click on the tray icon.
-- **The event box has an ×** that closes it without saving, and in a small window its buttons stay in sight.
+- **Places show on the wallpaper,** beside the time where there is room: a lecture's room, for example. Links to online meetings don't.
+- **Meetings you declined don't show any more,** nor count towards how full a day is. This works for Google calendars that are called by your address, as your main one is.
+- Press over the hours of a day to add an event that lasts all day. When you change when an event starts, its end goes along. A new event in the night starts at 9 am, not at the next hour.
+
+### Boards
+
+- **Cards can be due.** Type "Write the report by Friday", or click a card and pick a day. The day stands on the card, in red once it is late, and the card shows on your calendar that day and on the countdown, until it is done.
+- **Paste a list** and each line becomes a card, without its bullets or numbers.
+- On an open board, just start typing for a new card. One list or columns is a button beside the board's name.
+
+### The planner
+
+- **Much less on the screen at once.** Around the open calendar there are 14 things to press instead of 20, and 19 words instead of 63. The red light behind the screen, the frame, the floor and the line of help are gone. The window has one calm background, in light and in dark.
+- **An × beside a name takes it off your desktop,** and Undo brings it back. There is no "Remove from desktop" to look for any more.
+- **To rename something, click its name in the list once more,** as in a Windows folder. F2 and Delete work there too.
+- **Your calendars are ticked on and off** by a box in their own colour. Click a name to change it or its colour; the × beside it removes the calendar.
+- **Options open when you ask for them.** The open calendar has "Options" in its row: which calendars show, the style and the days.
+- **A double-click does what a click does.** On an event it opened the box and closed it again, and on a card's × it deleted the next card too. **A right click** opens an event, a card or a component, and no longer the browser's menu.
 - **The open calendar shows just your days:** without how full each is, and with every second hour. Your wallpaper stays as it was.
-- **Adding an event asks for a title, a day and two times.** Repeats, reminders and deadlines are behind one line.
-- **Add a component › Calendar** connects another calendar. The background is in Settings.
-- Undo and Redo are there only when there is something to undo, and "On your desktop" shows for a moment after a change.
-- A calendar that can't be reached is marked in the list on the left.
-- New event in the night starts at 9 am, not at the next hour.
-- A right click no longer brings up the browser's menu, except in text fields.
+- Add a component › Calendar connects another calendar. The background is in Settings. Undo and Redo are there only when there is something to undo. A calendar that can't be reached is marked in the list on the left.
+- The event box has an × that closes it without saving, and in a small window its buttons stay in sight.
+- **Fixed: a minimised planner didn't come back** with a click on the tray icon.
+
+### AI agents and files
+
+- AI agents can change the events of a timetable, too, cancel or move one day of an event that repeats, write notes, put up Up next and a countdown, and say when a card is due.
+- In Backlith's [schedule format](schemas/), an event can have a `color` and a `countdown` (`true` for an exam, `false` for a deadline that shouldn't count), `days` can go on without `until`, `every` and `skip` also go with `repeat`, and `repeat` can be `yearly`. Files made before stay as they are.
 
 ## 1.5.0 — components, no more Apply, and a look of its own (28 December 2026)
 
