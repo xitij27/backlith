@@ -1515,6 +1515,21 @@ Found out:
 
 Checked: 208 Rust tests and 211 interface tests; in Chromium 35 habits, 25 tasks, 54 pages with axe-core without a finding, 1,720 texts at 4.5:1 or more and 667 controls at least 44 px to a finger. **Not yet run on Windows.**
 
+## Typing when an event is (29 December 2026)
+
+Todoist and Fantastical are liked most for this: no form, just a line ("Football Sat 3pm for 2 hours"). Google Calendar has it too. Built for the title of a new event, in `app/src/planner/typed.ts`, without a dependency: the known libraries (chrono-node, for one) read dates anywhere in a text, and the whole question here is what *not* to read.
+
+Rulings (Claude):
+- **Only what stands after the name is read,** from the end backwards. So "Sunday roast", "Read chapter 10-12" and "Friday drinks with Tom" stay names. Cost if wrong: "Tomorrow 18:00 gym" isn't understood, and the fields below are still there.
+- **A bare "10-12" or "weekly" counts only beside something that can be nothing else,** such as a day. "Release 1.10" and "Marketing weekly" are names.
+- **What was read shows in the fields at once, and leaves the name only when the title is left or the event is saved.** Then the title is not read again, so a wrong guess can be put right by typing it once more.
+- **A day without a time is for the whole day,** as in Google Calendar, unless a time was picked on the calendar. "due Fri" without one is 23:59.
+- **"at 6" is six in the evening;** from 7 on it is the morning. The day on the calendar begins at 7.
+- **English only,** as the window is, but with 18.2. and 18:00 as written in Germany.
+- **N opens a new event** while the calendar is open, as C does in Google Calendar. It is the first letter of the button.
+
+Checked: 100 examples in `typed.test.ts`, 49 of them names that must stay names, and the typing itself in a real browser.
+
 ## Sources
 
 - MCP, read 28 December 2026: https://modelcontextprotocol.io/specification/2026-07-28/changelog, https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning, https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio, https://modelcontextprotocol.io/specification/2026-07-28/server/tools. Connecting it: https://code.claude.com/docs/en/mcp-quickstart, https://modelcontextprotocol.io/docs/develop/connect-local-servers

@@ -237,6 +237,8 @@ Drawn plainly (`plain` in `CalendarBlock`): without how full each day is, which 
 ### The event box
 A title, and under it one row for each thing the event has: its name in grey on the left, the value on the right. A new event has a day and a time. What it doesn't have is behind one line that names the first few ("Repeat, place, reminder and more"), and what it does have is never hidden there. How it repeats is a sentence, "Every Mon and Thu until 12 Feb", and turns into fields when it is pressed. An event that starts at another time keeps its length, and a trip that starts on another day keeps its days.
 
+What the title of a new event says besides its name, "tomorrow 18:00", fills the fields while it is typed. They have a coral edge as long as they come from the title, and what was understood leaves the name when the title is left. A field put right by hand is not read over again.
+
 A click elsewhere keeps what was typed; Escape and the cross in the corner don't. For one of many, Done and Delete turn into the question which they are for: "Only Thu 26", "Thu 26 and later", "All of them". Left unanswered, a change is for the least, and the note offers the rest.
 
 ### A board, open

@@ -20,7 +20,7 @@ And a little later: "also remember to update the README along the way".
 
 ## Where things stand
 
-Step 1 is done (commits "Every event of an added timetable can be changed…" and the one after it). Next: step 2. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
+Steps 1 and 3 are done. Next: step 4; step 2 comes after step 5, as the author's own timetable is already in Backlith's format. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
 
 ## Steps
 
@@ -43,7 +43,7 @@ The format (`schemas/schedule-v1.json`) already knows weekdays, first and last d
 
 ### 3. Typing instead of filling in
 
-- [ ] "Gym tomorrow 18:00", "Essay due Fri", "Lab every Tue 10-12 until 12 Feb" in the title sets the rest. Todoist's and Fantastical's best-loved feature; a small reader of Backlith's own, in English like the window.
+- [x] "Gym tomorrow 18:00", "Essay due Fri", "Lab every Tue 10-12 until 12 Feb" in the title sets the rest. Todoist's and Fantastical's best-loved feature; a small reader of Backlith's own, in English like the window.
 
 ### 4. Colours
 

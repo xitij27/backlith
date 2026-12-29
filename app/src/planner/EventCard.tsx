@@ -3,12 +3,15 @@
 // for the title. What the event has is in sight, how it repeats as a sentence to
 // open, and the rest is behind one line.
 // Enter, or a click anywhere else, saves; Escape and the cross don't. A change
-// or a delete of a repeating event then asks which of them it is for.
+// or a delete of a repeating event then asks which of them it is for. What the
+// title of a new event says besides its name, such as "tomorrow 18:00", sets the
+// fields while it is typed (typed.ts).
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { PlannedEvent } from "../generated/PlannedEvent";
 import type { Repeat } from "../generated/Repeat";
 import { dayOfMonth, parseDate, weekdayShort } from "../render/format";
 import { addDays, DAYS, daysBetween, daysOf, isAllDay, isDue, isoDate, isSeries, isStay, LAST_MINUTE, once, toMinute, toTime, whichDays, type Day, type Edit, type Scope } from "./events";
+import { readTitle, type Read } from "./typed";
 import { Cross, GLYPH, Icon, Select } from "./ui";
 
 export type Draft = {
@@ -21,6 +24,8 @@ export type Draft = {
   on: string;
   /** The time zone its times are in, when that isn't the computer's. */
   timeZone?: string;
+  /** The time of a new one is only a guess, not picked on the calendar. */
+  guessed?: boolean;
   /** What the box opens next to, in window coordinates; without it, the middle. */
   beside: { left: number; top: number; right: number } | null;
 };
@@ -68,8 +73,8 @@ function reminder(minutes: number, allDay: boolean): string {
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** A field with its name on the left. */
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <label className="row">
+const Row = ({ label, said, children }: { label: string; /** Its value comes from the title. */ said?: boolean; children: ReactNode }) => (
+  <label className="row" data-said={said || undefined}>
     <span>{label}</span>
     {children}
   </label>
@@ -84,7 +89,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
   /** An all-day event's last day as it is typed, once it was: on the way there it is empty or a very old one, and putting another in its place would end the typing. */
   const [last, setLast] = useState(isStay(draft.event) ? draft.event.until! : null);
   /** What it had when it was opened stays in sight; the rest stays behind the line, also once it is filled in. */
-  const [has] = useState<Extra[]>(() => {
+  const [has, setHas] = useState<Extra[]>(() => {
     const { repeat, location, remind, notes } = draft.event;
     const set: Record<Extra, boolean> = { kind: kindOf(draft.event) !== "timed", repeat: !!repeat && !isStay(draft.event), place: !!location, remind: remind != null, notes: !!notes, calendar: false };
     return EXTRAS.filter((x) => set[x]);
@@ -120,10 +125,18 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
     [opener],
   );
 
+  /** What the title says besides the name. It is read until it is left with something read, so that what was read wrong can be put right. */
+  const [read, setRead] = useState<Read | null>(null);
+  const reading = useRef(isNew);
+  /** Everything as it was before the title said otherwise. */
+  const unread = useRef({ event, day, kind });
+  if (!read) unread.current = { event, day, kind };
+  const said: Extra[] = !read ? [] : EXTRAS.filter((x) => ({ kind: read.kind !== undefined && read.kind !== "timed" && kind === read.kind, repeat: !!read.event.repeat && !read.trip, place: !!read.event.location, remind: false, notes: false, calendar: false })[x]);
+
   /** The event as it would be saved. */
-  const made = (e = event, k = kind): PlannedEvent => ({
+  const made = (e = event, k = kind, title = read?.title ?? e.title): PlannedEvent => ({
     ...(e.repeat ? e : once(e)),
-    title: e.title.trim(),
+    title: title.trim(),
     start: k === "allDay" ? "" : e.start,
     end: k === "allDay" ? "" : k === "due" ? e.start : e.end,
     location: e.location?.trim() || undefined,
@@ -161,6 +174,31 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
     change({ ...(to !== "allDay" && { start, ...(event.end <= start && { end: endFor(start) }) }), ...remindToo }, day, to);
   };
 
+  const typeTitle = (title: string) => {
+    if (!reading.current) return change({ title });
+    const was = unread.current;
+    const says = readTitle(title, isoDate(new Date()));
+    // A day alone doesn't take away a time that was picked on the calendar.
+    const k = says?.kind === "allDay" && !says.trip && !draft.guessed ? was.kind : (says?.kind ?? was.kind);
+    const to = says?.day ?? was.day;
+    const next = { ...was.event, ...says?.event, title, date: to };
+    if (k === "timed") length.current = toMinute(next.end) - toMinute(next.start);
+    setRead(says);
+    setEvent(next);
+    setDay(to);
+    setKind(k);
+    setLast(says?.trip ? says.event.until! : null);
+    onChange({ event: made(next, k, says?.title ?? title), day: to });
+  };
+  const leaveTitle = () => {
+    if (!read) return;
+    reading.current = false;
+    setEvent({ ...event, title: read.title });
+    setHas(EXTRAS.filter((x) => has.includes(x) || said.includes(x)));
+    if (said.includes("repeat")) setRepeatOpen(false);
+    setRead(null);
+  };
+
   const now = made();
   const before = made(draft.event, kindOf(draft.event));
   const unchanged = JSON.stringify([now, day, calendar]) === JSON.stringify([before, draft.on, draft.calendar]);
@@ -168,7 +206,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
   /** When it repeats was changed, so it can't be for one of its days alone. That it no longer does, can. */
   const otherPattern = !!now.repeat && pattern(now) !== pattern(before);
   const wrong =
-    event.title.trim() === ""
+    now.title === ""
       ? "Give it a name."
       : day === "" || (kind !== "allDay" && event.start === "")
         ? "Pick a day and a time."
@@ -231,7 +269,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
   const until = event.until ? ` until ${short(event.until)}` : "";
   const fields: Record<Extra, ReactNode> = {
     kind: (
-      <Row key="kind" label="Kind">
+      <Row key="kind" label="Kind" said={said.includes("kind")}>
         <Select value={kind} onChange={(e) => changeKind(e.target.value as Kind)}>
           <option value="timed">At a time</option>
           <option value="allDay">All day</option>
@@ -239,7 +277,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
         </Select>
       </Row>
     ),
-    repeat: repeatOpen ? (
+    repeat: repeatOpen && !said.includes("repeat") ? (
       <div key="repeat" className="repeats">
         <Row label="Repeats">
           <Select value={onWorkdays ? "workdays" : repeats} onChange={(e) => pickRepeat(e.target.value)}>
@@ -294,7 +332,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
         )}
       </div>
     ) : (
-      <div key="repeat" className="row">
+      <div key="repeat" className="row" data-said={said.includes("repeat") || undefined}>
         <span>Repeats</span>
         <button type="button" className="sentence" title="Change how it repeats" onClick={() => setRepeatOpen(true)}>
           {capital(event.repeat ? whichDays(event, locale) + until : "never")}
@@ -302,7 +340,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
       </div>
     ),
     place: (
-      <Row key="place" label="Place">
+      <Row key="place" label="Place" said={said.includes("place")}>
         <input className="field" value={event.location ?? ""} onChange={(e) => change({ location: e.target.value })} />
       </Row>
     ),
@@ -337,7 +375,8 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
       </Row>
     ),
   };
-  const more = EXTRAS.filter((x) => !has.includes(x) && fields[x]);
+  const seen = EXTRAS.filter((x) => has.includes(x) || said.includes(x));
+  const more = EXTRAS.filter((x) => !seen.includes(x) && fields[x]);
   const moreNames = more.length > 3 ? `${more.filter((x) => x !== "kind").slice(0, 3).map((x) => EXTRA_NAME[x]).join(", ")} and more` : more.map((x) => EXTRA_NAME[x]).join(", ");
 
   return (
@@ -362,12 +401,20 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
           save();
         }}
       >
-        <input className="event-title" aria-label="Title" autoFocus value={event.title} onChange={(e) => change({ title: e.target.value })} placeholder={kind === "due" ? "What is due?" : "What is it?"} />
-        <Row label={stay ? "First day" : "Day"}>
+        <input
+          className="event-title"
+          aria-label="Title"
+          autoFocus
+          value={event.title}
+          onChange={(e) => typeTitle(e.target.value)}
+          onBlur={leaveTitle}
+          placeholder={draft.guessed ? "e.g. Gym tomorrow 18:00" : "What is it?"}
+        />
+        <Row label={stay ? "First day" : "Day"} said={!!read?.day}>
           <input type="date" className="field" value={day} onChange={(e) => changeDay(e.target.value)} />
         </Row>
         {kind === "allDay" && (stay || !event.repeat) && (
-          <Row label="Last day">
+          <Row label="Last day" said={read?.trip}>
             <input
               type="date"
               className="field"
@@ -381,7 +428,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
           </Row>
         )}
         {kind === "timed" && (
-          <div className="row">
+          <div className="row" data-said={!!read?.event.start || undefined}>
             <span aria-hidden="true">Time</span>
             <div className="times">
               <input type="time" step={300} className="field" aria-label="Starts" value={event.start} onChange={(e) => change({ start: e.target.value, ...(e.target.value !== "" && { end: endFor(e.target.value) }) })} />
@@ -391,12 +438,12 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
           </div>
         )}
         {kind === "due" && (
-          <Row label="Due">
+          <Row label="Due" said={!!read?.event.start}>
             <input type="time" step={300} className="field" value={event.start} onChange={(e) => change({ start: e.target.value })} />
           </Row>
         )}
         {draft.timeZone && kind !== "allDay" && <p className="caption">Times are those of {draft.timeZone.replaceAll("_", " ")}, as in the rest of this calendar.</p>}
-        {has.map((x) => fields[x])}
+        {seen.map((x) => fields[x])}
         {more.length > 0 && (
           <details className="more">
             <summary>{capital(moreNames)}</summary>

@@ -7,6 +7,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - **Click any event of a timetable you added to change it,** such as a lecture's room or time. Until now only events added in the planner could be changed.
 - **Only this one, this and later, or all of them.** Changing, moving or deleting an event that repeats asks which you mean. A drag moves only the one you dragged, and the note offers to move them all.
 - **An event can have much more:** all day or over several days, any weekdays, every other week, every year, a first and a last day, days left out, a place, notes, more reminders, and the calendar it belongs to. What it has is in sight, and the rest is behind one line.
+- **Type when it is, as part of the title:** "Gym tomorrow 18:00", "Essay due Fri 17:00", "Lab every Tue 10-12 until 12 Feb", "Rome 3-7 Jan", "Lunch 12:30 @ Mensa". The fields follow as you type, and the event is called just "Gym". **N** opens a new event on the calendar.
 - **Places show on the wallpaper,** beside the time where there is room: a lecture's room, for example. Links to online meetings don't.
 - **Press over the hours of a day** to add an event that lasts all day.
 - AI agents can change the events of a timetable, too, and cancel or move one day of an event that repeats.

@@ -535,6 +535,88 @@ describe("an added timetable", () => {
   });
 });
 
+describe("typed as the title, when an event is", () => {
+  const start = async () => {
+    const core = await setup();
+    fireEvent.click(screen.getByRole("button", { name: "New event" }));
+    return core;
+  };
+  const values = (...labels: string[]) => labels.map((l) => (field(l) as HTMLInputElement).value);
+
+  test("shows in the fields at once, and is no longer part of the name once it is saved", async () => {
+    const core = await start();
+    expect(field("Title")).toHaveAttribute("placeholder", "e.g. Gym tomorrow 18:00");
+    set("Title", "Gym tomorrow 18:00");
+    expect(values("Title", "Day", "Starts", "Ends")).toEqual(["Gym tomorrow 18:00", "2026-11-26", "18:00", "19:00"]);
+    expect(field("Day").closest(".row")).toHaveAttribute("data-said");
+    // Typed on, it is read again from the start.
+    set("Title", "Gym tomorrow 18:00 every week");
+    expect(within(box()).getByRole("button", { name: "Every Thu" })).toBeInTheDocument();
+    set("Title", "Gym");
+    expect(values("Day", "Starts")).toEqual(["2026-11-25", "14:00"]);
+    expect(within(box()).queryByRole("button", { name: "Every Thu" })).toBeNull();
+    set("Title", "Gym Fri 7pm for 90 min @ Hall 2");
+    enter();
+    expect(await screen.findByText("Added “Gym”.")).toBeInTheDocument();
+    expect(saved(core)).toEqual([{ title: "Gym", date: "2026-11-27", start: "19:00", end: "20:30", location: "Hall 2" }]);
+  });
+
+  test("what was read wrong can be put right, and isn't read again", async () => {
+    const core = await start();
+    set("Title", "Prepare talk Friday");
+    expect(within(box()).queryByLabelText("Starts")).toBeNull(); // For the whole day.
+    fireEvent.blur(field("Title"));
+    expect(values("Title", "Day")).toEqual(["Prepare talk", "2026-11-27"]);
+    act(() => field("Title").focus());
+    set("Title", "Prepare talk Friday");
+    set("Day", "2026-11-25");
+    enter();
+    await waitFor(() => expect(saved(core)).toEqual([{ title: "Prepare talk Friday", date: "2026-11-25", start: "", end: "" }]));
+  });
+
+  test("a day leaves the time that was picked on the calendar, and other fields filled in stay", async () => {
+    const core = await setup();
+    mark(column("2026-11-24"), 120, 210); // 9:00 – 10:30
+    set("Reminder", "10");
+    act(() => field("Title").focus());
+    set("Title", "Lab every Thu until 12 Feb");
+    expect(values("Day", "Starts", "Ends")).toEqual(["2026-11-26", "09:00", "10:30"]);
+    clickAway();
+    await waitFor(() => expect(saved(core)).toEqual([{ title: "Lab", date: "2026-11-26", start: "09:00", end: "10:30", repeat: "weekly", until: "2027-02-12", remind: 10 }]));
+  });
+
+  test("a deadline and a trip are read too, and the title of an event that is there already isn't", async () => {
+    const core = await start();
+    set("Title", "Essay due Fri 17:00");
+    expect(screen.getByRole("dialog", { name: "New deadline" })).toBeInTheDocument();
+    set("Title", "Rome 3-7 Jan");
+    expect(values("First day", "Last day")).toEqual(["2027-01-03", "2027-01-07"]);
+    set("Title", "Essay due Fri 17:00");
+    enter();
+    await waitFor(() => expect(saved(core)).toEqual([{ title: "Essay", date: "2026-11-27", start: "17:00", end: "17:00" }]));
+    await waitFor(() => {
+      mark(within(column("2026-11-27")).getByText("Essay"), 600);
+      expect(box()).toBeInTheDocument();
+    });
+    set("Title", "Essay tomorrow");
+    press("Done");
+    await waitFor(() => expect(saved(core)).toEqual([{ title: "Essay tomorrow", date: "2026-11-27", start: "17:00", end: "17:00" }]));
+  });
+
+  test("N opens a new event, but not where letters mean something else", async () => {
+    await setup();
+    fireEvent.keyDown(window, { key: "n" });
+    expect(screen.getByRole("dialog", { name: "New event" })).toBeInTheDocument();
+    fireEvent.keyDown(field("Title"), { key: "Escape" });
+    options();
+    fireEvent.keyDown(screen.getByLabelText(/^Style/), { key: "n" });
+    fireEvent.keyDown(window, { key: "n", ctrlKey: true });
+    await open("My desktop");
+    fireEvent.keyDown(window, { key: "n" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
 describe("an all-day event", () => {
   const TRIP: PlannedEvent = { title: "Rome", date: "2026-11-24", start: "", end: "", repeat: "daily", until: "2026-11-26" };
   const head = (date: string) => screen.getByTestId("calendar-stage").querySelector<HTMLElement>(`[data-head="${date}"]`)!;

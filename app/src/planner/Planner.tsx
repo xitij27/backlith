@@ -261,12 +261,14 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
 
   const today = isoDate(new Date());
   const mine = calendars.find(isMine)?.id ?? null;
+  /** Where a new event goes without a press on a day: today, or the first of the later days that are looked at. */
+  const firstShown = () => (ahead > 0 ? (shown.days[0]?.date ?? today) : today);
   /** Opens the box for a new event on `date`: the next hour today, once its day has begun, and otherwise 9 am, unless the press gave times or was where all-day events are. */
   const newEvent = (date: string, start: number | null = null, end: number | null = null, beside: Draft["beside"] = null, allDay = false) => {
     const next = new Date().getHours() + 1;
     const from = start ?? (date === today && next >= (settings?.dayStartHour ?? 0) ? Math.min(22, next) : 9) * 60;
     const times = allDay ? { start: "", end: "" } : { start: toTime(from), end: toTime(end ?? Math.min(LAST_MINUTE, from + 60)) };
-    openEvent({ calendar: mine, index: null, event: { title: "", date, ...times }, on: date, beside });
+    openEvent({ calendar: mine, index: null, event: { title: "", date, ...times }, on: date, beside, guessed: start === null && !allDay });
   };
   const openEvent = (next: Draft) => {
     // It opens beside its day, if that is in sight.
@@ -362,6 +364,11 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     // Text fields have their own undo; switches and lists don't, so there Ctrl+Z still takes back the last change.
     if (e.target instanceof Element && e.target.closest("input:not([type=radio], [type=checkbox], [type=color]), textarea, [role=dialog]")) return;
     const key = e.key.toLowerCase();
+    if (key === "n" && !e.ctrlKey && !e.metaKey && !e.altKey && open?.item.kind === "calendar" && !connecting && !(e.target instanceof Element && e.target.closest("select"))) {
+      // Or the letter goes on into the title.
+      e.preventDefault();
+      return newEvent(firstShown());
+    }
     if (key === "escape" && options) return setOptions(false);
     if (key === "escape" && here !== "desktop") return show("desktop");
     if (!(e.ctrlKey || e.metaKey) || (key !== "z" && key !== "y")) return;
@@ -538,7 +545,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         </button>
       )}
       {openCalendar && !connecting && (
-        <button type="button" className="btn main" title="Or drag down a day" onClick={() => newEvent(ahead > 0 ? firstDay : today)}>
+        <button type="button" className="btn main" title="Or drag down a day, or press N" onClick={() => newEvent(firstShown())}>
           New event
         </button>
       )}
