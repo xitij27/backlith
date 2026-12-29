@@ -81,6 +81,30 @@ fn cancelled_dropped_transparent_kept() {
     assert!(titled(&v, "Workshop").counts_as_busy);
 }
 
+/// A calendar called `name` with a weekly meeting from 23 November, for one week of which `answers` differ, and one other meeting.
+fn invited(name: &str, weekly: &str, moved: &str, other: &str) -> Vec<String> {
+    let meeting = |uid: &str, day: &str, more: &str, answer: &str| format!("BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTART;TZID=Europe/Berlin:{day}T100000\r\nDTEND;TZID=Europe/Berlin:{day}T110000\r\n{more}ATTENDEE;PARTSTAT=ACCEPTED;CN=Sam:mailto:sam@example.com\r\nATTENDEE;CUTYPE=INDIVIDUAL;{answer}\r\nSTATUS:CONFIRMED\r\nSUMMARY:{uid}\r\nEND:VEVENT\r\n");
+    let text = format!(
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-CALNAME:{name}\r\n{}{}{}END:VCALENDAR\r\n",
+        meeting("weekly", "20261123", "RRULE:FREQ=WEEKLY;COUNT=3\r\n", weekly),
+        meeting("weekly", "20261130", "RECURRENCE-ID;TZID=Europe/Berlin:20261130T100000\r\n", moved),
+        meeting("other", "20261124", "", other),
+    );
+    read(&text, BERLIN, range("2026-11-23", "2026-12-31")).iter().map(|o| format!("{} {}", o.title, o.start.format("%d.%m"))).collect()
+}
+
+#[test]
+fn a_meeting_the_calendars_owner_declined_is_left_out() {
+    let (yes, no) = ("PARTSTAT=ACCEPTED:mailto:me@example.com", "PARTSTAT=DECLINED:mailto:ME@example.com");
+    let all = ["weekly 23.11", "other 24.11", "weekly 30.11", "weekly 07.12"];
+    assert_eq!(invited("me@example.com", yes, yes, yes), all);
+    assert_eq!(invited("me@example.com", yes, yes, no), ["weekly 23.11", "weekly 30.11", "weekly 07.12"]);
+    assert_eq!(invited("me@example.com", yes, no, yes), ["weekly 23.11", "other 24.11", "weekly 07.12"], "one of a series");
+    // Someone else's answer, or a calendar that isn't called after its owner, says nothing.
+    assert_eq!(invited("me@example.com", yes, yes, "PARTSTAT=DECLINED:mailto:kim@example.com"), all);
+    assert_eq!(invited("Work", no, no, no), all);
+}
+
 #[test]
 fn weekly_event_keeps_its_time_across_dst() {
     // Summer time ends in Europe on Sunday 25 October 2026.

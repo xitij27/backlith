@@ -1530,6 +1530,13 @@ An added `.ics` file was only read, and the planner said "To change it, add that
 
 Checked: 1,040 ways to repeat (13 rules, 5 ways to end, 4 lengths, with and without days left out, in two time zones) draw the same for two and a half years.
 
+### Days off, and meetings that were declined
+
+- **Days off are left out of every repeating event of a calendar at once,** as a stretch in each one's `skip`. So nothing new is stored, an AI chatbot's timetable that already leaves out the holidays shows them there too, and one lecture can still be put back by itself. They are listed where the calendar's name and colours are, as they belong to the calendar and not to an event.
+- What happens once stays: an exam in the holidays is there on purpose.
+- **A cancelled lecture isn't a day off** while something else is on that day.
+- **Whose calendar it is, Google says itself:** it names a person's own calendar after their address (`X-WR-CALNAME`). An invitation that this address declined is left out like a cancelled one, also one of a series. Without an address nothing is guessed, and there is no setting for it. Plan 3 wanted to look at the author's real calendars first; Claude didn't, so that this is what Google sends is from memory, and the checklist asks for it to be tried.
+
 ## Typing when an event is (29 December 2026)
 
 Todoist and Fantastical are liked most for this: no form, just a line ("Football Sat 3pm for 2 hours"). Google Calendar has it too. Built for the title of a new event, in `app/src/planner/typed.ts`, without a dependency: the known libraries (chrono-node, for one) read dates anywhere in a text, and the whole question here is what *not* to read.

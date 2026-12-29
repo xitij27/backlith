@@ -682,6 +682,23 @@ ul:has(.source) + .btn {
   justify-items: start;
   padding: 4px 0 16px;
 }
+.source-more .more {
+  width: 100%;
+}
+.source-more form {
+  display: grid;
+  gap: 10px;
+}
+.source-more form .btn {
+  justify-self: start;
+}
+.off li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  margin-right: -8px;
+}
 .swatches {
   display: flex;
   gap: 5px;

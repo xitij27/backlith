@@ -4,7 +4,8 @@
 //!
 //! Repeating events are expanded with the `rrule` crate. Exceptions are
 //! handled here: `EXDATE` removes an instance, `RDATE` adds one, and an
-//! event carrying a `RECURRENCE-ID` replaces the instance it names.
+//! event carrying a `RECURRENCE-ID` replaces the instance it names. Meetings
+//! the calendar's owner declined are left out like cancelled ones.
 
 use std::collections::HashMap;
 
@@ -399,7 +400,8 @@ fn parse_duration(text: &str) -> Option<Duration> {
     Some(if negative { -total } else { total })
 }
 
-fn read_event(c: &Component<'_>, index: usize, zones: &Zones) -> Option<RawEvent> {
+/// `owner` is the address of the person whose calendar it is, in lower case.
+fn read_event(c: &Component<'_>, index: usize, zones: &Zones, owner: Option<&str>) -> Option<RawEvent> {
     let mut ev = RawEvent {
         uid: format!("backlith-no-uid-{index}"),
         title: String::new(),
@@ -423,7 +425,10 @@ fn read_event(c: &Component<'_>, index: usize, zones: &Zones) -> Option<RawEvent
             "SUMMARY" => ev.title = unescape(value).trim().to_string(),
             "LOCATION" => ev.location = Some(unescape(value).trim().to_string()).filter(|l| !l.is_empty()),
             "DESCRIPTION" => ev.notes = Some(unescape(value).trim().to_string()).filter(|n| !n.is_empty()),
-            "STATUS" => ev.cancelled = value.trim().eq_ignore_ascii_case("CANCELLED"),
+            "STATUS" => ev.cancelled |= value.trim().eq_ignore_ascii_case("CANCELLED"),
+            "ATTENDEE" if param(p, "PARTSTAT").is_some_and(|s| s.eq_ignore_ascii_case("DECLINED")) => {
+                ev.cancelled |= owner.is_some_and(|o| value.trim().to_lowercase().trim_start_matches("mailto:") == o);
+            }
             "TRANSP" => ev.transparent = value.trim().eq_ignore_ascii_case("TRANSPARENT"),
             "DTSTART" => {
                 if let Some(s) = stamps(p, zones).into_iter().next() {
@@ -575,8 +580,12 @@ pub(crate) fn read_events(text: &str, viewer_tz: Tz) -> Result<Vec<RawEvent>, Ic
         }
     }
 
+    // Google names a person's own calendar after their address. Without one, nothing is guessed.
+    let name = calendar.properties.iter().find(|p| p.name.as_str().eq_ignore_ascii_case("X-WR-CALNAME")).map(|p| p.val.as_str().trim().to_lowercase());
+    let owner = name.filter(|n| n.contains('@') && !n.contains(' '));
+
     let events = calendar.components.iter().filter(|c| c.name.as_str().eq_ignore_ascii_case("VEVENT"));
-    Ok(events.enumerate().filter_map(|(i, c)| read_event(c, i, &zones)).collect())
+    Ok(events.enumerate().filter_map(|(i, c)| read_event(c, i, &zones, owner.as_deref())).collect())
 }
 
 /// Every time these events happen that overlaps `range`, one event after the other.

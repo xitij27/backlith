@@ -14,6 +14,8 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - **Click any event of a timetable you added to change it,** such as a lecture's room or time. Until now only events added in the planner could be changed.
 - **Calendar files (`.ics`) can be changed, too,** also those you added before. Lectures that your university's file lists one by one become one that repeats, so you can change all of them at once.
 - **Only this one, this and later, or all of them.** Changing, moving or deleting an event that repeats asks which you mean. A drag moves only the one you dragged, and the note offers to move them all.
+- **Days off:** leave out the holidays, or a week you are ill, for a whole timetable at once. Calendar › Options › the timetable's name.
+- **Meetings you declined don't show any more,** nor count towards how full a day is. This works for Google calendars that are called by your address, as your main one is.
 - **An event can have much more:** all day or over several days, any weekdays, every other week, every year, a first and a last day, days left out, a place, notes, more reminders, and the calendar it belongs to. What it has is in sight, and the rest is behind one line.
 - **Type when it is, as part of the title:** "Gym tomorrow 18:00", "Essay due Fri 17:00", "Lab every Tue 10-12 until 12 Feb", "Rome 3-7 Jan", "Lunch 12:30 @ Mensa". The fields follow as you type, and the event is called just "Gym". **N** opens a new event on the calendar.
 - **A colour for each subject.** One click in a timetable's options gives every subject its own, and any event can have the colour you pick for it. "Databases (lecture)" and "Databases (tutorial)" count as one subject.

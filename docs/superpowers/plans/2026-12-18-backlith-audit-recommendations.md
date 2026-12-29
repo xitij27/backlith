@@ -46,6 +46,8 @@ Read-only. It settles how Task 1 finds "you" in a calendar.
 
 ## Task 1: Leave out declined invitations
 
+> Done on 29 December 2026 without a setting and without task 0: see "Days off, and meetings that were declined" in `docs/decisions.md`. If the author's calendars turn out to be named otherwise, the step with `my_email` is what is left.
+
 **Files:** `crates/backlith-core/src/ics.rs`, `crates/backlith-core/tests/ics.rs`, new fixtures in `crates/backlith-core/tests/fixtures/`.
 
 - [ ] In `read_ics`, read the calendar's own address once: `X-WR-CALNAME` if it looks like an email address (contains `@`, no spaces). Compare case-insensitively, without `mailto:`.

@@ -493,6 +493,29 @@ describe("an added timetable", () => {
     await waitFor(() => expect([saved(core), saved(core, "uni")]).toEqual([[CLIMBING], [EXAM, LECTURE]]));
   });
 
+  test("a whole timetable can have days off, and get them back", async () => {
+    const core = await setup([], timetable());
+    options();
+    fireEvent.click(screen.getByRole("button", { name: "Winter semester" }));
+    fireEvent.click(screen.getByText("Days off"));
+    const off = () => [...document.querySelectorAll(".off li")].map((li) => li.firstChild!.textContent);
+    const first = screen.getByLabelText("First day");
+    expect(screen.queryByRole("button", { name: "Add days off" })).toBeNull();
+    fireEvent.change(first, { target: { value: "2026-11-26" } });
+    fireEvent.change(screen.getByLabelText("Last day"), { target: { value: "2026-12-01" } });
+    fireEvent.submit(first.closest("form")!);
+    expect(await screen.findByText("“Winter semester” is off from 26 Nov to 1 Dec.")).toBeInTheDocument();
+    // Still open, and ready for the next.
+    expect(first).toHaveFocus();
+    expect(first).toHaveValue("");
+    expect(saved(core, "uni")).toEqual([EXAM, { ...LECTURE, skip: [...(LECTURE.skip ?? []), "2026-11-26/2026-12-01"] }]);
+    await waitFor(() => expect(off()).toContain("26 Nov – 1 Dec"));
+    expect(within(column("2026-11-26")).queryByText("Databases")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Put 26 Nov – 1 Dec back" }));
+    expect(await screen.findByText("“Winter semester” is on again from 26 Nov to 1 Dec.")).toBeInTheDocument();
+    expect(saved(core, "uni")).toEqual([EXAM, LECTURE]);
+  });
+
   test("each subject can have a colour, and one can be given another", async () => {
     const core = await setup([], timetable());
     options();

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { PlannedEvent } from "../../generated/PlannedEvent";
-import { addDays, change, happensOn, inColours, whenIs, type Edit, type Scope } from "../events";
+import { addDays, change, daysOff, happensOn, inColours, whenIs, withDaysOff, withoutDaysOff, type Edit, type Scope } from "../events";
 
 /** A lecture as a timetable has it: Mondays and Thursdays of a term, without the holidays. */
 const LECTURE: PlannedEvent = { title: "Databases", location: "Room A1", date: "2026-10-19", start: "10:00", end: "11:40", repeat: "weekly", days: ["mon", "thu"], until: "2027-02-12", skip: ["2026-12-21/2027-01-03"] };
@@ -136,6 +136,18 @@ test("each subject has a colour of its own, whatever kind of class it is", () =>
   expect(inColours(events, ["#1", "#2"]).map((e) => e.color)).toEqual(["#1", "#2", "#1", "#1", "#1"]);
   expect(inColours(events, null).some((e) => "color" in e)).toBe(false);
   expect(inColours(events, null).map((e) => e.title)).toEqual(events.map((e) => e.title));
+});
+
+test("days off leave out all that repeats, and only days without any of it count as such", () => {
+  const exam: PlannedEvent = { title: "Exam", date: "2026-11-30", start: "09:00", end: "11:00" };
+  const all = withDaysOff([LECTURE, GYM, exam], "2026-11-25", "2026-12-01");
+  expect(daysOn(all, ...NOVEMBER)).toBe("11-23 11-30 12-03 12-03");
+  expect(all[2]).toEqual(exam);
+  // The lecture's own holidays aren't, as the gym is open then.
+  expect(daysOff(all)).toEqual(["2026-11-25/2026-12-01"]);
+  expect(daysOff([LECTURE])).toEqual(["2026-12-21/2027-01-03"]);
+  expect(withoutDaysOff(all, "2026-11-25/2026-12-01")).toEqual([LECTURE, { ...GYM, skip: undefined }, { ...exam, skip: undefined }]);
+  expect(withDaysOff([GYM], "2026-11-26", "2026-11-26")[0].skip).toEqual(["2026-11-26"]);
 });
 
 test("when an event is, in a few words", () => {

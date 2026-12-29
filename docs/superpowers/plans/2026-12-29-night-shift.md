@@ -59,7 +59,16 @@ The author, 28 December 2026: "calendar, boards, and so many other things which 
 
 ### 6. After that
 
-Look at the whole again, as someone new would, and add what is worth making here before building it. Candidates: due dates on cards, planning a card into the calendar, leaving out declined invitations (plan 3, task 1), redrawing when an event starts (plan 3, task 2), a new README picture.
+Chosen from the candidates, smallest and surest first:
+
+- [x] **Meetings you declined don't count** (plan 3, task 1), without asking for an address: Google names a person's own calendar after it.
+- [x] **Days off for a whole timetable:** "nothing from 21 December to 3 January" in one go. What a reviewer missed in Power Planner.
+- [ ] **When a card is due:** "Write the report by Friday" on a board. Cards stay plain text, so nothing about the format changes.
+- [ ] **New event from the tray,** as adding one is what the planner is opened for most.
+- [ ] **A README picture** that shows more than the calendar.
+- [ ] **Everything once more as someone new would:** what is in the way, what is said twice, what doesn't do what one would try first.
+
+Left for later: public holidays to pick by country, planning a card into the calendar, more than three columns, a copy of all data to keep.
 
 ## Closing steps
 

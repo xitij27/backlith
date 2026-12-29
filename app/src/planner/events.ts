@@ -87,6 +87,24 @@ export const isStay = (e: PlannedEvent) => isAllDay(e) && e.repeat === "daily" &
 /** Whether a change can be for some of its days only. */
 export const isSeries = (e: PlannedEvent) => !!e.repeat && !isStay(e);
 
+/** `events` with those that repeat left out from `first` to `last`. */
+export const withDaysOff = (events: PlannedEvent[], first: string, last: string): PlannedEvent[] => events.map((e) => (isSeries(e) ? { ...e, skip: [...(e.skip ?? []), first === last ? first : `${first}/${last}`] } : e));
+export const withoutDaysOff = (events: PlannedEvent[], off: string): PlannedEvent[] =>
+  events.map((e) => {
+    const skip = e.skip?.filter((s) => s !== off);
+    return { ...e, skip: skip?.length ? skip : undefined };
+  });
+/** The days, or stretches of them, on which none of the events that repeat is on, as they are left out. A lecture cancelled beside others that day isn't one. */
+export function daysOff(events: PlannedEvent[]): string[] {
+  const series = events.filter(isSeries);
+  const free = (off: string) => {
+    const [first, last] = stretch(off);
+    for (let day = first; day <= last; day = addDays(day, 1)) if (series.some((e) => happensOn(e, day))) return false;
+    return true;
+  };
+  return [...new Set(series.flatMap((e) => e.skip ?? []))].filter(free).sort();
+}
+
 /** What an event is about: "Databases (lecture)" and "Databases (tutorial)" are the same subject. */
 const subject = (e: PlannedEvent) => e.title.replace(/\s*[([].*$/, "").trim().toLowerCase();
 export const subjects = (events: PlannedEvent[]) => [...new Set(events.map(subject))];

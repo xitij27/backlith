@@ -7,10 +7,11 @@ import type { CalendarSource } from "../generated/CalendarSource";
 import type { LayoutItem } from "../generated/LayoutItem";
 import type { PlannedEvent } from "../generated/PlannedEvent";
 import type { SourceStatus } from "../generated/SourceStatus";
+import { parseDate } from "../render/format";
 import { CalendarLook } from "./CalendarLook";
 import { readBytes, upcoming } from "./Connect";
 import { errorText, type Desk } from "./desk";
-import { addDays, happensOn, inColours, isMine, isoDate, isStay, subjects, whenIs } from "./events";
+import { addDays, daysOff, happensOn, inColours, isMine, isoDate, isSeries, isStay, subjects, whenIs, withDaysOff, withoutDaysOff } from "./events";
 import type { Draft } from "./EventCard";
 import { placeIcons } from "./geometry";
 import { itemName, KINDS, withItem, type Kind } from "./kinds";
@@ -36,8 +37,60 @@ export function AddDetails({ onAdd, noRoom }: { onAdd: (kind: Kind) => void; noR
   );
 }
 
+/** When none of a calendar's repeating events are on, such as holidays: added for all of them at once. */
+function DaysOff({ events, locale, onChange }: { events: PlannedEvent[]; locale?: string; /** `said` ends a sentence that begins with the calendar's name. */ onChange: (events: PlannedEvent[], said: string) => void }) {
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
+  const between = (off: string, [on, and]: [string, string]) => {
+    const [from, to = from] = off.split("/");
+    const day = (date: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(parseDate(date));
+    return from === to ? on + day(from) : `${on && "from "}${day(from)}${and}${day(to)}`;
+  };
+  const name = (off: string) => between(off, ["", " – "]);
+  const when = (off: string) => between(off, ["on ", " to "]);
+  const end = last || first;
+  return (
+    <details className="more">
+      <summary>Days off</summary>
+      <ul className="off">
+        {daysOff(events).map((off) => (
+          <li key={off}>
+            {name(off)}
+            <Cross label={`Put ${name(off)} back`} title="Put it back" onClick={() => onChange(withoutDaysOff(events, off), `is on again ${when(off)}.`)} />
+          </li>
+        ))}
+      </ul>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!first || end < first) return;
+          onChange(withDaysOff(events, first, end), `is off ${when(`${first}/${end}`)}.`);
+          // The button goes with the dates, and what has no focus any more is taken for left.
+          e.currentTarget.querySelector("input")!.focus();
+          setFirst("");
+          setLast("");
+        }}
+      >
+        <label>
+          First day
+          <input type="date" className="field" value={first} onChange={(e) => setFirst(e.target.value)} />
+        </label>
+        <label>
+          Last day
+          <input type="date" className="field" min={first} value={last} onChange={(e) => setLast(e.target.value)} />
+        </label>
+        {first && end >= first && (
+          <button type="submit" className="btn">
+            Add days off
+          </button>
+        )}
+      </form>
+    </details>
+  );
+}
+
 /** One calendar: a box in its colour to show or hide it, as calendars have elsewhere, and its name, which a click lets you change together with the colour. */
-function Source({ source, status, api, desk, onSaid }: { source: CalendarSource; status?: SourceStatus; api: Api; desk: Desk; onSaid: (said: string) => void }) {
+function Source({ source, status, api, desk, locale, onSaid }: { source: CalendarSource; status?: SourceStatus; api: Api; desk: Desk; locale?: string; onSaid: (said: string) => void }) {
   const [open, setOpen] = useState(false);
   const [sure, setSure] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -63,14 +116,19 @@ function Source({ source, status, api, desk, onSaid }: { source: CalendarSource;
     const { name, color, enabled } = told.current;
     void run(api.updateSource(source.id, name, color, enabled));
   };
-  const colourEach = async () => {
+  const save = async (changed: PlannedEvent[], said: string) => {
     try {
-      await desk.saveEvents([{ calendar: source.id, events: inColours(events, coloured ? null : coloursFor(source.color, desk.state!.settings.calendars.map((c) => c.color))) }]);
-      onSaid(coloured ? `“${source.name}” is in one colour again.` : `Each subject of “${source.name}” has its own colour now.`);
+      await desk.saveEvents([{ calendar: source.id, events: changed }]);
+      onSaid(said);
     } catch (e) {
       setProblem(errorText(e));
     }
   };
+  const colourEach = () =>
+    save(
+      inColours(events, coloured ? null : coloursFor(source.color, desk.state!.settings.calendars.map((c) => c.color))),
+      coloured ? `“${source.name}” is in one colour again.` : `Each subject of “${source.name}” has its own colour now.`,
+    );
   return (
     // Whoever goes on to something else is done with it, and keeps it.
     <li onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || (setOpen(false), setSure(false))}>
@@ -113,6 +171,7 @@ function Source({ source, status, api, desk, onSaid }: { source: CalendarSource;
               {coloured ? "One colour for all" : "A colour for each subject"}
             </button>
           )}
+          {events.some(isSeries) && <DaysOff events={events} locale={locale} onChange={(changed, said) => void save(changed, `“${source.name}” ${said}`)} />}
           {status && <p className="caption">{status.ok ? upcoming(status.eventCount) : "Backlith keeps showing the last copy it got. Check your internet connection. If it goes on, remove this calendar and connect it again."}</p>}
         </div>
       )}
@@ -155,7 +214,7 @@ export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent, o
       <div>
         <ul>
           {calendars.map((c) => (
-            <Source key={c.id} source={c} status={statuses.get(c.id)} api={api} desk={desk} onSaid={onSaid} />
+            <Source key={c.id} source={c} status={statuses.get(c.id)} api={api} desk={desk} locale={locale} onSaid={onSaid} />
           ))}
         </ul>
         <button type="button" className="btn quiet" onClick={onConnect}>
