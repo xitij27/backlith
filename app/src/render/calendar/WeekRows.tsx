@@ -4,7 +4,7 @@
 import { fitCount } from "../fit";
 import { theme } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
-import { AllDayChips, DayName, EventRow, FullnessBar, ROW_PX } from "./parts";
+import { AllDayChips, colorOf, DayName, EventRow, FullnessBar, ROW_PX } from "./parts";
 
 const GAP = 8;
 const PAD = 10;
@@ -32,7 +32,7 @@ export function WeekRows({ week, settings, colors, height, locale }: StyleProps)
               </div>
             )}
             {day.events.slice(0, shown).map((e, i) => (
-              <EventRow key={i} e={e} color={colors.get(e.calendarId) ?? theme.fallbackCalendar} showTitles={settings.showTitles} locale={locale} />
+              <EventRow key={i} e={e} color={colorOf(e, colors)} showTitles={settings.showTitles} locale={locale} />
             ))}
             {more > 0 && <div style={{ fontSize: 12, fontWeight: 600, color: theme.muted }}>{`+${more} more`}</div>}
           </div>

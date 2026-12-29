@@ -6,7 +6,7 @@ import { fitCount } from "../fit";
 import { formatHours } from "../format";
 import { dim, ink, theme, tint } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
-import { AllDayChips, DayName, eventData, FullnessBar, hiddenTitle, LEVEL_LABEL, levelColor, oneLine, whenText, WhenWhere } from "./parts";
+import { AllDayChips, colorOf, DayName, eventData, FullnessBar, hiddenTitle, LEVEL_LABEL, levelColor, oneLine, whenText, WhenWhere } from "./parts";
 
 /** A card's head: day name, hours, level, bar and all-day chips. */
 export const DAY_STACK_HEAD_PX = 148;
@@ -65,7 +65,7 @@ export function DayStacks({ week, settings, colors, height, locale }: StyleProps
                   );
                 }
                 const e = it.event;
-                const color = colors.get(e.calendarId) ?? theme.fallbackCalendar;
+                const color = colorOf(e, colors);
                 const due = it.start === it.end;
                 return (
                   <div key={i} {...eventData(e)} style={{ height: ITEM_PX - 8, boxSizing: "border-box", padding: due ? "8px 12px 8px 9px" : "8px 12px", borderRadius: 10, background: tint(color, e.countsAsBusy && !due ? 0.2 : 0.08), borderLeft: due ? `3px solid ${color}` : undefined, color: ink(color), opacity: e.done ? dim(0.45) : 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minWidth: 0 }}>

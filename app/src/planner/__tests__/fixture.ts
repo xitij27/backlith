@@ -79,8 +79,8 @@ function drawnWeek({ week, events: lists }: PlannerState): WeekView {
     for (const [index, e] of events.entries()) {
       for (const day of drawn.days.filter((d) => happensOn(e, d.date))) {
         const event = { index, date: day.date };
-        if (isAllDay(e)) day.allDay.push({ calendarId, title: e.title, event });
-        else day.events.push({ calendarId, title: e.title, location: e.location ?? null, startMinute: toMinute(e.start), endMinute: toMinute(e.end), done: false, countsAsBusy: true, continuesFromPreviousDay: false, continuesToNextDay: false, event });
+        if (isAllDay(e)) day.allDay.push({ calendarId, title: e.title, color: e.color, event });
+        else day.events.push({ calendarId, title: e.title, location: e.location ?? null, startMinute: toMinute(e.start), endMinute: toMinute(e.end), done: false, countsAsBusy: true, continuesFromPreviousDay: false, continuesToNextDay: false, color: e.color, event });
       }
     }
   }

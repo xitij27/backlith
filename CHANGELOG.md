@@ -8,10 +8,11 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 - **Only this one, this and later, or all of them.** Changing, moving or deleting an event that repeats asks which you mean. A drag moves only the one you dragged, and the note offers to move them all.
 - **An event can have much more:** all day or over several days, any weekdays, every other week, every year, a first and a last day, days left out, a place, notes, more reminders, and the calendar it belongs to. What it has is in sight, and the rest is behind one line.
 - **Type when it is, as part of the title:** "Gym tomorrow 18:00", "Essay due Fri 17:00", "Lab every Tue 10-12 until 12 Feb", "Rome 3-7 Jan", "Lunch 12:30 @ Mensa". The fields follow as you type, and the event is called just "Gym". **N** opens a new event on the calendar.
+- **A colour for each subject.** One click in a timetable's options gives every subject its own, and any event can have the colour you pick for it. "Databases (lecture)" and "Databases (tutorial)" count as one subject.
 - **Places show on the wallpaper,** beside the time where there is room: a lecture's room, for example. Links to online meetings don't.
 - **Press over the hours of a day** to add an event that lasts all day.
 - AI agents can change the events of a timetable, too, and cancel or move one day of an event that repeats.
-- In Backlith's [schedule format](schemas/), `days` can go on without `until`, `every` and `skip` also go with `repeat`, and `repeat` can be `yearly`. Files made before stay as they are.
+- In Backlith's [schedule format](schemas/), `days` can go on without `until`, `every` and `skip` also go with `repeat`, `repeat` can be `yearly`, and an event can have a `color`. Files made before stay as they are.
 
 - **Much less on the screen at once.** Around the open calendar there are 12 things to press instead of 20, and 19 words instead of 63. The list on the left is all that is always there.
 - **The red light behind the screen is gone,** and so are the frame, the floor and the line of help. The window has one calm background, in light and in dark.

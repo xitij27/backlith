@@ -33,6 +33,10 @@ every?: number, until?: string,
  */
 skip?: Array<string>, location?: string, notes?: string, 
 /**
+ * `#RRGGBB`, when it isn't its calendar's.
+ */
+color?: string, 
+/**
  * Minutes before the start to show a notification.
  */
 remind?: number, };

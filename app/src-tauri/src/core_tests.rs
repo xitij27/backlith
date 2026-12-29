@@ -590,7 +590,7 @@ fn after_the_clock_goes_back_reminders_start_again_from_now() {
 
 #[test]
 fn reminders_say_when_in_plain_words() {
-    let event = |start: &str, end: &str| Occurrence { calendar_id: String::new(), title: String::new(), location: None, start: at(start), end: at(end), all_day: false, counts_as_busy: true, event: None };
+    let event = |start: &str, end: &str| Occurrence { calendar_id: String::new(), title: String::new(), location: None, start: at(start), end: at(end), all_day: false, counts_as_busy: true, color: None, event: None };
     let says = |event: &Occurrence, now: &str| reminder_text(event, at(now));
     let meeting = event("2026-11-25T10:00", "2026-11-25T11:00");
     assert_eq!(says(&meeting, "2026-11-25T10:00"), "Now");
@@ -665,15 +665,15 @@ fn planned_events_keep_their_order_and_are_checked() {
 }
 
 /// A timetable with every way the format has to say when: weekdays, every other week, days left out, repeats, all day and a deadline.
-const TIMETABLE: &str = r#"{
+const TIMETABLE: &str = r##"{
   "backlith": 1, "name": "Winter", "timezone": "Europe/Berlin", "events": [
     { "title": "Databases", "location": "Room A1", "notes": "Bring the book", "days": ["mon", "thu"], "from": "2026-10-19", "until": "2027-02-12", "every": 2, "skip": ["2026-12-21/2027-01-03", "2027-01-18"], "start": "10:00", "end": "11:40", "remind": 15 },
     { "title": "Tutorial", "days": ["wed"], "from": "2026-10-19", "start": "12:00", "end": "13:00" },
     { "title": "Term break", "date": "2026-12-21", "repeat": "daily", "until": "2027-01-03", "allDay": true },
-    { "title": "Essay", "date": "2026-11-27", "due": "17:00" },
+    { "title": "Essay", "date": "2026-11-27", "due": "17:00", "color": "#E06C9F" },
     { "title": "Rent", "date": "2026-11-01", "repeat": "monthly", "due": "12:00" }
   ]
-}"#;
+}"##;
 
 #[test]
 fn changing_one_event_of_a_timetable_leaves_the_rest_of_its_file_as_it_was() {

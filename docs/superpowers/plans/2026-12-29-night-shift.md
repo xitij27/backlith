@@ -20,7 +20,7 @@ And a little later: "also remember to update the README along the way".
 
 ## Where things stand
 
-Steps 1 and 3 are done. Next: step 4; step 2 comes after step 5, as the author's own timetable is already in Backlith's format. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
+Steps 1, 3 and 4 are done. Next: step 5; step 2 comes after step 5, as the author's own timetable is already in Backlith's format. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
 
 ## Steps
 
@@ -47,7 +47,7 @@ The format (`schemas/schedule-v1.json`) already knows weekdays, first and last d
 
 ### 4. Colours
 
-- [ ] An event can have a colour of its own, and a timetable one for each subject.
+- [x] An event can have a colour of its own, and a timetable one for each subject.
 
 ### 5. More components
 

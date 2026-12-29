@@ -12,7 +12,7 @@ import type { Repeat } from "../generated/Repeat";
 import { dayOfMonth, parseDate, weekdayShort } from "../render/format";
 import { addDays, DAYS, daysBetween, daysOf, isAllDay, isDue, isoDate, isSeries, isStay, LAST_MINUTE, once, toMinute, toTime, whichDays, type Day, type Edit, type Scope } from "./events";
 import { readTitle, type Read } from "./typed";
-import { Cross, GLYPH, Icon, Select } from "./ui";
+import { Cross, GLYPH, Icon, Select, Swatches } from "./ui";
 
 export type Draft = {
   /** The calendar it is in: null for "My events", which may not be there yet. */
@@ -33,7 +33,7 @@ export type Draft = {
 type Props = {
   draft: Draft;
   /** The calendars it can be in. */
-  calendars: { id: string | null; name: string }[];
+  calendars: { id: string | null; name: string; color: string }[];
   locale?: string;
   /** Why the last try to save it failed. */
   problem: string | null;
@@ -51,9 +51,9 @@ type Kind = "timed" | "allDay" | "due";
 const kindOf = (e: PlannedEvent): Kind => (isAllDay(e) ? "allDay" : isDue(e) ? "due" : "timed");
 
 /** The fields an event needn't have, in the order they stand in. */
-const EXTRAS = ["kind", "repeat", "place", "remind", "notes", "calendar"] as const;
+const EXTRAS = ["kind", "repeat", "place", "remind", "color", "notes", "calendar"] as const;
 type Extra = (typeof EXTRAS)[number];
-const EXTRA_NAME: Record<Extra, string> = { kind: "all day", repeat: "repeat", place: "place", remind: "reminder", notes: "notes", calendar: "calendar" };
+const EXTRA_NAME: Record<Extra, string> = { kind: "all day", repeat: "repeat", place: "place", remind: "reminder", color: "colour", notes: "notes", calendar: "calendar" };
 
 /** How it repeats and how many days, weeks, months or years apart. */
 const REPEATS = ["daily:1", "workdays", "weekly:1", "weekly:2", "monthly:1", "yearly:1"];
@@ -90,8 +90,8 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
   const [last, setLast] = useState(isStay(draft.event) ? draft.event.until! : null);
   /** What it had when it was opened stays in sight; the rest stays behind the line, also once it is filled in. */
   const [has, setHas] = useState<Extra[]>(() => {
-    const { repeat, location, remind, notes } = draft.event;
-    const set: Record<Extra, boolean> = { kind: kindOf(draft.event) !== "timed", repeat: !!repeat && !isStay(draft.event), place: !!location, remind: remind != null, notes: !!notes, calendar: false };
+    const { repeat, location, remind, color, notes } = draft.event;
+    const set: Record<Extra, boolean> = { kind: kindOf(draft.event) !== "timed", repeat: !!repeat && !isStay(draft.event), place: !!location, remind: remind != null, color: !!color, notes: !!notes, calendar: false };
     return EXTRAS.filter((x) => set[x]);
   });
   /** How it repeats is a sentence until it is pressed. */
@@ -131,7 +131,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
   /** Everything as it was before the title said otherwise. */
   const unread = useRef({ event, day, kind });
   if (!read) unread.current = { event, day, kind };
-  const said: Extra[] = !read ? [] : EXTRAS.filter((x) => ({ kind: read.kind !== undefined && read.kind !== "timed" && kind === read.kind, repeat: !!read.event.repeat && !read.trip, place: !!read.event.location, remind: false, notes: false, calendar: false })[x]);
+  const said: Extra[] = !read ? [] : EXTRAS.filter((x) => ({ kind: read.kind !== undefined && read.kind !== "timed" && kind === read.kind, repeat: !!read.event.repeat && !read.trip, place: !!read.event.location, remind: false, color: false, notes: false, calendar: false })[x]);
 
   /** The event as it would be saved. */
   const made = (e = event, k = kind, title = read?.title ?? e.title): PlannedEvent => ({
@@ -266,6 +266,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
   if (repeats === "daily:1" && !choices.includes(repeats)) choices.unshift(repeats);
   const short = (date: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(parseDate(date));
 
+  const ofCalendar = calendars.find((c) => c.id === calendar)?.color ?? "";
   const until = event.until ? ` until ${short(event.until)}` : "";
   const fields: Record<Extra, ReactNode> = {
     kind: (
@@ -357,6 +358,13 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
             ))}
         </Select>
       </Row>
+    ),
+    color: (
+      <div key="color" className="row">
+        <span aria-hidden="true">Colour</span>
+        {/* Its calendar's is no colour of its own, so it changes along with it. */}
+        <Swatches value={event.color ?? ofCalendar} onPick={(hex) => change({ color: hex === ofCalendar ? undefined : hex })} />
+      </div>
     ),
     notes: (
       <Row key="notes" label="Notes">

@@ -6,7 +6,7 @@ import { eventText, lanes, visibleHours } from "../fit";
 import { formatHours, formatTime } from "../format";
 import { dim, ink, theme, tint } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
-import { AllDayChips, DayName, eventData, FullnessBar, hiddenTitle, isDeadline, LEVEL_LABEL, levelColor, oneLine, whenText, WhenWhere } from "./parts";
+import { AllDayChips, colorOf, DayName, eventData, FullnessBar, hiddenTitle, isDeadline, LEVEL_LABEL, levelColor, oneLine, whenText, WhenWhere } from "./parts";
 
 const DAY_HEAD_PX = 92;
 /** Without the bar and the hours booked. */
@@ -109,14 +109,14 @@ export function TimeGrid({ week, settings, colors, height, locale, plain }: Styl
                   e={e}
                   top={y(e.startMinute) + 1}
                   height={y(e.endMinute) - y(e.startMinute) - 3}
-                  color={colors.get(e.calendarId) ?? theme.fallbackCalendar}
+                  color={colorOf(e, colors)}
                   showTitles={settings.showTitles}
                   locale={locale}
                   lane={placed[i]}
                 />
               ))}
               {day.events.filter(isDeadline).map((e, i) => (
-                <DeadlineMark key={`due${i}`} e={e} top={y(e.startMinute)} color={colors.get(e.calendarId) ?? theme.fallbackCalendar} showTitles={settings.showTitles} locale={locale} above={y(e.startMinute) > bodyHeight - FLAG_PX} />
+                <DeadlineMark key={`due${i}`} e={e} top={y(e.startMinute)} color={colorOf(e, colors)} showTitles={settings.showTitles} locale={locale} above={y(e.startMinute) > bodyHeight - FLAG_PX} />
               ))}
               {/* Outside the hours shown (before 7 am, say) there's no place for the line: it would land in the header.
                   Redraws are skipped by this rule too: drawn_minute in crates/backlith-core/src/redraw.rs. */}

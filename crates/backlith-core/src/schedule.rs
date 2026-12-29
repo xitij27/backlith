@@ -24,7 +24,7 @@ const EXAMPLE: &str = include_str!("../../../schemas/schedule-v1.example.json");
 
 const FILE_FIELDS: &[&str] = &["backlith", "name", "timezone", "events"];
 const EVENT_FIELDS: &[&str] =
-    &["title", "location", "notes", "date", "days", "from", "until", "every", "skip", "repeat", "start", "end", "due", "allDay", "remind"];
+    &["title", "location", "notes", "date", "days", "from", "until", "every", "skip", "repeat", "start", "end", "due", "allDay", "color", "remind"];
 const DAY_NAMES: &[(&str, Weekday)] = &[
     ("mon", Weekday::Mon),
     ("tue", Weekday::Tue),
@@ -89,6 +89,8 @@ pub struct ScheduleEvent {
     pub notes: Option<String>,
     pub when: When,
     pub times: Times,
+    /// `#RRGGBB`, when it isn't its calendar's.
+    pub color: Option<String>,
     /// Minutes before the start (or due time) to show a notification.
     pub remind: Option<u32>,
 }
@@ -278,6 +280,10 @@ fn check_event(number: usize, value: &Value, errors: &mut Vec<ScheduleError>) ->
         }
     };
 
+    let color = c.text(obj, "color");
+    if let Some(color) = color.as_deref().filter(|s| !(s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|b| b.is_ascii_hexdigit()))) {
+        c.fail(format!("`color` \"{color}\" is not a colour like #5A8CF0."));
+    }
     let remind = obj.get("remind").and_then(|v| {
         let minutes = v.as_u64().and_then(|n| u32::try_from(n).ok());
         if minutes.is_none() {
@@ -289,7 +295,7 @@ fn check_event(number: usize, value: &Value, errors: &mut Vec<ScheduleError>) ->
     if errors.len() > before {
         return None;
     }
-    Some(ScheduleEvent { title: title?, location, notes, when: when?, times: times?, remind })
+    Some(ScheduleEvent { title: title?, location, notes, when: when?, times: times?, color, remind })
 }
 
 /// An event with a `date`: once, or every day, week, month or year from it.
@@ -494,6 +500,7 @@ fn expand_event(index: usize, ev: &ScheduleEvent, zone: Tz, calendar_id: &str, v
                 end,
                 all_day,
                 counts_as_busy: true,
+                color: ev.color.clone(),
                 event: Some(EventRef { index: index as u32, date }),
             });
         }
@@ -533,7 +540,7 @@ pub fn llm_prompt() -> String {
          - A deadline, such as an assignment or a form to hand in, has \"due\" (a 24-hour time like 23:59) instead of \"start\" and \"end\".\n\
          - \"skip\" lists dates, or ranges like 2026-12-21/2027-01-03, when a repeating event does not happen, such as holidays.\n\
          - \"remind\" is how many minutes before the event Backlith shows a reminder. Add it only if I ask for reminders.\n\
-         - Dates are written YYYY-MM-DD. Use only the fields the schema allows; \"location\" and \"notes\" are optional.\n\
+         - Dates are written YYYY-MM-DD. Use only the fields the schema allows; \"location\" and \"notes\" are optional. Leave out \"color\" unless I ask for colours.\n\
          \n\
          The JSON Schema:\n\
          {}\n\

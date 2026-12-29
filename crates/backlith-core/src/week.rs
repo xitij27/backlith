@@ -34,6 +34,10 @@ pub struct Occurrence {
     pub all_day: bool,
     /// False for events marked free (`TRANSP:TRANSPARENT`): shown, not counted.
     pub counts_as_busy: bool,
+    /// Its own, `#RRGGBB`, when it isn't its calendar's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub color: Option<String>,
     /// None for a calendar Backlith only reads.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -110,6 +114,9 @@ pub struct DayEvent {
     pub continues_to_next_day: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
+    pub color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub event: Option<EventRef>,
 }
 
@@ -119,6 +126,9 @@ pub struct DayEvent {
 pub struct AllDayEvent {
     pub calendar_id: String,
     pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub color: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub event: Option<EventRef>,
@@ -233,7 +243,7 @@ fn build_day(date: NaiveDate, occurrences: &[Occurrence], now: NaiveDateTime, fu
         if o.all_day {
             let last = if o.end > o.start { (o.end - Duration::seconds(1)).date() } else { o.start.date() };
             if o.start.date() <= date && date <= last {
-                all_day.push(AllDayEvent { calendar_id: o.calendar_id.clone(), title: o.title.clone(), event: o.event.clone() });
+                all_day.push(AllDayEvent { calendar_id: o.calendar_id.clone(), title: o.title.clone(), color: o.color.clone(), event: o.event.clone() });
             }
             continue;
         }
@@ -252,6 +262,7 @@ fn build_day(date: NaiveDate, occurrences: &[Occurrence], now: NaiveDateTime, fu
             counts_as_busy: o.counts_as_busy,
             continues_from_previous_day: o.start < day_start,
             continues_to_next_day: o.end > day_end,
+            color: o.color.clone(),
             event: o.event.clone(),
         });
     }
@@ -311,6 +322,7 @@ mod tests {
             end: at(end),
             all_day: false,
             counts_as_busy: true,
+            color: None,
             event: None,
         }
     }
@@ -372,7 +384,7 @@ mod tests {
         free.counts_as_busy = false;
         let w = week(&[holiday, free]);
         let thu = on(&w, "2026-11-26");
-        assert_eq!(thu.all_day, vec![AllDayEvent { calendar_id: "work".into(), title: "Holiday".into(), event: None }]);
+        assert_eq!(thu.all_day, vec![AllDayEvent { calendar_id: "work".into(), title: "Holiday".into(), color: None, event: None }]);
         assert_eq!(thu.events.len(), 1);
         assert!(!thu.events[0].counts_as_busy);
         assert_eq!(thu.booked_minutes, 0);

@@ -76,6 +76,10 @@ pub struct PlannedEvent {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub notes: Option<String>,
+    /// `#RRGGBB`, when it isn't its calendar's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub color: Option<String>,
     /// Minutes before the start to show a notification.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -130,7 +134,7 @@ impl From<ScheduleEvent> for PlannedEvent {
             Times::Due(due) => (time(due), time(due)),
             Times::AllDay => Default::default(),
         };
-        let event = Self { title: e.title, start, end, location: e.location, notes: e.notes, remind: e.remind, ..Self::default() };
+        let event = Self { title: e.title, start, end, location: e.location, notes: e.notes, color: e.color, remind: e.remind, ..Self::default() };
         match e.when {
             When::Once(date) => Self { date: day(date), ..event },
             When::Every(s) => Self {

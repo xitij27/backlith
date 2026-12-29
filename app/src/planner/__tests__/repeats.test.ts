@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type { PlannedEvent } from "../../generated/PlannedEvent";
-import { addDays, change, happensOn, whenIs, type Edit, type Scope } from "../events";
+import { addDays, change, happensOn, inColours, whenIs, type Edit, type Scope } from "../events";
 
 /** A lecture as a timetable has it: Mondays and Thursdays of a term, without the holidays. */
 const LECTURE: PlannedEvent = { title: "Databases", location: "Room A1", date: "2026-10-19", start: "10:00", end: "11:40", repeat: "weekly", days: ["mon", "thu"], until: "2027-02-12", skip: ["2026-12-21/2027-01-03"] };
@@ -128,6 +128,14 @@ test("an event that doesn't repeat is simply changed or deleted, whatever is sai
     expect(change(dentist, "2026-12-05", { event: { ...dentist, end: "10:00" }, day: "2026-12-07" }, scope)).toEqual({ kept: [], made: [{ ...dentist, date: "2026-12-07", end: "10:00" }] });
     expect(change(dentist, "2026-12-05", null, scope)).toEqual({ kept: [], made: [] });
   }
+});
+
+test("each subject has a colour of its own, whatever kind of class it is", () => {
+  const of = (title: string, color?: string): PlannedEvent => ({ title, date: "2026-11-27", start: "10:00", end: "11:00", ...(color && { color }) });
+  const events = [of("Databases (lecture)"), of("Statistics", "#123456"), of("Databases (tutorial)"), of("databases [exam]"), of("Law")];
+  expect(inColours(events, ["#1", "#2"]).map((e) => e.color)).toEqual(["#1", "#2", "#1", "#1", "#1"]);
+  expect(inColours(events, null).some((e) => "color" in e)).toBe(false);
+  expect(inColours(events, null).map((e) => e.title)).toEqual(events.map((e) => e.title));
 });
 
 test("when an event is, in a few words", () => {

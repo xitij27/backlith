@@ -1528,7 +1528,18 @@ Rulings (Claude):
 - **English only,** as the window is, but with 18.2. and 18:00 as written in Germany.
 - **N opens a new event** while the calendar is open, as C does in Google Calendar. It is the first letter of the button.
 
-Checked: 100 examples in `typed.test.ts`, 49 of them names that must stay names, and the typing itself in a real browser.
+Checked: some 110 examples in `typed.test.ts`, over 40 of them names that must stay names, and the typing itself in a real browser.
+
+## A colour for each subject (29 December 2026)
+
+Every timetable app colours each subject, and the author's semester, with work in the same file, came in one colour. An event can now have a `color` of its own in the schedule format, picked in its box, and "A colour for each subject" in a calendar's options gives all of them one.
+
+Rulings (Claude):
+- **It writes the colours into the events once,** rather than being a mode that works them out each time. So one can be changed by hand afterwards, a removed subject doesn't shift the others, and Undo takes it all back. A new event gets the colour of those with its name.
+- **The first subject keeps the calendar's colour,** and colours other calendars have come last: a lecture in the colour of work would look like work.
+- **What stands in brackets doesn't make another subject.** "Databases (lecture)" and "Databases (tutorial)" share one.
+- **Picking the calendar's own colour is having none,** so such an event changes along with its calendar.
+- Only for calendars in Backlith's own format; events from links have their calendar's colour.
 
 ## Sources
 

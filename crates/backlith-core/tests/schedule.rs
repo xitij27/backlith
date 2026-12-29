@@ -73,7 +73,9 @@ fn unknown_field_suggests() {
 
 #[test]
 fn unknown_field_no_hint() {
-    assert_eq!(errors(gym(json!({ "colour": "red" }))), vec!["Event 1 (Gym): unknown field `colour`."]);
+    assert_eq!(errors(gym(json!({ "priority": 1 }))), vec!["Event 1 (Gym): unknown field `priority`."]);
+    // Spelt the British way, it is told the format's.
+    assert_eq!(errors(gym(json!({ "colour": "#E06C9F" }))), vec!["Event 1 (Gym): unknown field `colour`; did you mean `color`?"]);
 }
 
 #[test]
@@ -157,6 +159,19 @@ fn bad_skip() {
 fn bad_every() {
     assert_eq!(errors(gym(json!({ "every": 0 }))), vec!["Event 1 (Gym): `every` must be a whole number, 1 or more."]);
     assert_eq!(errors(gym(json!({ "every": 1.5 }))), vec!["Event 1 (Gym): `every` must be a whole number, 1 or more."]);
+}
+
+#[test]
+fn a_colour_of_its_own() {
+    let red = gym(json!({ "color": "#e06C9F" }));
+    assert!(schema_accepts(&red));
+    let file = check_schedule(red.to_string().as_bytes()).unwrap();
+    let v = expand_schedule(&file, "x", chrono_tz::Europe::Berlin, &DateRange { from: d("2026-11-23"), to: d("2026-11-24") });
+    assert_eq!(v[0].color.as_deref(), Some("#e06C9F"));
+    for bad in ["red", "#FFF", "#12345G", "5A8CF0#"] {
+        assert!(!schema_accepts(&gym(json!({ "color": bad }))));
+        assert_eq!(errors(gym(json!({ "color": bad }))), vec![format!("Event 1 (Gym): `color` \"{bad}\" is not a colour like #5A8CF0.")]);
+    }
 }
 
 #[test]

@@ -10,12 +10,12 @@ import type { SourceStatus } from "../generated/SourceStatus";
 import { CalendarLook } from "./CalendarLook";
 import { readBytes, upcoming } from "./Connect";
 import { errorText, type Desk } from "./desk";
-import { addDays, happensOn, isMine, isoDate, isStay, whenIs } from "./events";
+import { addDays, happensOn, inColours, isMine, isoDate, isStay, subjects, whenIs } from "./events";
 import type { Draft } from "./EventCard";
 import { placeIcons } from "./geometry";
 import { itemName, KINDS, withItem, type Kind } from "./kinds";
-import { PALETTE } from "./palette";
-import { Cross, GLYPH, Icon, NameField, Problem, Section, Select, Toggle } from "./ui";
+import { coloursFor } from "./palette";
+import { Cross, GLYPH, Icon, NameField, Problem, Section, Select, Swatches, Toggle } from "./ui";
 
 type Of<K extends Kind> = LayoutItem & { item: { kind: K } };
 export const isKind = <K extends Kind>(item: LayoutItem | undefined, kind: K): item is Of<K> => item?.item.kind === kind;
@@ -37,13 +37,15 @@ export function AddDetails({ onAdd, noRoom }: { onAdd: (kind: Kind) => void; noR
 }
 
 /** One calendar: a box in its colour to show or hide it, as calendars have elsewhere, and its name, which a click lets you change together with the colour. */
-function Source({ source, status, api, desk }: { source: CalendarSource; status?: SourceStatus; api: Api; desk: Desk }) {
+function Source({ source, status, api, desk, onSaid }: { source: CalendarSource; status?: SourceStatus; api: Api; desk: Desk; onSaid: (said: string) => void }) {
   const [open, setOpen] = useState(false);
   const [sure, setSure] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   /** Closed by a key, its name takes the focus back. */
   const back = useRef(false);
   const own = isMine(source);
+  const events = desk.eventsOf(source.id);
+  const coloured = events.some((e) => e.color);
   const run = async (work: Promise<void>) => {
     try {
       await work;
@@ -60,6 +62,14 @@ function Source({ source, status, api, desk }: { source: CalendarSource; status?
     told.current = { ...told.current, ...patch };
     const { name, color, enabled } = told.current;
     void run(api.updateSource(source.id, name, color, enabled));
+  };
+  const colourEach = async () => {
+    try {
+      await desk.saveEvents([{ calendar: source.id, events: inColours(events, coloured ? null : coloursFor(source.color, desk.state!.settings.calendars.map((c) => c.color))) }]);
+      onSaid(coloured ? `“${source.name}” is in one colour again.` : `Each subject of “${source.name}” has its own colour now.`);
+    } catch (e) {
+      setProblem(errorText(e));
+    }
   };
   return (
     // Whoever goes on to something else is done with it, and keeps it.
@@ -96,11 +106,13 @@ function Source({ source, status, api, desk }: { source: CalendarSource; status?
       </div>
       {open && (
         <div className="source-more">
-          <div className="swatches" role="group" aria-label="Colour">
-            {PALETTE.map(({ hex, name: colour }) => (
-              <button key={hex} type="button" aria-label={colour} title={colour} aria-pressed={hex === source.color} onClick={() => update({ color: hex })} style={{ background: hex }} />
-            ))}
-          </div>
+          <Swatches value={source.color} onPick={(color) => update({ color })} />
+          {/* A timetable has many subjects, and only one colour of its own. */}
+          {subjects(events).length > 1 && (
+            <button type="button" className="btn quiet" onClick={() => void colourEach()}>
+              {coloured ? "One colour for all" : "A colour for each subject"}
+            </button>
+          )}
           {status && <p className="caption">{status.ok ? upcoming(status.eventCount) : "Backlith keeps showing the last copy it got. Check your internet connection. If it goes on, remove this calendar and connect it again."}</p>}
         </div>
       )}
@@ -130,7 +142,7 @@ function nextDay(event: PlannedEvent): string | undefined {
   for (let i = 0; i < 366; i++, day = addDays(day, 1)) if (happensOn(event, day)) return day;
 }
 
-export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent }: { desk: Desk; api: Api; open: Of<"calendar">; locale?: string; onConnect: () => void; onEvent: (event: Omit<Draft, "beside">) => void }) {
+export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent, onSaid }: { desk: Desk; api: Api; open: Of<"calendar">; locale?: string; onConnect: () => void; onEvent: (event: Omit<Draft, "beside">) => void; /** Hears of a change to events, which can be undone. */ onSaid: (said: string) => void }) {
   const { calendars } = desk.state!.settings;
   const statuses = new Map(desk.state!.sources.map((s) => [s.id, s]));
   // Those that can be changed, for whoever can't press them on the calendar.
@@ -143,7 +155,7 @@ export function CalendarDetails({ desk, api, open, locale, onConnect, onEvent }:
       <div>
         <ul>
           {calendars.map((c) => (
-            <Source key={c.id} source={c} status={statuses.get(c.id)} api={api} desk={desk} />
+            <Source key={c.id} source={c} status={statuses.get(c.id)} api={api} desk={desk} onSaid={onSaid} />
           ))}
         </ul>
         <button type="button" className="btn quiet" onClick={onConnect}>

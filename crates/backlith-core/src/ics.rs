@@ -592,6 +592,7 @@ pub fn read_ics(text: &str, calendar_id: &str, viewer_tz: Tz, range: &DateRange)
                     end,
                     all_day: start.is_date(),
                     counts_as_busy: !ev.transparent,
+                    color: None,
                     event: None,
                 });
             }

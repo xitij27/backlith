@@ -115,7 +115,7 @@ mod tests {
 
     fn picture_of(style: crate::CalendarStyle, now: &str, options: crate::WeekOptions) -> RenderInput {
         use crate::*;
-        let ev = |s: &str, e: &str| Occurrence { calendar_id: "c".into(), title: "x".into(), location: None, start: at(s), end: at(e), all_day: false, counts_as_busy: true, event: None };
+        let ev = |s: &str, e: &str| Occurrence { calendar_id: "c".into(), title: "x".into(), location: None, start: at(s), end: at(e), all_day: false, counts_as_busy: true, color: None, event: None };
         let occurrences = [ev("2026-11-25T09:00", "2026-11-25T09:30"), ev("2026-11-25T14:00", "2026-11-25T15:00")];
         let tool = CalendarToolSettings { style, ..Default::default() };
         let rect = RectF { x: 0.0, y: 0.0, w: 1.0, h: 1.0 };

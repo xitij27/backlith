@@ -42,6 +42,9 @@ export function levelColor(day: DayView): string {
 
 export { LEVEL_LABEL };
 
+/** An event's own colour, or its calendar's. */
+export const colorOf = (e: AllDayEvent, colors: Map<string, string>) => e.color ?? colors.get(e.calendarId) ?? theme.fallbackCalendar;
+
 /** Marks a drawn event, so the planner can tell which one was pressed: also which one of its file, where it can be changed. Nothing visible. */
 export const eventData = (e: AllDayEvent & Partial<DayEvent>) => ({
   "data-calendar": e.calendarId,
@@ -99,7 +102,7 @@ export function AllDayChips({ day, colors, showTitles }: { day: DayView; colors:
   return (
     <div style={{ display: "flex", gap: 4, minWidth: 0 }}>
       {day.allDay.slice(0, 2).map((e, i) => (
-        <span key={i} {...eventData(e)} style={{ ...oneLine, fontSize: 11, padding: "2px 6px", borderRadius: 6, background: `${(colors.get(e.calendarId) ?? theme.fallbackCalendar).slice(0, 7)}3D`, minWidth: 0 }}>
+        <span key={i} {...eventData(e)} style={{ ...oneLine, fontSize: 11, padding: "2px 6px", borderRadius: 6, background: `${colorOf(e, colors).slice(0, 7)}3D`, minWidth: 0 }}>
           {showTitles ? e.title : "All day"}
         </span>
       ))}

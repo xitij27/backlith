@@ -101,6 +101,7 @@ fn tools() -> Value {
         "skip": { "type": "array", "items": { "type": "string" }, "description": "Dates a repeating event doesn't happen, or ranges such as 2026-12-21/2027-01-03." },
         "location": { "type": "string" },
         "notes": { "type": "string" },
+        "color": text("#RRGGBB, for one that shouldn't have its calendar's colour. Leave it out unless the user wants it."),
         "remind": { "type": "integer", "minimum": 0, "description": "Minutes before to show a Windows notification; 0 is at that time. Leave it out for none." }
     });
     let events = |about: &str| json!({ "type": "array", "description": about, "items": { "type": "object", "properties": event, "required": ["title"] } });

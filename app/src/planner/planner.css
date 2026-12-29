@@ -625,7 +625,7 @@ details[open] > summary::before {
   align-items: flex-start;
   gap: 10px;
 }
-:is(.details, .details > div, .group) > .btn {
+:is(.details, .details > div, .group, .source-more) > .btn {
   align-self: flex-start;
   margin-left: -14px;
 }

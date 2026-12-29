@@ -287,7 +287,9 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   };
   /** Saves what a change makes of the event's calendar, and of the one it goes to if that is another. Without an `edit` it is deleted. */
   const saveEvent = async (from: Omit<Draft, "beside">, edit: Edit | null, scope: Scope, to = from.calendar) => {
-    const { kept, made } = from.index === null ? { kept: [], made: [edit!.event] } : change(from.event, from.on, edit, scope);
+    // A new one has the colour of those that are called the same.
+    const alike = from.index === null ? desk.eventsOf(to).find((e) => e.color && e.title.toLowerCase() === edit!.event.title.toLowerCase()) : undefined;
+    const { kept, made } = from.index === null ? { kept: [], made: [{ ...(alike && { color: alike.color }), ...edit!.event }] } : change(from.event, from.on, edit, scope);
     const list = desk.eventsOf(from.calendar);
     // Found by what it is, not where it was: the list can have changed since.
     const at = from.index === null ? -1 : list.findIndex((e) => JSON.stringify(e) === JSON.stringify(from.event));
@@ -388,8 +390,8 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     }
   };
   const ownCalendars = [
-    { id: mine, name: calendars.find(isMine)?.name ?? "My events" },
-    ...calendars.filter((c) => !isMine(c) && state.events.some((l) => l.calendarId === c.id)).map(({ id, name }) => ({ id, name })),
+    calendars.find(isMine) ?? { id: null, name: "My events", color: nextColor(calendars.map((c) => c.color)) },
+    ...calendars.filter((c) => !isMine(c) && state.events.some((l) => l.calendarId === c.id)),
   ];
 
   const canvas = (preview = state) => (
@@ -496,6 +498,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         setConnecting(true);
       }}
       onEvent={(next) => openEvent({ ...next, beside: null })}
+      onSaid={(said) => say(said, true)}
     />
   ) : null;
   // What fails is told where it can be seen, as the options it is in are closed.

@@ -18,6 +18,10 @@ end: string, allDay: boolean,
  */
 countsAsBusy: boolean, 
 /**
+ * Its own, `#RRGGBB`, when it isn't its calendar's.
+ */
+color?: string, 
+/**
  * None for a calendar Backlith only reads.
  */
 event?: EventRef, };

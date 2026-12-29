@@ -36,6 +36,7 @@
         "end": { "$ref": "#/$defs/time", "description": "Must be after start. An event past midnight is written as two events." },
         "due": { "$ref": "#/$defs/time", "description": "A deadline's time, instead of start and end. A deadline is a moment and books no time." },
         "allDay": { "type": "boolean" },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "A colour of its own, #RRGGBB. Without it, the event has its calendar's." },
         "remind": { "type": "integer", "minimum": 0, "description": "Minutes before the start, or the due time, to show a notification. 0 means at that time." }
       },
       "allOf": [

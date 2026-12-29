@@ -391,7 +391,7 @@ describe("an added timetable", () => {
     expect(within(box()).getByRole("group", { name: "Not on" })).toHaveTextContent("21 Dec – 3 Jan");
     const line = box().querySelector("details")!;
     expect(line).not.toHaveAttribute("open");
-    expect(line.querySelector("summary")).toHaveTextContent("Reminder, notes, calendar and more");
+    expect(line.querySelector("summary")).toHaveTextContent("Reminder, colour, notes and more");
   });
 
   test("a change asks which it is for, and only this one leaves the others alone", async () => {
@@ -491,6 +491,38 @@ describe("an added timetable", () => {
     expect(saved(core)).toEqual([]);
     fireEvent.keyDown(window, { key: "z", ctrlKey: true });
     await waitFor(() => expect([saved(core), saved(core, "uni")]).toEqual([[CLIMBING], [EXAM, LECTURE]]));
+  });
+
+  test("each subject can have a colour, and one can be given another", async () => {
+    const core = await setup([], timetable());
+    options();
+    fireEvent.click(screen.getByRole("button", { name: "Winter semester" }));
+    fireEvent.click(screen.getByRole("button", { name: "A colour for each subject" }));
+    expect(await screen.findByText("Each subject of “Winter semester” has its own colour now.")).toBeInTheDocument();
+    expect(saved(core, "uni").map((e: PlannedEvent) => e.color)).toEqual(["#8FD15A", "#4FBF9F"]); // Its own first, and none of the other calendars'.
+    await waitFor(() => expect(within(column("2026-11-26")).getByText("Databases").closest<HTMLElement>("[data-calendar]")!.style.background).toContain("79, 191, 159"));
+    mark(within(column("2026-11-26")).getByText("Databases"), 510);
+    // It has one, so it is in sight.
+    const colours = within(box()).getByRole("group", { name: "Colour" });
+    expect(within(colours).getByRole("button", { pressed: true })).toHaveAccessibleName("Teal");
+    fireEvent.click(within(colours).getByRole("button", { name: "Pink" }));
+    press("Done");
+    press("All of them");
+    await waitFor(() => expect(saved(core, "uni")[1].color).toBe("#E06C9F"));
+    // The calendar's own colour is none of its own.
+    mark(within(column("2026-11-26")).getByText("Databases"), 510);
+    fireEvent.click(within(box()).getByRole("button", { name: "Green" }));
+    press("Done");
+    press("All of them");
+    await waitFor(() => expect("color" in saved(core, "uni")[1]).toBe(false));
+  });
+
+  test("a new event with the name of another has its colour", async () => {
+    const core = await setup([], withEvents(plannerState(), "mine", "My events", [{ ...CLIMBING, color: "#E06C9F" }]));
+    mark(column("2026-11-24"), 120);
+    set("Title", "climbing");
+    enter();
+    await waitFor(() => expect(saved(core)[1]).toEqual({ title: "climbing", color: "#E06C9F", date: "2026-11-24", start: "09:00", end: "10:00" }));
   });
 
   test("a new event can go into it straight away", async () => {

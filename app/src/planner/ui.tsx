@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Small pieces the planner is made of, styled by planner.css.
 import { useEffect, useRef, useState, type ReactNode, type SelectHTMLAttributes } from "react";
+import { PALETTE } from "./palette";
 
 /** Glyphs in Windows' icon font (Segoe Fluent Icons, or Segoe MDL2 Assets on Windows 10). */
 export const GLYPH = {
@@ -83,6 +84,17 @@ export function NameField({ name, label, onDone }: { name: string; label: string
         done(e.key === "Enter" ? value : name, true);
       }}
     />
+  );
+}
+
+/** The colours a calendar or an event can have. */
+export function Swatches({ value, onPick }: { value: string; onPick: (hex: string) => void }) {
+  return (
+    <div className="swatches" role="group" aria-label="Colour">
+      {PALETTE.map(({ hex, name }) => (
+        <button key={hex} type="button" aria-label={name} title={name} aria-pressed={hex === value} onClick={() => onPick(hex)} style={{ background: hex }} />
+      ))}
+    </div>
   );
 }
 

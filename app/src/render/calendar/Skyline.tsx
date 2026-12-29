@@ -5,7 +5,7 @@ import { fitCount, skylineFillPx } from "../fit";
 import { formatHours } from "../format";
 import { dim, theme } from "../theme";
 import type { StyleProps } from "./CalendarBlock";
-import { AllDayChips, DayName, EventRow, LEVEL_LABEL, ROW_PX } from "./parts";
+import { AllDayChips, colorOf, DayName, EventRow, LEVEL_LABEL, ROW_PX } from "./parts";
 
 const HEAD_PX = 64;
 
@@ -41,7 +41,7 @@ export function Skyline({ week, settings, colors, height, locale }: StyleProps) 
               </div>
               <div>
                 {day.events.slice(0, shown).map((e, i) => (
-                  <EventRow key={i} e={e} color={colors.get(e.calendarId) ?? theme.fallbackCalendar} showTitles={settings.showTitles} locale={locale} />
+                  <EventRow key={i} e={e} color={colorOf(e, colors)} showTitles={settings.showTitles} locale={locale} />
                 ))}
                 {more > 0 && <div style={{ fontSize: 12, fontWeight: 600, color: theme.muted }}>{`+${more} more`}</div>}
               </div>

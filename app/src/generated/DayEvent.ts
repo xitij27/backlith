@@ -5,4 +5,4 @@ export type DayEvent = { calendarId: string, title: string, location: string | n
 /**
  * Minutes since this day's midnight, 0..=1440.
  */
-startMinute: number, endMinute: number, done: boolean, countsAsBusy: boolean, continuesFromPreviousDay: boolean, continuesToNextDay: boolean, event?: EventRef, };
+startMinute: number, endMinute: number, done: boolean, countsAsBusy: boolean, continuesFromPreviousDay: boolean, continuesToNextDay: boolean, color?: string, event?: EventRef, };

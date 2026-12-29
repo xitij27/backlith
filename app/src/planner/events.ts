@@ -84,6 +84,15 @@ export const isStay = (e: PlannedEvent) => isAllDay(e) && e.repeat === "daily" &
 /** Whether a change can be for some of its days only. */
 export const isSeries = (e: PlannedEvent) => !!e.repeat && !isStay(e);
 
+/** What an event is about: "Databases (lecture)" and "Databases (tutorial)" are the same subject. */
+const subject = (e: PlannedEvent) => e.title.replace(/\s*[([].*$/, "").trim().toLowerCase();
+export const subjects = (events: PlannedEvent[]) => [...new Set(events.map(subject))];
+/** The events with a colour for each subject, in the order they come, or without any of their own. */
+export function inColours(events: PlannedEvent[], colours: string[] | null): PlannedEvent[] {
+  const all = subjects(events);
+  return events.map(({ color: _color, ...e }) => (colours ? { ...e, color: colours[all.indexOf(subject(e)) % colours.length] } : e));
+}
+
 /** Which of an event's days a change is for: the one it was made on, that one and all after it, or all. */
 export type Scope = "one" | "later" | "all";
 /** An event as it was changed, and the day the one it was opened on goes to. */
