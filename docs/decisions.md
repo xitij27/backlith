@@ -1669,6 +1669,8 @@ For the next run: the tray's menu can be pressed without a mouse by posting `WM_
 
 **Merged into `main`, pushed and tagged as 1.6.0** at that word. The tag makes a draft; publishing it needs the author's.
 
+**The draft was checked on its own files:** GitHub's tests on Linux and Windows and both installers, on `95d1ec5`, from which the tag (`2eb2c74`) differs by two texts; the checksums; both update signatures against the key in `tauri.conf.json` (a changed file is refused); the version and signatures in `latest.json`; and the program inside the x64 installer, which holds the same window as a build of the tag here. The release checklist was not run on these installers. Its notes are written and say what is untried: the installers themselves, the update from 1.5.0, touch, 125% and 150% scaling, contrast themes, Windows 10 and a reminder popping up.
+
 ## Sources
 
 - MCP, read 28 December 2026: https://modelcontextprotocol.io/specification/2026-07-28/changelog, https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning, https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio, https://modelcontextprotocol.io/specification/2026-07-28/server/tools. Connecting it: https://code.claude.com/docs/en/mcp-quickstart, https://modelcontextprotocol.io/docs/develop/connect-local-servers
