@@ -1164,7 +1164,7 @@ Settled since 22 November 2026: the language (Rust and TypeScript, one Tauri app
 - The open items in "Every failure or problem met in plan 2" above: finding Backlith after a restart, the planner opening off-screen, and clipping at 150%.
 - A way to pick a different base picture, and showing the base in the planner's preview (left from plan 1).
 - Which features come next: the ideas and Claude's recommended order are in `docs/feature-audit.md`, and plan 3 builds the first five. Of its four questions for the author, the second tool is answered (boards, 28 December 2026); the other three are open.
-- Boards and repeats, once the author has used them: whether anyone needs other columns than one list or the three (names can be changed since 28 December 2026), and whether anyone misses an order by due date. (Settled on 29 December 2026: a repeat can be left out on a day and fall on several weekdays, and cards can be due.)
+- Boards and repeats, once the author has used them: whether anyone misses an order by due date. (Settled on 29 December 2026: the author needs other columns than the three, see "Columns of your own"; a repeat can be left out on a day and fall on several weekdays, and cards can be due.)
 - Whether to make the background interactive (asked 28 December 2026: "is it possible to make the background interactable? let me know"). Claude's answer, from this project's measurements and a web search, with nothing tried: yes, in one of two ways.
   - **Wake on click (Claude's suggestion).** The wallpaper stays a picture. A click on a board or the calendar on the bare desktop opens a borderless window exactly over it, drawn by the same renderer, so it seems to come alive in place: drag cards, type, add an event. Esc or a click elsewhere closes it, and the picture is redrawn. Idle use stays about 7 MB and 0% CPU; about 120 MB while it's open, like the planner; opening should take about as long as a redraw, 0.5 to 1 s. `BoardsStage` and Add events can be reused. Icons are already kept out of the blocks, unless the user chose "Leave my icons".
   - **Always live,** a web page in a window behind the icons, as Lively does. About 100–150 MB all the time, which the author turned down on 22 November 2026, and it rests on a trick Microsoft doesn't document: some wallpaper apps broke on Windows 11 24H2, and Microsoft held the update back for PCs that had them (https://www.theregister.com/2025/04/14/windows_11_24h2_hold/). Typing is its weak spot: Lively gives a wallpaper the mouse by default but not the keyboard, and hides the desktop icons when the keyboard is on, so that typing doesn't select them (https://github.com/rocksdanister/lively/wiki/Web-Guide-IV-:-Interaction, https://github.com/rocksdanister/lively/wiki/Common-Problems).
@@ -1356,7 +1356,7 @@ Rulings (Claude):
 - **Making a board one list lets its done cards go,** with the number said before and a note with Undo after. The other way, keeping them out of sight, would pile up cards nobody sees. What was in Doing stays.
 - **New boards start with three columns,** as before, since the author said "also". Cost if wrong: one more click for each new board.
 - **A list keeps the board's size.** The author can now drag it narrower; Backlith doesn't resize what someone placed.
-- **Two choices, not a column editor:** one list or three columns. Adding and removing single columns can come when someone asks.
+- **Two choices, not a column editor:** one list or three columns. Adding and removing single columns can come when someone asks. The author did on 29 December 2026, see "Columns of your own".
 - **The look extends Backlith's own logo** instead of a drawn design world: a dark slab on a floor, lit from behind, with the wallpaper's two typefaces and its coral. The light swells when a change reaches the desktop, since the desktop itself is hidden behind the window. Every colour is still a custom property, for the gamer RGB theme. The details are in `DESIGN.md`. Replaced the next day, see "A quieter window".
 - **Fluent is gone, not Windows' habits:** light and dark mode, contrast themes, Windows' icon font, Ctrl+Z, right click for the tray's menu.
 - **Agents still can't change anything while the planner is open.** It saves whole layouts, so it would overwrite them.
@@ -1674,6 +1674,23 @@ For the next run: the tray's menu can be pressed without a mouse by posting `WM_
 **Published at the author's word** ("yes, publish it", 29 December 2026, 17:04). Just before, the draft's files still had the checked sums. Afterwards `releases/latest/download/latest.json` served 1.6.0, and both installers downloaded from the addresses in it had the checked sums.
 
 **Still to see on the author's PC:** the automatic update from 1.5.0 to 1.6.0, and the rest of `docs/windows-checklist.md`.
+
+## Columns of your own (29 December 2026)
+
+The author, with a picture of an empty board "Courses" with its three columns: "how can I add more columns here according to my needs". Until then only by hand in `settings.json`. Offered an "Add column" button and a delete button for each column, they said: "yes, build the add and delete column feature. Make it intuitive". (The picture has the look of 1.5.0: grey grounds under the columns and no button beside the board's name. So 1.6.0 had not reached that window yet.)
+
+Built on the branch `board-columns`, in the planner only: the settings, the wallpaper and the agents' tools took any number of columns already, so the format stays the same and older versions read such a board.
+
+Rulings (Claude):
+- **A new column goes before the last one.** The last one counts as done everywhere: its cards are dimmed, and are not on the calendar nor the countdown. At the end, a new column would have taken that over without a word.
+- **It is called "New column" with that selected,** so that typing names it, as with a new board.
+- **The last column has no cross,** and its name says on hover that ticked cards go there. Deleting it would have made the column before it the one for what's done. Nor has a board of two columns any: one column is a list, and "Make it one list" is there for that.
+- **A deleted column takes its cards with it.** The note says how many, with Undo, as for a card and for what is done when a board becomes one list. Cost if wrong: moving them to the column beside it is a small change.
+- **No most columns.** In the planner they are at least 160 px wide and then scroll. On the wallpaper they share the board's width, which the user sets: five can be read from about 560 px on, and in 300 px they can't. The README says to make the board wider.
+- **Left out: putting columns in another order.** Until someone asks, renaming does it for empty ones.
+- "Make it one list" and back still gives the first three columns, not one's own. Undo brings those back.
+
+Checked: 380 interface tests (5 new), the type check and the build. On a throwaway page with made-up data in Chromium, with a real mouse, keyboard and finger: adding, naming, deleting, Undo and Ctrl+Z, a double-click on a cross (deletes one), dragging a card to a column out of sight at 900×600, and the wallpaper with four to six columns at four widths. No Rust was changed, so its tests were not run. **Not yet run on Windows.**
 
 ## Sources
 

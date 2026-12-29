@@ -2,6 +2,12 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
+## Not released yet — boards with your own columns
+
+- **Add a column,** beside a board's name, makes one before the last and lets you name it at once. The × beside a column's name deletes it with its cards, and Undo brings both back.
+- The last column stays: it is where cards go that you tick off.
+- When there are more columns than the window has room for, the board scrolls sideways, also while you drag a card.
+
 ## 1.6.0 — events you can change, three new components, and a quieter window (29 December 2026)
 
 ### New components

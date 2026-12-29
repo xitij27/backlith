@@ -33,7 +33,7 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 - **Your week on the desktop.** Every calendar in one view, with today highlighted, a line for "now", and a measure of how full each day is.
 - **Three calendar styles.** Day stacks, Skyline and Time grid.
 - **As many days as you want.** This week, just today, or up to the next 31 days, which are drawn as rows of weeks.
-- **Boards for what you have going on.** One for your internship, one for the house, one for your studies: each one plain list, or columns for To do, Doing and Done. Open a board in the planner to type cards, tick them off and drag them along; the wallpaper follows straight away. "Write the report by Friday" is due on Friday: it says so on the card, on the calendar and on the countdown.
+- **Boards for what you have going on.** One for your internship, one for the house, one for your studies: each one plain list, or columns: To do, Doing and Done, or your own. Open a board in the planner to type cards, tick them off and drag them along; the wallpaper follows straight away. "Write the report by Friday" is due on Friday: it says so on the card, on the calendar and on the countdown.
 - **Up next.** What's on now and until when, what comes next and in which room, and what follows. It changes the minute something starts or ends.
 - **Countdown.** The days left to your exams, deadlines and trips. Deadlines are counted by themselves; for anything else, type "Rome on 14 Feb".
 - **Notes.** A few words to keep in sight, as large as there's room for: a goal, a shopping list, a line you like.
@@ -77,7 +77,7 @@ From then on, the planner's sidebar lists everything on your desktop. Click some
 
 - **Calendar:** drag down a day to add an event, or press over the hours for one that lasts all day. Click an event to change it, or drag it to move it; this also works for a timetable you added. The arrows, or a click on the dates, lead to any other week. **Options**, in its row, has your calendars, the style and the days shown.
 - **Up next** and **Countdown:** their events as a list; click one to change it. The × beside a date takes it off the countdown, not out of your calendar.
-- **A board:** type, tick off and drag cards, or paste a whole list. **Make it one list** drops the columns.
+- **A board:** type, tick off and drag cards, or paste a whole list. **Add a column** makes one to name; the × beside a column's name deletes it with its cards, and Undo brings both back. Cards you tick off go to the last column, so that one stays. With many columns, make the board wider under My desktop. **Make it one list** drops the columns.
 - **A note:** just type. The heading can stay empty.
 - **My desktop:** drag things to move them, or an edge to resize them. They snap to the desktop's icon grid.
 - **Add a component:** another calendar, or any of the others.
@@ -189,7 +189,7 @@ Not yet. Windows comes first; Ubuntu may follow.
 - A countdown shows dates you keep in Backlith, not those of a calendar link.
 - Calendars come from ICS links or uploaded files; signing in with Google or Microsoft isn't there yet.
 - Events from a calendar link can only be changed where they come from. Your own, and those of a timetable or an `.ics` file you added, can be changed in the planner.
-- A board is one list or three columns. The columns can be renamed, but not added to or removed one by one.
+- A board's columns can't be put in another order. New ones go before the last, which is always the one for what's done.
 - The installers are unsigned.
 - The interface is in English.
 - Renaming a desktop file makes Backlith treat it as a new icon, so it moves to the zone for new icons.

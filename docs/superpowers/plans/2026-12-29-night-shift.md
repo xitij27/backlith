@@ -73,7 +73,7 @@ Chosen from the candidates, smallest and surest first:
 
 - [x] **Public holidays** to pick by country, and **files dropped anywhere** on the window, both from the list of things left for later.
 
-Left for later: planning a card into the calendar, more than three columns, a copy of all data to keep.
+Left for later: planning a card into the calendar, more than three columns (built the same day, see "Columns of your own" in `docs/decisions.md`), a copy of all data to keep.
 
 ## Closing steps
 

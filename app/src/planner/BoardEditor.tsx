@@ -2,16 +2,20 @@
 // A board, opened to work on. It looks as it does on the wallpaper, but
 // everything on it can be changed where it is: type its name, a column's name
 // or a card in place, tick a card off, or drag it to where it belongs. By
-// keyboard, Alt and the arrow keys move a card. As one list it has no column
+// keyboard, Alt and the arrow keys move a card. Columns can be added and deleted,
+// but not the last one, which holds what's done. As one list it has no column
 // names, and a card that is ticked off goes. The button beside its name turns
 // it into one, or back into columns. A card that ends in "by Friday" is due then.
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import type { BoardSettings } from "../generated/BoardSettings";
 import { dueLabel, isoDate, readCard } from "../render/format";
-import { addCard, asColumns, asList, isDone, isList, moveCard, setCard, tickCard, type CardSpot } from "./cards";
+import { addCard, addColumn, asColumns, asList, isDone, isList, moveCard, setCard, tickCard, type CardSpot } from "./cards";
 import { readDue } from "./typed";
-import { GLYPH, Icon, isTyping, PickDay } from "./ui";
+import { Cross, GLYPH, Icon, isTyping, PickDay } from "./ui";
 import { CLICK_PX } from "./usePointerDrag";
+
+/** How near the edge of the board a card in hand scrolls it. */
+const EDGE_PX = 40;
 
 /** What is on each line of a pasted list, without the marks before it. */
 const listed = (text: string) => text.split(/\r?\n/).map((line) => line.replace(/^\s*(?:[•▪◦☐☑✓]\s*|(?:[-–—*]|\[[ x]?\]|\d+[.)])\s+)*/i, "").trim()).filter(Boolean);
@@ -89,6 +93,16 @@ export function BoardEditor({ board, isNew, locale, onChange }: { board: BoardSe
   const press = useRef<{ from: CardSpot; x: number; y: number; id: number; dx: number; dy: number; w: number; h: number } | null>(null);
   /** What takes the focus next: a card moved by keyboard where it lands, one that was typed, or the one in the place of a card that went. Without any, the button to add one. */
   const follow = useRef<CardSpot | null>(null);
+  /** The column just added, whose name is the next thing to type. */
+  const toName = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (toName.current === null) return;
+    const field = root.current?.querySelector<HTMLInputElement>(`[data-column="${toName.current}"] .column-name`);
+    toName.current = null;
+    field?.focus();
+    field?.select();
+  });
 
   useEffect(() => {
     if (!follow.current) return;
@@ -107,6 +121,9 @@ export function BoardEditor({ board, isNew, locale, onChange }: { board: BoardSe
 
   /** The place under the pointer: the column it is over, before the first card whose middle is below it. */
   const placeAt = (x: number, y: number): CardSpot | null => {
+    // Columns that are scrolled out of sight lie under what is beside the board.
+    const inSight = root.current!.querySelector(".columns")!.getBoundingClientRect();
+    if (x < inSight.left || x > inSight.right) return null;
     for (const el of root.current?.querySelectorAll<HTMLElement>("[data-column]") ?? []) {
       const r = el.getBoundingClientRect();
       if (x < r.left || x > r.right) continue;
@@ -135,6 +152,11 @@ export function BoardEditor({ board, isNew, locale, onChange }: { board: BoardSe
       const p = press.current;
       if (p?.id !== e.pointerId || (!held && Math.hypot(e.clientX - p.x, e.clientY - p.y) < CLICK_PX)) return;
       if (!held) e.currentTarget.setPointerCapture?.(e.pointerId);
+      // Towards columns out of sight, it takes the board along.
+      const all = root.current!.querySelector(".columns")!;
+      const { left, right } = all.getBoundingClientRect();
+      if (e.clientX > right - EDGE_PX) all.scrollLeft += EDGE_PX / 2;
+      else if (e.clientX < left + EDGE_PX) all.scrollLeft -= EDGE_PX / 2;
       setHeld({ from: p.from, to: placeAt(e.clientX, e.clientY), x: e.clientX - p.dx, y: e.clientY - p.dy, w: p.w, h: p.h });
     },
     onPointerUp(e: PointerEvent<HTMLElement>) {
@@ -169,6 +191,17 @@ export function BoardEditor({ board, isNew, locale, onChange }: { board: BoardSe
     onChange(list ? asColumns(board) : asList(board), undefined, done === 0 ? undefined : `“${board.name.trim() || "Board"}” is one list now, without ${done === 1 ? "the card that is done" : `the ${done} cards that are done`}.`);
   };
 
+  const newColumn = () => {
+    toName.current = board.columns.length - 1;
+    onChange(addColumn(board));
+  };
+  /** Its cards go with it. */
+  const deleteColumn = (c: number) => {
+    const { name, cards } = board.columns[c];
+    follow.current = { column: c, card: -1 };
+    onChange({ ...board, columns: board.columns.toSpliced(c, 1) }, undefined, `Deleted “${name.trim() || "Column"}”${cards.length === 0 ? "" : cards.length === 1 ? " and its card" : ` and its ${cards.length} cards`}.`);
+  };
+
   // The cards make room where the one in hand will go. It is out of the list meanwhile, so that nothing else moves.
   const target = held && (stays(held.from, held.to) ? held.from : held.to);
   const gap = (column: number, card: number) => target?.column === column && target.card === card && <li className="gap" aria-hidden="true" style={{ height: held!.h }} />;
@@ -189,6 +222,11 @@ export function BoardEditor({ board, isNew, locale, onChange }: { board: BoardSe
             if (board.columns.every((c) => c.cards.length === 0)) setTyping({ column: 0, card: null });
           }}
         />
+        {!list && (
+          <button type="button" className="btn quiet" onClick={newColumn}>
+            Add a column
+          </button>
+        )}
         <button type="button" className="btn quiet" onClick={turn}>
           {list ? "Use columns" : "Make it one list"}
         </button>
@@ -200,13 +238,18 @@ export function BoardEditor({ board, isNew, locale, onChange }: { board: BoardSe
           return (
             <section key={c} className="column" data-column={c} data-done={done || undefined} aria-label={list ? "Cards" : column.name}>
               {!list && (
-                <input
-                  className="column-name"
-                  aria-label="Column name"
-                  value={column.name}
-                  onChange={(e) => onChange({ ...board, columns: board.columns.map((k, i) => (i === c ? { ...k, name: e.target.value } : k)) }, `column ${c}`)}
-                  onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                />
+                <div className="column-head">
+                  <input
+                    className="column-name"
+                    aria-label="Column name"
+                    title={done ? "Cards you tick off go here" : undefined}
+                    value={column.name}
+                    onChange={(e) => onChange({ ...board, columns: board.columns.map((k, i) => (i === c ? { ...k, name: e.target.value } : k)) }, `column ${c}`)}
+                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                  />
+                  {/* The last one is where done cards go, and one column alone would be a list. */}
+                  {!done && board.columns.length > 2 && <Cross label={`Delete the column ${column.name}`} title="Delete this column" onClick={() => deleteColumn(c)} />}
+                </div>
               )}
               <ul>
                 {column.cards.map((card, i) => {

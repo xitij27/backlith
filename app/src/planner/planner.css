@@ -354,11 +354,13 @@ textarea.field {
   color: var(--text);
 }
 /* In a list, only under the pointer and on what is open or being typed. */
-:is(.nav-row, .source, .shown) .x {
+:is(.nav-row, .source, .shown, .column-head) .x {
   visibility: hidden;
 }
 .nav-row:is(:hover, [data-here]) .x,
 .shown li:is(:hover, :has(:focus-visible)) .x,
+.column:hover .x,
+.column-head:has(:focus-visible) .x,
 li:is(:hover, :has(:focus-visible)) > .source .x {
   visibility: visible;
 }
@@ -1217,8 +1219,12 @@ ul:has(.source) + .btn {
   min-height: 0;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: minmax(160px, 1fr); /* Narrower, a card is a word on a line: then they scroll. */
   gap: 14px;
+  /* Room for the focus outlines, which a box that scrolls would cut off. */
+  margin: -6px;
+  padding: 6px;
+  overflow: auto hidden;
 }
 .column {
   display: flex;
@@ -1226,8 +1232,14 @@ ul:has(.source) + .btn {
   gap: 8px;
   min-height: 0;
 }
-.column-name {
+.column-head {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.column-name {
+  flex: 1;
   height: 32px;
   padding: 0 12px;
   color: var(--text-2);

@@ -178,9 +178,12 @@ test("a deleted card can be brought back", async () => {
 });
 
 describe("dragging", () => {
-  /** jsdom lays nothing out: columns are given 100 px of width each, and cards 50 of height. */
+  /** jsdom lays nothing out: columns are given 100 px of width each, and cards 50 of height. `inSight` is how many px of the columns show. */
+  let inSight = 300;
   beforeEach(() => {
+    inSight = 300;
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      if (this.matches(".columns")) return new DOMRect(0, 0, inSight, 500);
       const c = Number(this.closest<HTMLElement>("[data-column]")?.dataset.column ?? 0) * 100;
       const card = (this as HTMLElement).dataset.card;
       return card === undefined ? new DOMRect(c, 0, 100, 500) : new DOMRect(c, 50 * Number(card), 100, 50);
@@ -217,6 +220,14 @@ describe("dragging", () => {
     expect(cards("To do")).toEqual(["Report", "Email Sam"]);
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
+
+  test("towards columns out of sight it takes the board along, and is never let go on one of them", async () => {
+    await setup("Internship");
+    inSight = 200;
+    drop("Report", 250, 20);
+    expect([cards("To do"), cards("Done")]).toEqual([["Report", "Email Sam"], ["Contract"]]);
+    expect(document.querySelector(".columns")!.scrollLeft).toBeGreaterThan(0);
+  });
 });
 
 test("Alt and the arrow keys move a card, which keeps the focus", async () => {
@@ -249,6 +260,59 @@ test("the board and its columns are renamed where their names are", async () => 
   fireEvent.change(screen.getAllByLabelText("Column name")[1], { target: { value: "This week" } });
   await waitFor(() => expect(saved("home")!.map((c) => c.name)).toEqual(["To do", "This week", "Done"]));
   expect(core.item("home")!.item).toMatchObject({ name: "Flat" });
+});
+
+describe("columns", () => {
+  const names = () => screen.getAllByLabelText("Column name").map((n) => (n as HTMLInputElement).value);
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+  test("a new one goes before the last, which stays the one for what's done, and is named at once", async () => {
+    const { saved } = await setup("Internship");
+    press("Add a column");
+    expect(names()).toEqual(["To do", "Doing", "New column", "Done"]);
+    const field = screen.getByDisplayValue<HTMLInputElement>("New column");
+    expect(field).toHaveFocus();
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, "New column".length]);
+    type("Waiting");
+    add("Waiting");
+    type("Signature");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Report" }));
+    await waitFor(() =>
+      expect(saved("work")).toEqual([
+        { name: "To do", cards: ["Email Sam"] },
+        { name: "Doing", cards: ["Slides"] },
+        { name: "Waiting", cards: ["Signature"] },
+        { name: "Done", cards: ["Report", "Contract"] },
+      ]),
+    );
+  });
+
+  test("a deleted one goes with its cards, and Undo brings both back", async () => {
+    const { saved } = await setup("Internship");
+    press("Delete the column To do");
+    expect(names()).toEqual(["Doing", "Done"]);
+    expect(within(column("Doing")).getByRole("button", { name: "Add a card" })).toHaveFocus();
+    await waitFor(() => expect(saved("work")).toHaveLength(2));
+    expect(screen.getByText("Deleted “To do” and its 2 cards.")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("status")).getByRole("button", { name: "Undo" }));
+    expect([names(), cards("To do")]).toEqual([["To do", "Doing", "Done"], ["Report", "Email Sam"]]);
+    press("Delete the column Doing");
+    expect(screen.getByText("Deleted “Doing” and its card.")).toBeInTheDocument();
+  });
+
+  test("the last one stays, and so do the last two", async () => {
+    await setup("House");
+    expect(screen.queryByRole("button", { name: "Delete the column Done" })).toBeNull();
+    press("Delete the column Doing");
+    expect(screen.getByText("Deleted “Doing”.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Delete the column/ })).toBeNull();
+  });
+
+  test("one list has none to add to", async () => {
+    await setup("House");
+    press("Make it one list");
+    expect(screen.queryByRole("button", { name: "Add a column" })).toBeNull();
+  });
 });
 
 test("a new board is named first, and then gets its first card", async () => {

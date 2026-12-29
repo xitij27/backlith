@@ -18,6 +18,8 @@ export const isDone = (board: BoardSettings, column: number) => !isList(board) &
 export const asList = (board: BoardSettings): BoardSettings => ({ ...board, columns: [{ name: board.columns[0].name, cards: board.columns.flatMap((c, i) => (isDone(board, i) ? [] : c.cards)) }] });
 /** A list as the first of three columns. */
 export const asColumns = (board: BoardSettings): BoardSettings => ({ ...board, columns: [board.columns[0], ...newColumns().slice(1)] });
+/** A new column, to be named. It goes before the last one, which stays the one for what's done. */
+export const addColumn = (board: BoardSettings): BoardSettings => ({ ...board, columns: board.columns.toSpliced(-1, 0, { name: "New column", cards: [] }) });
 
 const inColumn = (board: BoardSettings, column: number, change: (cards: string[]) => string[]): BoardSettings => ({
   ...board,
