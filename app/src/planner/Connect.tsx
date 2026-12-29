@@ -279,7 +279,7 @@ function useUpload({ api, onDone }: Pick<Props, "api" | "onDone">) {
       {problem && <Problem>{problem}</Problem>}
       {replacing && (
         <div className="ask" role="alert">
-          <p>You already have a calendar called “{replacing.name}”. Put this one in its place?</p>
+          <p>You already have a calendar called “{replacing.name}”. Put this one in its place? What you changed in that one goes with it.</p>
           <button type="button" className="btn main" onClick={() => void send(replacing.fileName, replacing.bytes, true)}>
             Replace it
           </button>

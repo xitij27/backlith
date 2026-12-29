@@ -20,7 +20,7 @@ And a little later: "also remember to update the README along the way".
 
 ## Where things stand
 
-Steps 1, 3, 4 and 5 are done. Next: step 2, then step 6. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
+Steps 1 to 5 are done. Next: step 6. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
 
 ## Steps
 
@@ -39,7 +39,7 @@ The format (`schemas/schedule-v1.json`) already knows weekdays, first and last d
 
 ### 2. An added calendar file (.ics) can be changed too
 
-- [ ] A file is a copy anyway, so it can become a timetable of Backlith's own the first time something in it is changed. Links stay read-only: changes belong where they come from.
+- [x] A file is a copy anyway, so it becomes a timetable of Backlith's own as it is added. Links stay read-only: changes belong where they come from.
 
 ### 3. Typing instead of filling in
 

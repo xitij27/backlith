@@ -100,10 +100,11 @@ impl Stamp {
 }
 
 /// One `VEVENT`, read but not yet expanded.
-struct RawEvent {
-    uid: String,
-    title: String,
-    location: Option<String>,
+pub(crate) struct RawEvent {
+    pub(crate) uid: String,
+    pub(crate) title: String,
+    pub(crate) location: Option<String>,
+    pub(crate) notes: Option<String>,
     cancelled: bool,
     transparent: bool,
     start: Stamp,
@@ -113,6 +114,25 @@ struct RawEvent {
     exdates: Vec<Stamp>,
     rdates: Vec<Stamp>,
     recurrence_id: Option<Stamp>,
+}
+
+impl RawEvent {
+    pub(crate) fn repeats(&self) -> bool {
+        self.rrule.is_some()
+    }
+
+    /// Whether it repeats without a last time.
+    pub(crate) fn goes_on(&self) -> bool {
+        self.rrule.as_ref().is_some_and(|rule| !["UNTIL=", "COUNT="].iter().any(|end| rule.to_ascii_uppercase().contains(end)))
+    }
+}
+
+/// One time a [`RawEvent`] happens, in the viewer's wall-clock time.
+pub(crate) struct Instance<'a> {
+    pub(crate) event: &'a RawEvent,
+    pub(crate) start: NaiveDateTime,
+    pub(crate) end: NaiveDateTime,
+    pub(crate) all_day: bool,
 }
 
 fn param(p: &Property<'_>, key: &str) -> Option<String> {
@@ -384,6 +404,7 @@ fn read_event(c: &Component<'_>, index: usize, zones: &Zones) -> Option<RawEvent
         uid: format!("backlith-no-uid-{index}"),
         title: String::new(),
         location: None,
+        notes: None,
         cancelled: false,
         transparent: false,
         start: Stamp::Floating(NaiveDateTime::MIN),
@@ -401,6 +422,7 @@ fn read_event(c: &Component<'_>, index: usize, zones: &Zones) -> Option<RawEvent
             "UID" => ev.uid = value.trim().to_string(),
             "SUMMARY" => ev.title = unescape(value).trim().to_string(),
             "LOCATION" => ev.location = Some(unescape(value).trim().to_string()).filter(|l| !l.is_empty()),
+            "DESCRIPTION" => ev.notes = Some(unescape(value).trim().to_string()).filter(|n| !n.is_empty()),
             "STATUS" => ev.cancelled = value.trim().eq_ignore_ascii_case("CANCELLED"),
             "TRANSP" => ev.transparent = value.trim().eq_ignore_ascii_case("TRANSPARENT"),
             "DTSTART" => {
@@ -512,6 +534,27 @@ fn excluded(instance: Stamp, exdates: &[Stamp]) -> bool {
 
 /// Every occurrence that overlaps `range`, in `viewer_tz` wall-clock time.
 pub fn read_ics(text: &str, calendar_id: &str, viewer_tz: Tz, range: &DateRange) -> Result<Vec<Occurrence>, IcsError> {
+    let events = read_events(text, viewer_tz)?;
+    let mut out: Vec<Occurrence> = instances(&events, viewer_tz, range)
+        .into_iter()
+        .map(|i| Occurrence {
+            calendar_id: calendar_id.to_string(),
+            title: i.event.title.clone(),
+            location: i.event.location.clone(),
+            start: i.start,
+            end: i.end,
+            all_day: i.all_day,
+            counts_as_busy: !i.event.transparent,
+            color: None,
+            event: None,
+        })
+        .collect();
+    out.sort_by(|a, b| (a.start, a.end).cmp(&(b.start, b.end)));
+    Ok(out)
+}
+
+/// The events a calendar holds, as they are written.
+pub(crate) fn read_events(text: &str, viewer_tz: Tz) -> Result<Vec<RawEvent>, IcsError> {
     let text = text.trim_start_matches('\u{feff}');
     if !text.to_ascii_uppercase().contains("BEGIN:VCALENDAR") {
         return Err(IcsError::NotCalendar);
@@ -532,17 +575,15 @@ pub fn read_ics(text: &str, calendar_id: &str, viewer_tz: Tz, range: &DateRange)
         }
     }
 
-    let events: Vec<RawEvent> = calendar
-        .components
-        .iter()
-        .filter(|c| c.name.as_str().eq_ignore_ascii_case("VEVENT"))
-        .enumerate()
-        .filter_map(|(i, c)| read_event(c, i, &zones))
-        .collect();
+    let events = calendar.components.iter().filter(|c| c.name.as_str().eq_ignore_ascii_case("VEVENT"));
+    Ok(events.enumerate().filter_map(|(i, c)| read_event(c, i, &zones)).collect())
+}
 
+/// Every time these events happen that overlaps `range`, one event after the other.
+pub(crate) fn instances<'a>(events: &'a [RawEvent], viewer_tz: Tz, range: &DateRange) -> Vec<Instance<'a>> {
     // The instances that overrides replace, per UID.
     let mut overridden: HashMap<&str, Vec<NaiveDateTime>> = HashMap::new();
-    for ev in &events {
+    for ev in events {
         if let Some(rid) = ev.recurrence_id {
             overridden.entry(ev.uid.as_str()).or_default().push(rid.key());
         }
@@ -552,7 +593,7 @@ pub fn read_ics(text: &str, calendar_id: &str, viewer_tz: Tz, range: &DateRange)
     let window_end = range.to.and_time(NaiveTime::MIN);
     let mut out = Vec::new();
 
-    for ev in &events {
+    for ev in events {
         if ev.cancelled {
             continue;
         }
@@ -584,22 +625,11 @@ pub fn read_ics(text: &str, calendar_id: &str, viewer_tz: Tz, range: &DateRange)
                 begin >= window_start && begin < window_end
             };
             if overlaps {
-                out.push(Occurrence {
-                    calendar_id: calendar_id.to_string(),
-                    title: ev.title.clone(),
-                    location: ev.location.clone(),
-                    start: begin,
-                    end,
-                    all_day: start.is_date(),
-                    counts_as_busy: !ev.transparent,
-                    color: None,
-                    event: None,
-                });
+                out.push(Instance { event: ev, start: begin, end, all_day: start.is_date() });
             }
         }
     }
-    out.sort_by(|a, b| (a.start, a.end).cmp(&(b.start, b.end)));
-    Ok(out)
+    out
 }
 
 #[cfg(test)]

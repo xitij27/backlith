@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use backlith_core::{
-    build_week, check_schedule, coming, counted_down, day_name, decide_redraw, due_reminders, expand_schedule, first_run_layout, llm_prompt, load_json, next_change, plan_icons, read_ics,
-    save_json, secret_key, settings_version, shown_days, validate_layout, Base, BoardColumn, CalendarSource, CalendarToolSettings, ComingEvent, DateRange, DesktopIcon, IcsError,
+    build_week, check_schedule, coming, counted_down, day_name, decide_redraw, due_reminders, expand_schedule, first_run_layout, ics_to_schedule, llm_prompt, load_json, next_change, plan_icons, read_ics,
+    same_days, save_json, secret_key, settings_version, shown_days, validate_layout, Base, BoardColumn, CalendarSource, CalendarToolSettings, ComingEvent, DateRange, DesktopIcon, IcsError,
     IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Repeat, same_picture, ScheduleEvent, ScheduleFile, Settings, SettingsError, SourceKind, Times,
     UndoRecord, WeekView, When, ZoneOverflow,
 };
@@ -983,11 +983,45 @@ impl AppCore {
         Ok(SourceStatus { id, ok: true, message: None, event_count })
     }
 
+    /// A calendar file (`.ics`) in Backlith's own format, so that its events
+    /// can be changed. None for one that would not be drawn the same: it is
+    /// kept as it is, and only read.
+    fn in_own_format(&self, name: &str, text: &str, today: NaiveDate) -> Option<Vec<u8>> {
+        let events: Vec<_> = ics_to_schedule(text, self.tz, today).ok()?.into_iter().map(|e| PlannedEvent::from(e).as_written()).collect();
+        let written = serde_json::to_vec_pretty(&serde_json::json!({ "backlith": 1, "name": name, "timezone": self.tz.name(), "events": events })).ok()?;
+        let range = DateRange { from: today - Duration::days(31), to: today + Duration::days(366) };
+        let after = expand_schedule(&check_schedule(&written).ok()?, "", self.tz, &range);
+        same_days(&read_ics(text, "", self.tz, &range).ok()?, &after, &range).then_some(written)
+    }
+
+    /// Calendar files added before Backlith could change them. The file each
+    /// came from stays beside it until the calendar is removed.
+    pub fn adopt_files(&self) {
+        let mut state = self.lock();
+        let today = local_now().date();
+        let mut adopted = false;
+        for source in &mut state.settings.calendars {
+            let SourceKind::IcsFile { file } = &source.kind else { continue };
+            let Ok(text) = std::fs::read_to_string(self.calendars_dir().join(file)) else { continue };
+            let Some(written) = self.in_own_format(&source.name, &text, today) else { continue };
+            let file = format!("{}.json", source.id);
+            if std::fs::write(self.calendars_dir().join(&file), written).is_ok() {
+                source.kind = SourceKind::Schedule { file };
+                adopted = true;
+            }
+        }
+        if adopted {
+            if let Err(e) = self.save(&state) {
+                eprintln!("Backlith could not save which calendars it can change now: {e}");
+            }
+        }
+    }
+
     pub fn upload(&self, file_name: String, bytes: Vec<u8>, replace: bool) -> Result<SourceStatus, UploadError> {
         let today = local_now().date();
-        let (name, kind_is_schedule) = match extension(&file_name).as_str() {
+        let (name, bytes, own) = match extension(&file_name).as_str() {
             "json" => match check_schedule(&bytes) {
-                Ok(file) => (file.name, true),
+                Ok(file) => (file.name, bytes, true),
                 Err(errors) => return Err(UploadError::Invalid { errors: errors.iter().map(ToString::to_string).collect() }),
             },
             "ics" => {
@@ -1001,7 +1035,10 @@ impl AppCore {
                     Err(IcsError::Parse(_)) => return Err(UploadError::Invalid { errors: vec!["This calendar file could not be read.".into()] }),
                 }
                 let stem = Path::new(&file_name).file_stem().and_then(|s| s.to_str()).unwrap_or("Calendar").to_string();
-                (stem, false)
+                match self.in_own_format(&stem, &text, today) {
+                    Some(written) => (stem, written, true),
+                    None => (stem, bytes, false),
+                }
             }
             _ => return Err(UploadError::Invalid { errors: vec!["Use a .json schedule or an .ics calendar file.".into()] }),
         };
@@ -1020,13 +1057,13 @@ impl AppCore {
             Some(i) => state.settings.calendars[i].id.clone(),
             None => Self::new_id(&state),
         };
-        let file = format!("{id}.{}", if kind_is_schedule { "json" } else { "ics" });
+        let file = format!("{id}.{}", if own { "json" } else { "ics" });
         let write = std::fs::create_dir_all(self.calendars_dir()).and_then(|()| std::fs::write(self.calendars_dir().join(&file), &bytes));
         if write.is_err() {
             return Err(UploadError::Invalid { errors: vec!["Backlith could not save the file on this computer.".into()] });
         }
         state.events_version += 1;
-        let kind = if kind_is_schedule { SourceKind::Schedule { file } } else { SourceKind::IcsFile { file } };
+        let kind = if own { SourceKind::Schedule { file } } else { SourceKind::IcsFile { file } };
         match existing {
             Some(i) => state.settings.calendars[i].kind = kind,
             None => {
@@ -1075,7 +1112,10 @@ impl AppCore {
                 self.fetcher.forget(&id);
             }
             SourceKind::IcsFile { file } | SourceKind::Schedule { file } => {
-                let _ = std::fs::remove_file(self.calendars_dir().join(file));
+                // With the calendar file it may have come from.
+                for file in [file, format!("{id}.ics")] {
+                    let _ = std::fs::remove_file(self.calendars_dir().join(file));
+                }
             }
         }
         state.failures.remove(&id);

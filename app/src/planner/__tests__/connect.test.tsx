@@ -131,7 +131,7 @@ test("a calendar of the same name is only replaced when asked to", async () => {
   const upload = vi.fn(async (_name: string, _bytes: Uint8Array, replace: boolean) => (replace ? { id: "uni", ok: true, message: null, eventCount: 30 } : Promise.reject({ kind: "exists", name: "Uni" })));
   await connect("A calendar file", { upload });
   choose("uni.json");
-  expect(await screen.findByText("You already have a calendar called “Uni”. Put this one in its place?")).toBeInTheDocument();
+  expect(await screen.findByText("You already have a calendar called “Uni”. Put this one in its place? What you changed in that one goes with it.")).toBeInTheDocument();
   click("Keep the old one");
   expect(upload).toHaveBeenCalledTimes(1);
   choose("uni.json");

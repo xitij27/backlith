@@ -765,13 +765,49 @@ fn the_wallpaper_is_redrawn_the_minute_something_in_up_next_starts() {
 #[test]
 fn only_backliths_own_calendars_can_be_changed() {
     let e = env();
-    let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART:20261126T100000\r\nDTEND:20261126T110000\r\nSUMMARY:Lab\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    // Nothing in it could be changed, so it is kept as it came.
+    let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n";
     let id = e.core.upload("lab.ics".into(), ics.into(), false).unwrap().id;
     assert!(e.core.event_lists().is_empty());
     let gym = vec![planned("Gym", "2026-11-26", "18:00", "19:00")];
     assert_eq!(e.core.save_planned_events(Some(&id), gym.clone()).unwrap_err(), "Backlith only reads “lab”.");
     assert_eq!(e.core.save_planned_events(Some("nobody"), gym).unwrap_err(), "That calendar is gone.");
     assert_eq!(std::fs::read(e.core.calendars_dir().join(format!("{id}.ics"))).unwrap(), ics.as_bytes());
+}
+
+#[test]
+fn an_added_calendar_file_can_be_changed_like_a_timetable() {
+    let e = env();
+    let id = e.core.upload("lab.ics".into(), WEEKLY.into(), false).unwrap().id;
+    let state = e.core.planner_state(at("2026-11-25T13:40")).unwrap();
+    let monday = &state.week.days[0].events[0];
+    let index = monday.event.as_ref().unwrap().index as usize;
+    let mut events = state.events[0].events.clone();
+    assert_eq!((state.events[0].time_zone.as_deref(), events[index].title.as_str(), events[index].until.as_deref()), (None, "Weekly", None));
+    events[index].location = Some("Room A1".into());
+    e.core.save_planned_events(Some(&id), events).unwrap();
+    assert_eq!(e.core.planner_state(at("2026-11-25T13:40")).unwrap().week.days[0].events[0].location.as_deref(), Some("Room A1"));
+}
+
+#[test]
+fn a_calendar_file_from_before_can_be_changed_after_the_next_start() {
+    let e = env();
+    std::fs::create_dir_all(e.core.calendars_dir()).unwrap();
+    std::fs::write(e.core.calendars_dir().join("old.ics"), WEEKLY).unwrap();
+    {
+        let mut state = e.core.lock();
+        state.settings.calendars.push(CalendarSource { id: "old".into(), name: "Uni".into(), color: "#E06C9F".into(), enabled: true, kind: SourceKind::IcsFile { file: "old.ics".into() } });
+    }
+    let titles = || e.core.planner_state(at("2026-11-25T13:40")).unwrap().week.days.iter().map(|d| d.events.iter().map(|ev| (ev.title.clone(), ev.start_minute, ev.end_minute)).collect()).collect::<Vec<Vec<_>>>();
+    let before = titles();
+    assert!(e.core.event_lists().is_empty());
+    e.core.adopt_files();
+    assert_eq!((titles(), e.core.event_lists().len()), (before, 1));
+    let saved: Settings = load_json(&e.dir.path().join("data").join("settings.json")).unwrap().unwrap();
+    assert_eq!((saved.calendars[0].name.as_str(), &saved.calendars[0].kind), ("Uni", &SourceKind::Schedule { file: "old.json".into() }));
+    // Removed, nothing of it stays behind.
+    e.core.remove_source("old".into()).unwrap();
+    assert_eq!(std::fs::read_dir(e.core.calendars_dir()).unwrap().count(), 0);
 }
 
 #[test]

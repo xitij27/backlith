@@ -4,6 +4,7 @@
 //! and Linux alike and is tested on Linux.
 
 pub mod coming;
+pub mod convert;
 pub mod icons;
 pub mod ics;
 pub mod layout;
@@ -14,6 +15,7 @@ pub mod week;
 pub mod zones_windows;
 
 pub use coming::*;
+pub use convert::*;
 pub use icons::*;
 pub use ics::*;
 pub use layout::*;

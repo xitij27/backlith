@@ -240,6 +240,7 @@ pub fn run() {
         }
         return;
     }
+    core.adopt_files();
     let for_setup = core.clone();
     tauri::Builder::default()
         // First, so a second copy hands over before starting anything: it opens the planner here and exits.

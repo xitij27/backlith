@@ -40,7 +40,7 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 - **Any calendar.** Connect Google, Outlook, iCloud or any other with its private link; Backlith shows you where to find it, step by step. Or add a calendar file, or a timetable in Backlith's [schedule format](schemas/).
 - **Your own events.** Open the calendar in the planner and drag across the hours, as in Teams or Outlook. The event goes on the wallpaper straight away. Drag it to move it, or its lower edge to make it longer. Deadlines show as a line at the due time, and all-day events and trips over the hours.
 - **Type it as you'd say it.** "Gym tomorrow 18:00", "Essay due Fri", "Lab every Tue 10-12 until 12 Feb", "Lunch 12:30 @ Mensa": press N on the calendar, type, and press Enter. The day, the time and the rest fill in as you type.
-- **Timetables you can change.** Add your semester once, then click a lecture to change its room or time, move it, or cancel it: only that one, that one and later ones, or all of them. Events can repeat on any weekdays, every other week, every month or every year, with days left out for the holidays. Rooms show on the wallpaper, and one click gives each subject its own colour.
+- **Timetables you can change.** Add your semester once, as a photo, a PDF or your university's `.ics` file, then click a lecture to change its room or time, move it, or cancel it: only that one, that one and later ones, or all of them. Events can repeat on any weekdays, every other week, every month or every year, with days left out for the holidays. Rooms show on the wallpaper, and one click gives each subject its own colour.
 - **Reminders.** Your own events and deadlines can remind you with a Windows notification that stays until you snooze or dismiss it.
 - **Set it up by talking to an AI agent.** Connect Claude, Cursor or another agent, and tell it what you have going on: it adds the events, reminders, boards and notes ([how](#set-it-up-by-talking-to-an-ai-agent)).
 - **Tidy icons.** Draw zones for your desktop icons. Backlith keeps icons inside them, moves new files into a zone within seconds, and puts them back after Explorer restarts or the display scaling changes.
@@ -167,7 +167,7 @@ No, nor anything else Backlith draws: it's all part of the wallpaper, a plain pi
 At the time you chose, as a Windows notification, for events you added in Backlith. Backlith has to be running, which it is from when you sign in, unless you turned that off. If the PC was off or asleep, the reminder shows when it's back, up to a day late. Your notification settings in Windows apply to them. Google and Outlook send their own reminders for their events.
 
 **Do events I add in Backlith go to my Google or Outlook calendar?**
-No. Backlith only reads those calendars, through their links, so their events are changed in Google or Outlook. Events you add go into Backlith's own "My events" calendar, or into a timetable you added, on this computer.
+No. Backlith only reads those calendars, through their links, so their events are changed in Google or Outlook. Events you add go into Backlith's own "My events" calendar, or into a timetable or calendar file you added, on this computer. The file you added it from stays as it is.
 
 **What happens if I change the wallpaper myself?**
 Backlith notices at its next redraw and pauses, instead of changing it back. Untick **Pause** in the tray to bring the calendar back.
@@ -185,9 +185,9 @@ Not yet. Windows comes first; Ubuntu may follow.
 
 - The main screen only.
 - One calendar, one Up next and one countdown at most, each for all your calendars. Boards, notes and icon zones: as many as fit.
-- A countdown shows dates you keep in Backlith, not those of a calendar link or an `.ics` file.
+- A countdown shows dates you keep in Backlith, not those of a calendar link.
 - Calendars come from ICS links or uploaded files; signing in with Google or Microsoft isn't there yet.
-- Events from a calendar link or an `.ics` file can only be changed where they come from. Timetables in Backlith's own format can be changed in the planner.
+- Events from a calendar link can only be changed where they come from. Your own, and those of a timetable or an `.ics` file you added, can be changed in the planner.
 - A board is one list or three columns. The columns can be renamed, but not added to or removed one by one.
 - The installers are unsigned.
 - The interface is in English.

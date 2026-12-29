@@ -1515,6 +1515,21 @@ Found out:
 
 Checked: 208 Rust tests and 211 interface tests; in Chromium 35 habits, 25 tasks, 54 pages with axe-core without a finding, 1,720 texts at 4.5:1 or more and 667 controls at least 44 px to a finger. **Not yet run on Windows.**
 
+### A calendar file, too
+
+An added `.ics` file was only read, and the planner said "To change it, add that calendar again". But a file is a copy: there is nowhere else to change it.
+
+- **A file is turned into Backlith's own format as it is added,** so that there is one kind of calendar less to tell apart, and everything that works for a timetable works for it. Links stay read-only.
+- **It goes by when things happen, not by how the file says so** (`crates/backlith-core/src/convert.rs`). Every event is expanded with the same code that draws it, and days that are regular become one event that repeats. So exceptions, moved days and rules the format doesn't know need no translation, and none can be translated wrongly.
+- **Lectures written out one by one become one lecture,** as many universities export them. Regular means three days or more, and at most one left out for every three there are.
+- **Afterwards both are expanded for 13 months and compared.** If anything would be drawn differently, the file is kept as it came, and is only read.
+- What goes past midnight is written day by day, as the format wants it. What is over for more than a year is left out, and what no single event can say, such as every second Monday of the month, is kept for three years.
+- **Files added before are turned at the next start.** The old file stays beside the new one until the calendar is removed.
+- Lost: whether an event was marked as free time. It counts towards how full a day is now. Files hardly use it.
+- Replacing a calendar by a file of the same name says that what was changed in it goes with it.
+
+Checked: 1,040 ways to repeat (13 rules, 5 ways to end, 4 lengths, with and without days left out, in two time zones) draw the same for two and a half years.
+
 ## Typing when an event is (29 December 2026)
 
 Todoist and Fantastical are liked most for this: no form, just a line ("Football Sat 3pm for 2 hours"). Google Calendar has it too. Built for the title of a new event, in `app/src/planner/typed.ts`, without a dependency: the known libraries (chrono-node, for one) read dates anywhere in a text, and the whole question here is what *not* to read.
@@ -1550,7 +1565,7 @@ Rulings (Claude):
 - **Now and next are equally large.** When several are on at once, the one that began last counts: within a day at work, the meeting. Where there is room for one only, it is the next, as people know what they are in.
 - **It tells the time of day, never "in 25 minutes".** The picture is redrawn when something in Up next starts or ends, but not every minute. That redraw also happens on battery saver (plan 3 had it wait): at most two for each event, and showing the wrong room for 15 minutes is worse.
 - **Seven days with today,** so that a weekday's name says which day. All-day events aren't in it: they don't start.
-- **What is counted down to is written in the event** (`countdown` in the schedule format), not in the component. So a date is kept in one place, moves along when the event is moved, and an AI chatbot can mark the exams in a timetable. Cost: an event from a calendar link or an `.ics` file can't be counted down to.
+- **What is counted down to is written in the event** (`countdown` in the schedule format), not in the component. So a date is kept in one place, moves along when the event is moved, and an AI chatbot can mark the exams in a timetable. Cost: an event from a calendar link can't be counted down to.
 - **A deadline that comes once counts by itself; one that repeats doesn't.** "Bins, every Thursday" is a chore. Deadlines from links don't count either: university platforms export a moment for everything that opens or closes, and those would push the trip off the list.
 - **A trip is counted down to its first day, and a birthday to the next one.**
 - **A note is a heading and a text, like a board and its cards,** so it is renamed in the sidebar like everything with a name. Its text is drawn as large as there is room for, in place of a setting for its size.

@@ -440,7 +440,7 @@ pub fn check_schedule(bytes: &[u8]) -> Result<ScheduleFile, Vec<ScheduleError>> 
 }
 
 /// The days one event falls on within `[from, to]`, before times are added.
-fn event_dates(when: &When, from: NaiveDate, to: NaiveDate) -> Vec<NaiveDate> {
+pub(crate) fn event_dates(when: &When, from: NaiveDate, to: NaiveDate) -> Vec<NaiveDate> {
     let s = match when {
         When::Once(date) => return vec![*date],
         When::Every(series) => series,
