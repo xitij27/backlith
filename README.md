@@ -35,7 +35,8 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 - **As many days as you want.** This week, just today, or up to the next 31 days, which are drawn as rows of weeks.
 - **Boards for what you have going on.** One for your internship, one for the house, one for your studies: each one plain list, or columns for To do, Doing and Done. Open a board in the planner to type cards, tick them off and drag them along; the wallpaper follows straight away.
 - **Any calendar.** Connect Google, Outlook, iCloud or any other with its private link; Backlith shows you where to find it, step by step. Or add a calendar file, or a timetable in Backlith's [schedule format](schemas/).
-- **Your own events.** Open the calendar in the planner and drag across the hours, as in Teams or Outlook. The event goes on the wallpaper straight away. Drag it to move it, or its lower edge to make it longer. Deadlines too: they show as a line at the due time. Both can repeat every day, week or month.
+- **Your own events.** Open the calendar in the planner and drag across the hours, as in Teams or Outlook. The event goes on the wallpaper straight away. Drag it to move it, or its lower edge to make it longer. Deadlines show as a line at the due time, and all-day events and trips over the hours.
+- **Timetables you can change.** Add your semester once, then click a lecture to change its room or time, move it, or cancel it: only that one, that one and later ones, or all of them. Events can repeat on any weekdays, every other week, every month or every year, with days left out for the holidays. Rooms show on the wallpaper.
 - **Reminders.** Your own events and deadlines can remind you with a Windows notification that stays until you snooze or dismiss it.
 - **Set it up by talking to an AI agent.** Connect Claude, Cursor or another agent, and tell it what you have going on: it adds the events, reminders and boards ([how](#set-it-up-by-talking-to-an-ai-agent)).
 - **Tidy icons.** Draw zones for your desktop icons. Backlith keeps icons inside them, moves new files into a zone within seconds, and puts them back after Explorer restarts or the display scaling changes.
@@ -70,7 +71,7 @@ Each CI run also builds both installers, which you can download from the run's a
 
 From then on, the planner's sidebar lists everything on your desktop. Click something to open it:
 
-- **Calendar:** drag down a day to add an event, and drag your own events to move them. **Options**, in its row, has your calendars, the style and the days shown.
+- **Calendar:** drag down a day to add an event, or press over the hours for one that lasts all day. Click an event to change it, or drag it to move it; this also works for a timetable you added. **Options**, in its row, has your calendars, the style and the days shown.
 - **A board:** type, tick off and drag cards. **Make it one list** drops the columns.
 - **My desktop:** drag things to move them, or an edge to resize them. They snap to the desktop's icon grid.
 - **Add a component:** another calendar, a board or an icon zone.
@@ -121,7 +122,7 @@ Connect it once, from version 1.4.0 on. The command is Backlith's own program wi
   }
   ```
 
-The agent can read what's on in all your calendars, add and remove your own events, add boards, change their cards, change how the calendar looks, and add a timetable. It can't move your icons, remove a board or a calendar, or see your calendar links. Backlith has to be running, with its planner closed: while the planner is open, an agent can only read. If the agent loses Backlith after an update, restart the agent's app.
+The agent can read what's on in all your calendars, add a timetable, change its events and your own, add boards, change their cards, and change how the calendar looks. It can't move your icons, remove a board or a calendar, or see your calendar links. Backlith has to be running, with its planner closed: while the planner is open, an agent can only read. If the agent loses Backlith after an update, restart the agent's app.
 
 A chatbot on a website can't reach programs on your PC. For a timetable, it can still write one for you to paste: planner › Add a component › Calendar › "A photo, PDF or web page".
 
@@ -160,7 +161,7 @@ No, and neither can a board. They're part of the wallpaper, a plain picture. Cli
 At the time you chose, as a Windows notification, for events you added in Backlith. Backlith has to be running, which it is from when you sign in, unless you turned that off. If the PC was off or asleep, the reminder shows when it's back, up to a day late. Your notification settings in Windows apply to them. Google and Outlook send their own reminders for their events.
 
 **Do events I add in Backlith go to my Google or Outlook calendar?**
-No. Backlith only reads those calendars, through their links. Events you add go into Backlith's own "My events" calendar, on this computer.
+No. Backlith only reads those calendars, through their links, so their events are changed in Google or Outlook. Events you add go into Backlith's own "My events" calendar, or into a timetable you added, on this computer.
 
 **What happens if I change the wallpaper myself?**
 Backlith notices at its next redraw and pauses, instead of changing it back. Untick **Pause** in the tray to bring the calendar back.
@@ -179,7 +180,7 @@ Not yet. Windows comes first; Ubuntu may follow.
 - The main screen only.
 - One calendar component at most, showing all your calendars. Boards and icon zones: as many as fit.
 - Calendars come from ICS links or uploaded files; signing in with Google or Microsoft isn't there yet.
-- A repeating event is changed or deleted as a whole: a single repeat can't be moved or skipped.
+- Events from a calendar link or an `.ics` file can only be changed where they come from. Timetables in Backlith's own format can be changed in the planner.
 - A board is one list or three columns. The columns can be renamed, but not added to or removed one by one.
 - The installers are unsigned.
 - The interface is in English.

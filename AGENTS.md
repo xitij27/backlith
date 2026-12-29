@@ -4,7 +4,7 @@ A Windows desktop background that's actually useful: it holds tools. The first s
 
 ## Read first
 
-`docs/decisions.md` holds the research, what the author has said, the decisions and the open questions. Read it before working on the project. The design is `docs/superpowers/specs/2026-11-22-backlith-v1-design.md`; the plans are in `docs/superpowers/plans/`. Plan 1 (everything testable on Ubuntu) and plan 2 (the Windows parts) are built; plan 3 (the feature audit's recommendations, see `docs/feature-audit.md`) is not started, but the author chose boards as its second tool, and those are built (see "A planner, not only a timetable" in `docs/decisions.md`).
+`docs/decisions.md` holds the research, what the author has said, the decisions and the open questions. Read it before working on the project. The design is `docs/superpowers/specs/2026-11-22-backlith-v1-design.md`; the plans are in `docs/superpowers/plans/`. Plan 1 (everything testable on Ubuntu) and plan 2 (the Windows parts) are built; plan 3 (the feature audit's recommendations, see `docs/feature-audit.md`) is not started, but the author chose boards as its second tool, and those are built (see "A planner, not only a timetable" in `docs/decisions.md`). Plan 4 (`docs/superpowers/plans/2026-12-29-night-shift.md`) is the work begun on 29 December 2026, on the branch `next`; its top says where it stands.
 
 The author develops on Ubuntu and only wants the app run on Windows: don't launch it on Ubuntu to check it, use the tests and builds (see `README.md`).
 

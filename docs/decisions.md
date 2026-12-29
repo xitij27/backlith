@@ -1488,6 +1488,33 @@ Found out:
 
 Checked: 182 interface tests (18 new). 29 deliberate faults, of which the tests noticed 27; the focus one above shows only in a browser, and a shaky click on a card can't move it anyway. In Chromium, with a real mouse, keyboard and finger on made-up data: 29 new checks of all this, the 25 tasks and 25 drags, and double-clicks at four speeds on thirteen things. axe-core in 24 states, light and dark, without a finding; 1,494 texts at 4.5:1 or more; 542 controls at least 44 px high to a finger; pictures in light, dark, a contrast theme and at 900×600. No change to the core or the wallpaper. **Not yet run on Windows.**
 
+## Events of a timetable can be changed (29 December 2026)
+
+The author, going to sleep: "yes, you can't change events from a timetable you added, like your university one, by clicking on them. That needs more work in the event box. Make it flexible. Also look at the other ways with which we can improve our product. If you need ideas, look at other similar productivity tools and see what can be done. I am going to sleep so you need to keep working. If you run out of 5 hour session limit then find a way to come back ON once it resets. But keep working and iterating on improving the product", and later "also remember to update the README along the way". The plan for the night, with what is done and what isn't, is `docs/superpowers/plans/2026-12-29-night-shift.md`. All of it is on the branch `next`, on top of `simpler`; nothing is merged, pushed or released.
+
+Built:
+- **The planner gets every event of the calendars kept in Backlith's own format,** as `PlannerState.events`, together with the week drawn from them, and saves a calendar's events back whole: the file's name and time zone and every field stay (`save_planned_events`, tested with a timetable that uses all of the format).
+- **A drawn event carries which one of its file it is and the day it stands for** (`EventRef`), with a version that goes up with every change to a file. The planner opens nothing while the week and the events are of different versions, so it can't open the wrong one. Before, an event was found by its title and time.
+- **The format got looser and stays version 1:** `until` can be left out with `days`, `every` and `skip` go with `repeat` too, and there is `yearly`. An older Backlith can't read a file that uses these, and shows that calendar as empty; updates only go forward.
+- **"Only this one" is a day left out (`skip`) plus an event of its own;** "this and later" ends the series the day before and starts another. Both are plain events of the format, so nothing new is stored. `change` in `events.ts` does it, tested on some 400 combinations for two rules: the day it was moved to is there, and no other day is lost.
+- **The event box** (see `DESIGN.md`), all-day events by a press over the hours, places beside the times, and the same freedom for AI agents.
+
+Rulings (Claude):
+- **A drag moves only the one that was dragged,** and the note offers "Move all". What someone sees move is that one; it is also the smaller mistake. This replaces "a dragged event takes all its repeats along" from the day before.
+- **The box asks when it is saved, not before,** as Google Calendar and Outlook do. A click elsewhere asks too; a second one takes the answer that changes least.
+- **When it repeats can only be changed for this and later ones, or all.** One day has no weekdays.
+- **Moving a lecture from Thursday to Friday for all of them swaps the weekday** and leaves the term's first and last day alone.
+- **A trip is a daily all-day event with a last day.** It opens, moves and goes as one, so the format needs nothing new.
+- **A place shows only where it fits whole beside or under the time,** and never when it is a link.
+- **"My events" is no longer sorted when saved,** as an event's place in its file is how it is found. Lists are sorted where they are shown.
+- **A file of events that can't be read is kept aside** (`….json.damaged-<time>`) when new ones are saved, not written over.
+
+Found out:
+- **An empty date is a normal step while one is typed.** Typing "01" over a month passes through "0", for which a date field reports nothing. Putting the old date back then, as the first version did, ends the typing. Only a real browser shows it.
+- A date field in Chromium takes a Tab stop for its day, month and year each, and one for the little calendar.
+
+Checked: 208 Rust tests and 211 interface tests; in Chromium 35 habits, 25 tasks, 54 pages with axe-core without a finding, 1,720 texts at 4.5:1 or more and 667 controls at least 44 px to a finger. **Not yet run on Windows.**
+
 ## Sources
 
 - MCP, read 28 December 2026: https://modelcontextprotocol.io/specification/2026-07-28/changelog, https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning, https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio, https://modelcontextprotocol.io/specification/2026-07-28/server/tools. Connecting it: https://code.claude.com/docs/en/mcp-quickstart, https://modelcontextprotocol.io/docs/develop/connect-local-servers

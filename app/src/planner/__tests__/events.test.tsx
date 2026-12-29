@@ -387,7 +387,7 @@ describe("an added timetable", () => {
     expect([field("From"), field("Until")].map((f) => (f as HTMLInputElement).value)).toEqual(["2026-10-19", "2027-02-12"]);
     expect(field("Repeats")).toHaveDisplayValue("Every week");
     const on = within(box()).getByRole("group", { name: "On" });
-    expect(within(on).getAllByRole("button", { pressed: true }).map((b) => b.getAttribute("aria-label"))).toEqual(["Monday", "Thursday"]);
+    expect(within(on).getAllByRole("button", { pressed: true }).map((b) => b.textContent)).toEqual(["Monday", "Thursday"]);
     expect(within(box()).getByRole("group", { name: "Not on" })).toHaveTextContent("21 Dec – 3 Jan");
     const line = box().querySelector("details")!;
     expect(line).not.toHaveAttribute("open");
@@ -545,9 +545,11 @@ describe("an all-day event", () => {
     expect(within(box()).queryByLabelText("Starts")).toBeNull();
     expect([field("Day"), field("Last day")].map((f) => (f as HTMLInputElement).value)).toEqual(["2026-11-27", "2026-11-27"]);
     set("Title", "Conference");
-    // On the way to a year, a date is a very old one, and it isn't taken away.
-    set("Last day", "0002-11-29");
-    expect(field("Last day")).toHaveValue("0002-11-29");
+    // While it is typed, a date is empty and then a very old one, and it is left alone.
+    for (const onTheWay of ["", "0002-11-29"]) {
+      set("Last day", onTheWay);
+      expect(field("Last day")).toHaveValue(onTheWay);
+    }
     set("Last day", "2026-11-29");
     enter();
     await waitFor(() => expect(saved(core)).toEqual([{ title: "Conference", date: "2026-11-27", start: "", end: "", repeat: "daily", until: "2026-11-29" }]));

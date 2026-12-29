@@ -20,7 +20,7 @@ And a little later: "also remember to update the README along the way".
 
 ## Where things stand
 
-Nothing built yet. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
+Step 1 is done (commits "Every event of an added timetable can be changed…" and the one after it). Next: step 2. The wake-up is a job in the session's own scheduler, every half hour, only while the session is idle.
 
 ## Steps
 
@@ -28,14 +28,14 @@ Nothing built yet. The wake-up is a job in the session's own scheduler, every ha
 
 The format (`schemas/schedule-v1.json`) already knows weekdays, first and last day, every other week, days left out, places, notes and all-day events. The planner's box knows none of these, and the core hands it only "My events".
 
-- [ ] **The format, a little looser, still version 1:** `until` may be left out with `days` (it then goes on for good), `every` and `skip` also go with `repeat`, and `repeat` can be `yearly`. Checker, schema, prompt and tests together.
-- [ ] **The core says which event a drawn one is:** its place in its file and the day it stands for, so nothing has to be found by title and time. Works for a timetable in another time zone too.
-- [ ] **All of a timetable's events reach the planner and are saved back** with everything they had, the file's name and time zone included. One undo step can hold more than one calendar.
-- [ ] **The box:** title, day and times as now; all day or a deadline; repeats (every day, weekday, week, other week, month, year) on any weekdays, from and until; place; reminder; notes; which calendar it is in. What an event has is in sight, the rest behind one line.
-- [ ] **One of many:** a change, a drag or a delete of a repeating event is for only this one, this one and later, or all. Apple, Google and Outlook ask the same.
-- [ ] **All-day events** can be clicked and added on the calendar.
-- [ ] **Places show** on the calendar and the wallpaper: a timetable's rooms were read but never drawn.
-- [ ] **AI agents** can change timetables with the same freedom.
+- [x] **The format, a little looser, still version 1:** `until` may be left out with `days` (it then goes on for good), `every` and `skip` also go with `repeat`, and `repeat` can be `yearly`. Checker, schema, prompt and tests together.
+- [x] **The core says which event a drawn one is:** its place in its file and the day it stands for, so nothing has to be found by title and time. Works for a timetable in another time zone too.
+- [x] **All of a timetable's events reach the planner and are saved back** with everything they had, the file's name and time zone included. One undo step can hold more than one calendar.
+- [x] **The box:** title, day and times as now; all day or a deadline; repeats (every day, weekday, week, other week, month, year) on any weekdays, from and until; place; reminder; notes; which calendar it is in. What an event has is in sight, the rest behind one line.
+- [x] **One of many:** a change, a drag or a delete of a repeating event is for only this one, this one and later, or all. Apple, Google and Outlook ask the same.
+- [x] **All-day events** can be clicked and added on the calendar.
+- [x] **Places show** on the calendar and the wallpaper: a timetable's rooms were read but never drawn.
+- [x] **AI agents** can change timetables with the same freedom.
 
 ### 2. An added calendar file (.ics) can be changed too
 

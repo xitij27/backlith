@@ -81,8 +81,8 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
   const [day, setDay] = useState(draft.on);
   const [calendar, setCalendar] = useState(draft.calendar);
   const [kind, setKind] = useState<Kind>(kindOf(draft.event));
-  /** An all-day event's last day as it is typed: on the way to a year, a date is a very old one. */
-  const [last, setLast] = useState(isStay(draft.event) ? draft.event.until! : "");
+  /** An all-day event's last day as it is typed, once it was: on the way there it is empty or a very old one, and putting another in its place would end the typing. */
+  const [last, setLast] = useState(isStay(draft.event) ? draft.event.until! : null);
   /** What it had when it was opened stays in sight; the rest stays behind the line, also once it is filled in. */
   const [has] = useState<Extra[]>(() => {
     const { repeat, location, remind, notes } = draft.event;
@@ -253,11 +253,15 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
         </Row>
         {event.repeat === "weekly" && (
           <div className="weekdays" role="group" aria-label="On">
-            {DAYS.map((d, i) => (
-              <button key={d} type="button" aria-pressed={days.includes(d)} aria-label={new Intl.DateTimeFormat("en", { weekday: "long" }).format(parseDate(`2026-11-${23 + i}`))} onClick={() => pressDay(d)}>
-                {d[0].toUpperCase() + d[1]}
-              </button>
-            ))}
+            {DAYS.map((d, i) => {
+              const name = new Intl.DateTimeFormat("en", { weekday: "long" }).format(parseDate(`2026-11-${23 + i}`));
+              return (
+                <button key={d} type="button" aria-pressed={days.includes(d)} onClick={() => pressDay(d)}>
+                  {name.slice(0, 2)}
+                  <span className="rest">{name.slice(2)}</span>
+                </button>
+              );
+            })}
           </div>
         )}
         {event.repeat && !stay && (
@@ -368,7 +372,7 @@ export function EventCard({ draft, calendars, locale, problem, onChange, onSave,
               type="date"
               className="field"
               min={day}
-              value={last || day}
+              value={last ?? day}
               onChange={(e) => {
                 setLast(e.target.value);
                 change(e.target.value > day ? { repeat: "daily", until: e.target.value } : { repeat: undefined, until: undefined });

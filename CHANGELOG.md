@@ -2,13 +2,21 @@
 
 Backlith's versions. 1.0.0 is the first release for Windows. Versions before it are milestones on the way. 0.1.0 to 0.3.0 were named afterwards and have no git tags, because their files still said 0.1.0; tags start at v0.4.0. The full story is in `docs/decisions.md`.
 
-## Not released yet — a quieter window
+## Not released yet — events you can change, and a quieter window
+
+- **Click any event of a timetable you added to change it,** such as a lecture's room or time. Until now only events added in the planner could be changed.
+- **Only this one, this and later, or all of them.** Changing, moving or deleting an event that repeats asks which you mean. A drag moves only the one you dragged, and the note offers to move them all.
+- **An event can have much more:** all day or over several days, any weekdays, every other week, every year, a first and a last day, days left out, a place, notes, more reminders, and the calendar it belongs to. What it has is in sight, and the rest is behind one line.
+- **Places show on the wallpaper,** beside the time where there is room: a lecture's room, for example. Links to online meetings don't.
+- **Press over the hours of a day** to add an event that lasts all day.
+- AI agents can change the events of a timetable, too, and cancel or move one day of an event that repeats.
+- In Backlith's [schedule format](schemas/), `days` can go on without `until`, `every` and `skip` also go with `repeat`, and `repeat` can be `yearly`. Files made before stay as they are.
 
 - **Much less on the screen at once.** Around the open calendar there are 12 things to press instead of 20, and 19 words instead of 63. The list on the left is all that is always there.
 - **The red light behind the screen is gone,** and so are the frame, the floor and the line of help. The window has one calm background, in light and in dark.
 - **An × beside a name takes it off your desktop,** and Undo brings it back. There is no "Remove from desktop" to look for any more.
 - **To rename a board or an icon zone, click its name in the list once more,** as in a Windows folder. F2 and Delete work there too.
-- **Your own events can be dragged:** to another time or day, or by the lower edge to make them longer or shorter. And when you change when one starts, its end goes along.
+- **Events can be dragged:** to another time or day, or by the lower edge to make them longer or shorter. And when you change when one starts, its end goes along.
 - **A double-click does what a click does.** On an event it opened the box and closed it again, and on a card's × it deleted the next card too.
 - **Your calendars are ticked on and off** by a box in their own colour. Click a name to change it or its colour; the × beside it removes the calendar.
 - **Options open when you ask for them.** The open calendar has "Options" in its row: which calendars show, the style and the days. A board turns into one list, or back, with a button beside its name.

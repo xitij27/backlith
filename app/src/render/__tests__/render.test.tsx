@@ -176,6 +176,36 @@ test("a tall event's title wraps over the lines its height has room for", () => 
   }
 });
 
+test("an event says where it is beside its time, unless that is only a link or titles are hidden", () => {
+  const at = (style: CalendarStyle, location: string, extra = {}) => {
+    const input = withCalendar(style, extra);
+    // Wednesday's lecture, an hour and a half long.
+    const lecture = input.week.days[2].events.find((e) => e.title === "Lecture · Databases")!;
+    lecture.location = location;
+    const { container, unmount } = render(<Wallpaper input={input} locale="en-GB" />);
+    const block = container.querySelector<HTMLElement>('[data-start="600"][data-end="690"]')!.textContent;
+    unmount();
+    return block;
+  };
+  for (const style of ["timeGrid", "dayStacks"] as const) {
+    expect(at(style, " Room A1,\n2nd floor ")).toContain("10:00 – 11:30Room A1, 2nd floor");
+    expect(at(style, "https://teams.example.com/l/meetup-join/19%3a")).not.toContain("http");
+    expect(at(style, "Room A1", { showTitles: false })).not.toContain("Room");
+  }
+});
+
+test("a drawn event says which one of its calendar's own file it is", () => {
+  const input = withCalendar("timeGrid");
+  const day = input.week.days[3];
+  day.events[0].event = { index: 4, date: "2026-11-26" };
+  day.allDay = [{ calendarId: "uni", title: "Holiday", event: { index: 0, date: "2026-11-26" } }];
+  const { container } = render(<Wallpaper input={input} locale="en-GB" />);
+  expect([...container.querySelectorAll("[data-event]")].map((e) => [e.getAttribute("data-title"), e.getAttribute("data-event")])).toEqual([
+    ["Holiday", "0 2026-11-26"],
+    [day.events[0].title, "4 2026-11-26"],
+  ]);
+});
+
 test("a zone label shrinks to fit a narrow zone", () => {
   expect(labelFontPx(300, "Downloads")).toBe(12);
   const narrow = labelFontPx(67, "Downloads"); // a 100 px zone at 150%

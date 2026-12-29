@@ -33,8 +33,11 @@ Before you start: note the Windows version and system type (Settings › System 
 - [ ] Open the calendar and add an event two minutes from now that reminds you "At the time". **Expect:** as that minute starts, a Windows notification with the title and "Now", which stays until you press Snooze or Dismiss. Snooze brings it back.
 - [ ] Add one that repeats every day with a reminder a few minutes from now, quit Backlith from the tray, wait until it has passed, and start Backlith. **Expect:** the reminder shows with "… minutes ago", once; quitting and starting again doesn't repeat it.
 - [ ] Drag one of your own events to another day and time, then its lower edge down, by mouse and, on a touchscreen, by finger. **Expect:** the pointer says beforehand what it will do, the new time shows as you drag, and the wallpaper follows. Undo puts it back.
+- [ ] Click a lecture of an added timetable, change its room, and choose "Only …". **Expect:** the wallpaper shows the new room on that day only. Change it again for all of them, then Undo twice.
+- [ ] Press over the hours of a day and add a trip of three days. **Expect:** it shows on all three, on the wallpaper too, and opens as one.
+- [ ] In the event's box, type a day, a last day and a time by keyboard, over what is there. **Expect:** every digit lands where it should, in your Windows date format.
 - [ ] Double-click an event, an empty hour, "New event", and a card's ×. **Expect:** the same as a single click: the box stays open, and one card goes, not two. Try it with a slower double-click set in Windows too.
-- [ ] Click a later repeat of that event. **Expect:** the box shows its first day; "Delete every repeat" removes them all, and Undo brings them back.
+- [ ] Click a later repeat of that event. **Expect:** the box shows that day, and deleting asks which: only that one, that one and later, or all of them. Undo brings them back.
 - [ ] Add three boards, and give each a name and a card. **Expect:** they sit under each other beside the calendar, on the wallpaper too, with their cards, and the icons stay out of them.
 - [ ] Open a board, type three cards, tick one off and drag another by mouse and, on a touchscreen, by finger. **Expect:** the wallpaper follows within seconds.
 - [ ] Make it one list, beside the board's name. **Expect:** on the wallpaper too, the cards stand right under the board's name, without "To do". A card that is ticked off goes, and Undo brings it back.

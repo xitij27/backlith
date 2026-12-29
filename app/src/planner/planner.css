@@ -1053,6 +1053,10 @@ ul:has(.source) + .btn {
   background: var(--fill);
   color: var(--text-2);
 }
+/* The rest of a day's name is only there to be read out. */
+.weekdays .rest {
+  font-size: 0;
+}
 .weekdays button:hover {
   background: var(--fill-press);
 }
@@ -1453,6 +1457,8 @@ span.tick::before {
   .field,
   .source > .name,
   .name-field,
+  .weekdays button,
+  .sentence,
   .event-title,
   .board-name,
   .column-name,
