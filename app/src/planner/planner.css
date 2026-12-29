@@ -1281,6 +1281,38 @@ span.tick::before {
 .column[data-done] .card-face {
   opacity: var(--dim);
 }
+.card-edit {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+}
+.card-edit .card-text {
+  width: 100%;
+}
+.card-face .caption[data-late] {
+  color: var(--mark);
+}
+/* The day a card is due. The date field lies unseen under the button, for its list of days to open there. */
+.due {
+  position: relative;
+  margin: -8px 0 6px -14px;
+}
+.due .btn {
+  min-height: 30px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.due[data-said] .btn {
+  color: var(--mark);
+}
+.due input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
 .card-text {
   margin: 0;
   border: 0;

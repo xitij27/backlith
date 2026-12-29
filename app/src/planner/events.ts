@@ -7,7 +7,9 @@
 // later ones, or all.
 import type { CalendarSource } from "../generated/CalendarSource";
 import type { PlannedEvent } from "../generated/PlannedEvent";
-import { dayOfMonth, formatTime, parseDate, weekdayShort } from "../render/format";
+import { dayOfMonth, daysBetween, formatTime, isoDate, parseDate, weekdayShort } from "../render/format";
+
+export { daysBetween, isoDate };
 
 /** The file that marks the "My events" calendar: MY_EVENTS_FILE in app/src-tauri/src/core.rs. */
 export const MY_EVENTS_FILE = "my-events.json";
@@ -24,15 +26,12 @@ export const toMinute = (time: string) => {
   const [h, m] = time.split(":").map(Number);
   return h * 60 + m;
 };
-export const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 /** `date` as it is `days` later, or earlier. */
 export function addDays(date: string, days: number): string {
   const d = parseDate(date);
   d.setDate(d.getDate() + days);
   return isoDate(d);
 }
-/** How many days `to` is after `from`. Rounded, as a day of a clock change has an hour more or less. */
-export const daysBetween = (from: string, to: string) => Math.round((parseDate(to).getTime() - parseDate(from).getTime()) / 86_400_000);
 export const isDue = (e: PlannedEvent) => e.start !== "" && e.start === e.end;
 
 export const isAllDay = (e: PlannedEvent) => e.start === "" && e.end === "";

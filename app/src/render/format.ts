@@ -29,6 +29,27 @@ export function parseDate(iso: string): Date {
   return new Date(y, m - 1, d);
 }
 
+export function isoDate(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** How many days `to` is after `from`. Rounded, as a day of a clock change has an hour more or less. */
+export const daysBetween = (from: string, to: string) => Math.round((parseDate(to).getTime() - parseDate(from).getTime()) / 86_400_000);
+
+/** What a card says, and the day it is due when its text ends in that: "Report (due 2027-01-08)". So a card is still plain text, for an older Backlith and for AI agents too. */
+export function readCard(card: string): { text: string; due: string } {
+  const [, text, due] = /^(.*\S)\s*\(due (\d{4}-\d{2}-\d{2})\)$/s.exec(card) ?? [];
+  return due && isoDate(parseDate(due)) === due ? { text, due } : { text: card, due: "" };
+}
+
+/** When something is due, in a word: "Today", "Fri", "12 Feb". */
+export function dueLabel(due: string, locale?: string): { when: string; late: boolean } {
+  const days = daysBetween(isoDate(new Date()), due);
+  const named = { [-1]: "Yesterday", 0: "Today", 1: "Tomorrow" }[days];
+  return { when: named ?? (days > 0 && days < 7 ? weekdayShort(due, locale) : new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(parseDate(due))), late: days < 0 };
+}
+
 export function weekdayShort(iso: string, locale?: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: "short" }).format(parseDate(iso));
 }

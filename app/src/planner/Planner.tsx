@@ -367,9 +367,15 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
     if (!hit) return newEvent(date, start, end, at, allDay);
     const mineThere = drawn(hit);
     if (mineThere) return openEvent({ ...mineThere, beside: at });
-    if (hit.event) return;
+    if (hit.event || openBoardOf(hit.calendarId)) return;
     // At another calendar's deadline, the new event gets the usual hour rather than becoming a deadline too.
     sayWhose(hit, allDay, [{ label: "Add my own here", run: () => newEvent(date, allDay ? null : hit.start, !allDay && hit.end > hit.start ? Math.min(LAST_MINUTE, hit.end) : null, at, allDay) }]);
+  };
+  /** What is due on a day can be a card: then its board opens. */
+  const openBoardOf = (id: string) => {
+    const board = layout.items.some((i) => i.id === id);
+    if (board) show(id);
+    return board;
   };
   /** Of an event Backlith only reads: where it is from, and how it can be changed. */
   const sayWhose = ({ calendarId, title, start, end }: Hit, allDay: boolean, actions?: Toast["actions"]) => {
@@ -382,6 +388,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
   const openShown = (e: ComingEvent, beside: Draft["beside"]) => {
     const found = own(e);
     if (found) return openEvent({ ...found, beside });
+    if (openBoardOf(e.calendarId)) return;
     sayWhose({ ...e, start: e.startMinute ?? 0, end: e.endMinute ?? 0, allDay: e.startMinute === null }, e.startMinute === null);
   };
   const stopCounting = async (e: ComingEvent) => {
@@ -618,6 +625,7 @@ export function Planner({ api = realApi, locale }: { api?: Api; locale?: string 
         key={openBoard.id}
         board={openBoard.item}
         isNew={fresh === openBoard.id}
+        locale={locale}
         onChange={(board, key, said) => {
           desk.edit(withItem(desk.layout!, openBoard.id, { ...board, kind: "board" }), key && `${openBoard.id} ${key}`);
           if (said) say(said, true);

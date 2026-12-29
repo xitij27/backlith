@@ -43,6 +43,7 @@ Before you start: note the Windows version and system type (Settings › System 
 - [ ] Click a later repeat of that event. **Expect:** the box shows that day, and deleting asks which: only that one, that one and later, or all of them. Undo brings them back.
 - [ ] Add three boards, and give each a name and a card. **Expect:** they sit under each other beside the calendar, on the wallpaper too, with their cards, and the icons stay out of them.
 - [ ] Open a board, type three cards, tick one off and drag another by mouse and, on a touchscreen, by finger. **Expect:** the wallpaper follows within seconds.
+- [ ] Add a card "Write the report by" and then today's weekday, click another card and press "Due date", and pick yesterday. **Expect:** Windows' list of days opens under the button and the card stays open meanwhile; on the wallpaper one says "Today" and the other "Yesterday" in red, and the first one stands over today on the calendar. A click on it there opens its board.
 - [ ] Make it one list, beside the board's name. **Expect:** on the wallpaper too, the cards stand right under the board's name, without "To do". A card that is ticked off goes, and Undo brings it back.
 
 - [ ] Add Up next with an event two minutes from now. **Expect:** it stands under "Next" with its time and place, and as that minute starts, under "Now" with "Until …", within a minute and without touching anything.

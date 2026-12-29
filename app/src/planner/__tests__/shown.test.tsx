@@ -96,6 +96,17 @@ test("a countdown shows deadlines by itself, and the cross takes a date off it b
   await waitFor(() => expect(saved(core)[2]).toEqual(EXAM));
 });
 
+test("a card that is due counts too, and opens its board", async () => {
+  const state = desktop({ kind: "countdown" }, [ESSAY]);
+  state.settings.layout.items.push({ id: "home", rect: { x: 0.8, y: 0.9, w: 0.2, h: 0.1 }, item: { kind: "board", name: "House", columns: [{ name: "To do", cards: ["Rent (due 2026-12-01)"] }] } });
+  await setup(state, "Countdown");
+  expect(lines()).toEqual(["2 days EssayFri 27 Nov, 17:00", "6 days RentTue 1 Dec"]);
+  // Its day is changed on its board, not here.
+  expect(screen.queryByRole("button", { name: "Don't count down to Rent" })).toBeNull();
+  fireEvent.click(line("Rent"));
+  expect(await screen.findByLabelText("Board name")).toHaveValue("House");
+});
+
 test("the event box offers the countdown only when there is one on the desktop", async () => {
   await setup(desktop({ kind: "upNext" }, [CLIMBING]), "Up next");
   fireEvent.click(line("Climbing"));

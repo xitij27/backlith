@@ -45,7 +45,7 @@ export function Wallpaper({ input, baseImageUrl, locale }: { input: RenderInput;
           case "iconZone":
             return <ZonePanel key={item.id} id={item.id} name={item.item.name} box={b} />;
           case "board":
-            return <BoardBlock key={item.id} id={item.id} board={item.item} box={b} />;
+            return <BoardBlock key={item.id} id={item.id} board={item.item} box={b} locale={locale} />;
           case "calendar":
             return <CalendarBlock key={item.id} settings={item.item} week={input.week} calendars={input.calendars} box={b} locale={locale} />;
           case "upNext":

@@ -11,7 +11,8 @@ import type { PlannerState } from "../../generated/PlannerState";
 import type { RenderInput } from "../../generated/RenderInput";
 import type { WeekView } from "../../generated/WeekView";
 import mockup from "../../render/__tests__/mockup-week.json";
-import { addDays, countsByItself, happensOn, isAllDay, isMine, MY_EVENTS_FILE, toMinute } from "../events";
+import { readCard } from "../../render/format";
+import { addDays, countsByItself, daysBetween, happensOn, isAllDay, isMine, MY_EVENTS_FILE, toMinute } from "../events";
 
 const input = mockup as unknown as RenderInput;
 
@@ -75,7 +76,7 @@ export function withEvents(state: PlannerState, id: string, name: string, events
 }
 
 /** The fixture's week with the events of Backlith's own calendars drawn into it, as the core does. */
-function drawnWeek({ week, events: lists }: PlannerState): WeekView {
+function drawnWeek({ week, events: lists, settings }: PlannerState): WeekView {
   const drawn = structuredClone(week);
   for (const { calendarId, events } of lists) {
     for (const [index, e] of events.entries()) {
@@ -86,9 +87,16 @@ function drawnWeek({ week, events: lists }: PlannerState): WeekView {
       }
     }
   }
+  for (const { board, text, due } of dueCards(settings.layout)) drawn.days.find((d) => d.date === due)?.allDay.push({ calendarId: board, title: text });
   for (const day of drawn.days) day.events.sort((a, b) => a.startMinute - b.startMinute);
   return drawn;
 }
+
+/** The cards that are due and not done. */
+const dueCards = (layout: Layout) =>
+  layout.items.flatMap(({ id, item }) =>
+    item.kind !== "board" ? [] : item.columns.slice(0, Math.max(1, item.columns.length - 1)).flatMap((c) => c.cards.map((card) => ({ board: id, ...readCard(card) })).filter((c) => c.due !== "")),
+  );
 
 /** What Up next and Countdown show of that week, as the core works it out. */
 function shownEvents(state: PlannerState, week: WeekView): Pick<PlannerState, "coming" | "counted"> {
@@ -108,7 +116,8 @@ function shownEvents(state: PlannerState, week: WeekView): Pick<PlannerState, "c
       return [];
     }),
   );
-  return { coming, counted: counted.sort((a, b) => a.inDays - b.inDays) };
+  const cards = dueCards(state.settings.layout).map(({ board, text, due }) => ({ calendarId: board, title: text, location: null, date: due, inDays: daysBetween(today, due), startMinute: null, endMinute: null, now: false }));
+  return { coming, counted: [...counted, ...cards.filter((c) => c.inDays >= 0)].sort((a, b) => a.inDays - b.inDays) };
 }
 
 /** A stand-in for the core. It keeps what it is given, and draws the wallpaper at once; `calls` are its changes to the desktop, in order. `planned` is what "My events" holds. */

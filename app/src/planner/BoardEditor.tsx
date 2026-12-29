@@ -4,51 +4,75 @@
 // or a card in place, tick a card off, or drag it to where it belongs. By
 // keyboard, Alt and the arrow keys move a card. As one list it has no column
 // names, and a card that is ticked off goes. The button beside its name turns
-// it into one, or back into columns.
+// it into one, or back into columns. A card that ends in "by Friday" is due then.
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import type { BoardSettings } from "../generated/BoardSettings";
+import { dueLabel, isoDate, readCard } from "../render/format";
 import { addCard, asColumns, asList, isDone, isList, moveCard, setCard, tickCard, type CardSpot } from "./cards";
+import { readDue } from "./typed";
 import { GLYPH, Icon } from "./ui";
 import { CLICK_PX } from "./usePointerDrag";
 
-/** A card being typed. Enter or leaving it saves; Escape doesn't. A new one stays open after Enter, for the next. `byKey` tells that the focus is still here. */
-function CardText({ text, label, onSave, onDone }: { text: string; label: string; onSave: (text: string) => void; onDone: (byKey: boolean) => void }) {
-  const [value, setValue] = useState(text);
+/** A card being typed, and the day it is due. Enter or leaving it saves; Escape doesn't. A new one stays open after Enter, for the next. `byKey` tells that the focus is still here. */
+function CardText({ card, label, locale, onSave, onDone }: { card: string; label: string; locale?: string; onSave: (card: string) => void; onDone: (byKey: boolean) => void }) {
+  const was = readCard(card);
+  const [value, setValue] = useState(was.text);
+  const [picked, setPicked] = useState(was.due);
+  const typed = readDue(value.trim(), isoDate(new Date()));
+  const due = typed.due || picked;
+  const picker = useRef<HTMLInputElement>(null);
   /** Escape takes the field away, which also leaves it: that must not save. */
   const over = useRef(false);
+  const save = () => {
+    const next = typed.text && due ? `${typed.text} (due ${due})` : typed.text;
+    if (next !== card) onSave(next);
+  };
   return (
-    <textarea
-      className="card-text"
-      aria-label={label}
-      placeholder="What needs doing?"
-      rows={1}
-      autoFocus
-      value={value}
-      onFocus={(e) => e.target.setSelectionRange(value.length, value.length)}
-      onChange={(e) => setValue(e.target.value.replace(/\n/g, " "))}
+    <div
+      className="card-edit"
       onKeyDown={(e) => {
         // On keyboards for Japanese, for example, Enter also picks a word.
         if (e.nativeEvent.isComposing) return;
-        if (e.key === "Enter") {
+        if (e.key === "Enter" && e.target instanceof HTMLTextAreaElement) {
           e.preventDefault();
-          if (value.trim() !== text) onSave(value.trim());
-          if (text === "" && value.trim() !== "") return setValue("");
+          save();
+          if (card === "" && typed.text !== "") return setValue("");
         } else if (e.key === "Escape") e.stopPropagation();
         else return;
         over.current = true;
         onDone(true);
       }}
-      onBlur={() => {
-        if (over.current) return;
-        if (value.trim() !== text) onSave(value.trim());
+      onBlur={(e) => {
+        if (over.current || e.currentTarget.contains(e.relatedTarget)) return;
+        save();
         onDone(false);
       }}
-    />
+    >
+      <textarea
+        className="card-text"
+        aria-label={label}
+        placeholder="e.g. Report by Friday"
+        rows={1}
+        autoFocus
+        value={value}
+        onFocus={(e) => e.target.setSelectionRange(value.length, value.length)}
+        onChange={(e) => setValue(e.target.value.replace(/\n/g, " "))}
+      />
+      {/* A new one gets its day by typing it, and says so as soon as that is understood. */}
+      {(card !== "" || typed.due) && (
+        <span className="due" data-said={!!typed.due || undefined}>
+          <button type="button" className="btn quiet" onClick={() => picker.current!.showPicker?.()}>
+            {due ? `Due ${dueLabel(due, locale).when}` : "Due date"}
+          </button>
+          <input ref={picker} type="date" tabIndex={-1} aria-label="Due date" value={due} onChange={(e) => (setValue(typed.text), setPicked(e.target.value))} />
+        </span>
+      )}
+    </div>
   );
 }
 
 /** `isNew`: just added, so its name is the first thing to type, and then its first card. */
-export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; isNew: boolean; /** `said` tells of cards that went, to offer them back. */ onChange: (board: BoardSettings, key?: string, said?: string) => void }) {
+export function BoardEditor({ board, isNew, locale, onChange }: { board: BoardSettings; isNew: boolean; locale?: string; /** `said` tells of cards that went, to offer them back. */ onChange: (board: BoardSettings, key?: string, said?: string) => void }) {
   const list = isList(board);
   const root = useRef<HTMLDivElement>(null);
   /** The card being typed over, or with `card` null, the column a new one is typed into. */
@@ -157,7 +181,7 @@ export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; 
       <div className="columns">
         {board.columns.map((column, c) => {
           const done = isDone(board, c);
-          const remove = (spot: CardSpot) => onChange(setCard(board, spot, ""), undefined, `Deleted “${column.cards[spot.card]}”.`);
+          const remove = (spot: CardSpot) => onChange(setCard(board, spot, ""), undefined, `Deleted “${readCard(column.cards[spot.card]).text}”.`);
           return (
             <section key={c} className="column" data-column={c} data-done={done || undefined} aria-label={list ? "Cards" : column.name}>
               {!list && (
@@ -170,8 +194,10 @@ export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; 
                 />
               )}
               <ul>
-                {column.cards.map((text, i) => {
+                {column.cards.map((card, i) => {
                   const spot = { column: c, card: i };
+                  const { text, due } = readCard(card);
+                  const day = due && !done ? dueLabel(due, locale) : null;
                   // Pressed by keyboard, a button's click counts none.
                   const handOn = (e: MouseEvent) => e.detail === 0 && (follow.current = { column: c, card: Math.min(i, column.cards.length - 2) });
                   return (
@@ -182,10 +208,15 @@ export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; 
                           <Icon glyph={GLYPH.check} />
                         </button>
                         {typing?.column === c && typing.card === i ? (
-                          <CardText text={text} label="Card" onSave={(next) => (next === "" ? remove(spot) : onChange(setCard(board, spot, next)))} onDone={(byKey) => stopTyping(byKey, spot)} />
+                          <CardText card={card} label="Card" locale={locale} onSave={(next) => (next === "" ? remove(spot) : onChange(setCard(board, spot, next)))} onDone={(byKey) => stopTyping(byKey, spot)} />
                         ) : (
                           <button type="button" className="card-face" title="Click to change it, or drag it" onClick={() => setTyping(spot)} onKeyDown={(e) => moveByKey(e, spot)}>
                             {text}
+                            {day && (
+                              <span className="caption" data-late={day.late || undefined}>
+                                {day.when}
+                              </span>
+                            )}
                           </button>
                         )}
                         <button type="button" className="card-x" aria-label={`Delete ${text}`} title="Delete" onClick={(e) => (handOn(e), remove(spot))}>
@@ -200,7 +231,7 @@ export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; 
               {typing?.column === c && typing.card === null ? (
                 <div className="card">
                   <span className="tick" aria-hidden="true" />
-                  <CardText text="" label={list ? "New card" : `New card in ${column.name}`} onSave={(text) => onChange(addCard(board, c, text))} onDone={(byKey) => stopTyping(byKey, { column: c, card: -1 })} />
+                  <CardText card="" label={list ? "New card" : `New card in ${column.name}`} locale={locale} onSave={(text) => onChange(addCard(board, c, text))} onDone={(byKey) => stopTyping(byKey, { column: c, card: -1 })} />
                 </div>
               ) : (
                 <button type="button" className="add-card" onClick={() => setTyping({ column: c, card: null })}>
@@ -215,7 +246,7 @@ export function BoardEditor({ board, isNew, onChange }: { board: BoardSettings; 
       {held && (
         <div className="card in-hand" aria-hidden="true" style={{ left: held.x, top: held.y, width: held.w }}>
           <span className="tick" />
-          <span className="card-face">{board.columns[held.from.column].cards[held.from.card]}</span>
+          <span className="card-face">{readCard(board.columns[held.from.column].cards[held.from.card]).text}</span>
         </div>
       )}
     </div>

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { readTitle } from "../typed";
+import { readDue, readTitle } from "../typed";
 
 // A Wednesday.
 const TODAY = "2026-11-25";
@@ -32,6 +32,20 @@ test.each([
   ["Dentist in 3 days 9:15", "Dentist | 2026-11-28 | 09:15-10:15"],
   ["Check-up in a month", "Check-up | 2026-12-25 | all day"],
 ])("a day and a time: %s", (text, says) => expect(read(text)).toBe(says));
+
+test.each([
+  ["Write the report by Friday", "Write the report", "2026-11-27"],
+  ["Essay due 12 Feb", "Essay", "2027-02-12"],
+  ["Essay, due on Monday.", "Essay", "2026-11-30"],
+  ["Rent (due tomorrow)", "Rent", "2026-11-26"],
+  ["Taxes by 31.5.", "Taxes", "2027-05-31"],
+  // Only "by" and "due" say that something is due.
+  ["Slides for Thursday", "Slides for Thursday", ""],
+  ["Email Sam about Friday", "Email Sam about Friday", ""],
+  ["Read the book by Sam Friday", "Read the book by Sam Friday", ""],
+  ["by Friday", "by Friday", ""],
+  ["Stand by", "Stand by", ""],
+])("a card that is due: %s", (typed, text, due) => expect(readDue(typed, TODAY)).toEqual({ text, due }));
 
 test.each([
   ["Workshop Fri 10-12", "Workshop | 2026-11-27 | 10:00-12:00"],

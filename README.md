@@ -33,7 +33,7 @@ Your wallpaper is on screen all day, and it tells you nothing. Backlith makes it
 - **Your week on the desktop.** Every calendar in one view, with today highlighted, a line for "now", and a measure of how full each day is.
 - **Three calendar styles.** Day stacks, Skyline and Time grid.
 - **As many days as you want.** This week, just today, or up to the next 31 days, which are drawn as rows of weeks.
-- **Boards for what you have going on.** One for your internship, one for the house, one for your studies: each one plain list, or columns for To do, Doing and Done. Open a board in the planner to type cards, tick them off and drag them along; the wallpaper follows straight away.
+- **Boards for what you have going on.** One for your internship, one for the house, one for your studies: each one plain list, or columns for To do, Doing and Done. Open a board in the planner to type cards, tick them off and drag them along; the wallpaper follows straight away. "Write the report by Friday" is due on Friday: it says so on the card, on the calendar and on the countdown.
 - **Up next.** What's on now and until when, what comes next and in which room, and what follows. It changes the minute something starts or ends.
 - **Countdown.** The days left to your exams, deadlines and trips. Deadlines are counted by themselves; for anything else, type "Rome on 14 Feb".
 - **Notes.** A few words to keep in sight, as large as there's room for: a goal, a shopping list, the Wi-Fi password.

@@ -6,6 +6,7 @@ Backlith's versions. 1.0.0 is the first release for Windows. Versions before it 
 
 - **Up next, a new component:** what's on now and until when, what comes next with its time and room, and what follows. It is redrawn the minute something starts or ends, not only every 5 minutes.
 - **Countdown, a new component:** the days left to your deadlines, exams and trips. Deadlines are on it by themselves. For anything else, type "Rome on 14 Feb", or switch on Countdown in an event's box; the × beside a date takes it off again.
+- **Cards can be due.** Type "Write the report by Friday", or click a card and pick a day. The day stands on the card, in red once it is late, and the card shows on your calendar that day and on the countdown, until it is done.
 - **Notes, a new component:** a heading if you want one, and your text, as large as there is room for.
 - They open, move and go like the calendar and the boards. AI agents can write notes, put up the other two, and say what to count down to.
 - In the [schedule format](schemas/), an event can have `countdown`: `true` for an exam, `false` for a deadline that shouldn't count.

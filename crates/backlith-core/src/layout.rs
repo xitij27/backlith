@@ -4,10 +4,11 @@
 //! area (the screen minus the taskbar), so a layout survives a change of
 //! resolution or scaling.
 
+use chrono::{Duration, NaiveDate, NaiveTime};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::week::WeekOptions;
+use crate::week::{Occurrence, WeekOptions};
 
 /// A rectangle in fractions (0..1) of the work area.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, TS)]
@@ -121,6 +122,35 @@ pub struct BoardColumn {
 pub struct BoardSettings {
     pub name: String,
     pub columns: Vec<BoardColumn>,
+}
+
+/// What a card says, and the day it is due when it ends in that:
+/// `Report (due 2027-01-08)`. So a card is still plain text, for an older
+/// Backlith and for AI agents too. The same as readCard in app/src/render/format.ts.
+pub fn read_card(card: &str) -> (&str, Option<NaiveDate>) {
+    let parts = card.strip_suffix(')').and_then(|c| c.rsplit_once("(due "));
+    let due = parts.and_then(|(text, day)| Some((text.trim_end(), NaiveDate::parse_from_str(day, "%Y-%m-%d").ok().filter(|_| day.len() == 10)?)));
+    match due {
+        Some((text, day)) if !text.is_empty() => (text, Some(day)),
+        _ => (card, None),
+    }
+}
+
+/// The cards that are due and not done yet, each on its day, as what lasts all
+/// day in a calendar with its board's id.
+pub fn due_cards(layout: &Layout) -> Vec<Occurrence> {
+    let mut out = Vec::new();
+    for item in &layout.items {
+        let ItemKind::Board(board) = &item.item else { continue };
+        // The last of several columns holds what's done.
+        let open = if board.columns.len() > 1 { board.columns.len() - 1 } else { 1 };
+        for card in board.columns.iter().take(open).flat_map(|c| &c.cards) {
+            let (text, Some(day)) = read_card(card) else { continue };
+            let start = day.and_time(NaiveTime::MIN);
+            out.push(Occurrence { calendar_id: item.id.clone(), title: text.to_string(), location: None, start, end: start + Duration::days(1), all_day: true, counts_as_busy: false, color: None, event: None });
+        }
+    }
+    out
 }
 
 /// A few lines of text, with a heading if they need one.
@@ -379,6 +409,24 @@ pub(crate) mod tests {
         // The work area's edges are snap points too (1032 isn't a whole number of cells).
         assert_eq!(snap_to_grid(&RectPx { x: 200, y: 100, w: 1000, h: 925 }, &WA, &GRID), RectPx { x: 200, y: 100, w: 1000, h: 932 });
         assert_eq!(snap_to_grid(&RectPx { x: 200, y: 0, w: 1000, h: 1032 }, &WA, &GRID), RectPx { x: 200, y: 0, w: 1000, h: 1032 });
+    }
+
+    #[test]
+    fn a_card_says_when_it_is_due_until_it_is_done() {
+        let day = NaiveDate::from_ymd_opt(2027, 1, 8);
+        assert_eq!(read_card("Report (due 2027-01-08)"), ("Report", day));
+        for plain in ["Report", "(due 2027-01-08)", "Report (due 2027-13-08)", "Report (due Friday)", "Report (due 2027-01-08) now", "Report (due 27-1-8)"] {
+            assert_eq!(read_card(plain), (plain, None));
+        }
+        let column = |cards: &[&str]| BoardColumn { name: String::new(), cards: cards.iter().map(|c| c.to_string()).collect() };
+        let due = |columns: Vec<BoardColumn>| {
+            let board = LayoutItem { id: "house".into(), rect: f(0.0, 0.0, 1.0, 1.0), item: ItemKind::Board(BoardSettings { name: "House".into(), columns }) };
+            due_cards(&layout(vec![board])).iter().map(|o| format!("{} {} {}", o.calendar_id, o.title, o.start.date())).collect::<Vec<_>>()
+        };
+        let cards = ["Rent (due 2027-01-01)", "Bins"];
+        assert_eq!(due(vec![column(&cards)]), ["house Rent 2027-01-01"]);
+        assert_eq!(due(vec![column(&[]), column(&cards)]), Vec::<String>::new(), "done");
+        assert_eq!(due(vec![column(&cards), column(&["Taxes (due 2027-05-31)"]), column(&cards)]), ["house Rent 2027-01-01", "house Taxes 2027-05-31"]);
     }
 
     #[test]

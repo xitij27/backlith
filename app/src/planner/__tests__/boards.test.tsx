@@ -42,6 +42,65 @@ test("cards are typed one after the other, and go onto the desktop by themselves
   expect(core.calls).toEqual(["save"]);
 });
 
+describe("a card that is due", () => {
+  beforeEach(() => vi.useFakeTimers({ now: new Date("2026-11-25T13:40"), toFake: ["Date"] }));
+  afterEach(() => vi.useRealTimers());
+  const face = (text: string) => screen.getAllByRole("button").find((b) => b.className === "card-face" && b.textContent!.startsWith(text))!;
+
+  test("says so by how it is typed, and that is told while it is", async () => {
+    const { saved } = await setup("House");
+    add("To do");
+    fireEvent.change(document.activeElement!, { target: { value: "Pay the rent by" } });
+    expect(screen.queryByText(/^Due/)).toBeNull();
+    fireEvent.change(document.activeElement!, { target: { value: "Pay the rent by Friday" } });
+    expect(screen.getByText("Due Fri")).toBeInTheDocument();
+    type("Pay the rent by Friday");
+    expect(face("Pay the rent")).toHaveTextContent("Pay the rentFri");
+    await waitFor(() => expect(saved("home")![0].cards).toEqual(["Laundry", "Pay the rent (due 2026-11-27)"]));
+  });
+
+  test("gets another day, or none, when it is changed", async () => {
+    const { saved } = await setup("House", columns(["Taxes (due 2026-11-24)", "Bins"], [], []));
+    expect(face("Taxes").querySelector("[data-late]")).toHaveTextContent("Yesterday");
+    fireEvent.click(face("Taxes"));
+    expect(screen.getByLabelText("Card")).toHaveValue("Taxes");
+    fireEvent.change(screen.getByLabelText("Due date"), { target: { value: "2026-12-18" } });
+    expect(screen.getByRole("button", { name: "Due 18 Dec" })).toBeInTheDocument();
+    // What is typed counts more than what it had.
+    type("Taxes by tomorrow");
+    await waitFor(() => expect(saved("home")![0].cards[0]).toBe("Taxes (due 2026-11-26)"));
+    fireEvent.click(face("Taxes"));
+    fireEvent.change(screen.getByLabelText("Due date"), { target: { value: "" } });
+    fireEvent.keyDown(screen.getByLabelText("Card"), { key: "Enter" });
+    await waitFor(() => expect(saved("home")![0].cards[0]).toBe("Taxes"));
+  });
+
+  test("keeps its day when its text changes, and nothing changes by looking at it", async () => {
+    const { core, saved } = await setup("House", columns(["Taxes (due 2026-12-18)"], [], []));
+    fireEvent.click(face("Taxes"));
+    type("Taxes");
+    expect(core.calls).toEqual([]);
+    fireEvent.click(face("Taxes"));
+    type("Tax return");
+    await waitFor(() => expect(saved("home")![0].cards).toEqual(["Tax return (due 2026-12-18)"]));
+  });
+
+  test("is told by its text alone when it goes, and has no day once it is done", async () => {
+    await setup("House", columns(["Taxes (due 2026-12-18)"], [], []));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Taxes" }));
+    expect(face("Taxes")).toHaveTextContent(/^Taxes$/);
+    fireEvent.click(screen.getByRole("button", { name: "Delete Taxes" }));
+    expect(screen.getByText("Deleted “Taxes”.")).toBeInTheDocument();
+  });
+
+  test("shows on the calendar, where a click opens its board", async () => {
+    await setup("House", columns(["Taxes (due 2026-11-27)"], [], []));
+    await open("Calendar");
+    drag(await within(screen.getByTestId("calendar-stage")).findByText("Taxes"), [0, 0], [0, 0]);
+    expect(await screen.findByLabelText("Board name")).toHaveValue("House");
+  });
+});
+
 test("a card left while it is typed is kept, and an empty one isn't", async () => {
   await setup("House");
   add("To do");

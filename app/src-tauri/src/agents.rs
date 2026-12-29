@@ -143,7 +143,7 @@ fn tools() -> Value {
             changes.clone(),
             json!({
                 "board": text("The board's name, from get_overview."),
-                "put": { "type": "array", "description": "Cards to add, or to move there if the board already has a card with that text.", "items": { "type": "object", "properties": { "text": text("A few words: about 40 characters show on the wallpaper."), "column": text("One of the board's columns, usually To do, Doing or Done.") }, "required": ["text", "column"] } },
+                "put": { "type": "array", "description": "Cards to add, or to move there if the board already has a card with that text.", "items": { "type": "object", "properties": { "text": text("A few words: about 40 characters show on the wallpaper. If it is due, it ends in the day: Write the report (due 2027-01-08). It then shows on the calendar and the countdown, too."), "column": text("One of the board's columns, usually To do, Doing or Done.") }, "required": ["text", "column"] } },
                 "remove": { "type": "array", "items": { "type": "string" }, "description": "The texts of cards to remove." }
             }),
             json!(["board"]),

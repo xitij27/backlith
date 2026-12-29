@@ -203,6 +203,15 @@ const WAYS: { says: string; weak?: boolean; take: (parts: string[], found: Found
 ];
 const READERS = WAYS.map((way) => ({ ...way, at: new RegExp(`(?:^|[\\s,;(]+)(?:${way.says})[\\s,.;)]*$`, "i") }));
 
+const DUE = new RegExp(`[\\s,;(]+(?:is\\s)?(?:due|by)\\s(${DATE})[\\s,.;)]*$`, "i");
+
+/** What a card says to do, and the day it says that is due: "Write the report by Friday", "Essay due 12 Feb". Without such a day, the text as it is. */
+export function readDue(text: string, today: string): { text: string; due: string } {
+  const m = DUE.exec(text);
+  const due = m && dayOf(m[1], today);
+  return due ? { text: text.slice(0, m.index).trim(), due } : { text, due: "" };
+}
+
 /** What `text` says besides its name, or null when it says nothing or has no name. */
 export function readTitle(text: string, today: string): Read | null {
   let rest = text.trim();

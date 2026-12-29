@@ -1552,6 +1552,19 @@ Rulings (Claude):
 
 Checked: some 110 examples in `typed.test.ts`, over 40 of them names that must stay names, and the typing itself in a real browser.
 
+## Cards that are due (29 December 2026)
+
+A to-do without a day it is due is half a plan, and every to-do app has one. The question was how, without turning a card into a form.
+
+Rulings (Claude):
+- **A card stays plain text and ends in the day:** `Write the report (due 2027-01-08)`. It is the way of todo.txt, made readable. So the settings' format doesn't change, an older Backlith shows it as it stands, and an AI agent can read and write it without a new field.
+- **It is typed, as with events,** but only after "by" or "due". "Slides for Thursday" and "Email Sam about Friday" are what a card is about, not when it is due; for the title of an event a bare day is nearly always the day. What is understood is said under the field at once.
+- **Or picked:** a card that is clicked has "Due date" under its text. Not one more button on every card under the pointer.
+- **A due card shows on the calendar that day, in grey, over the hours,** and on the countdown. That is where one looks for what a week holds. A click on it opens its board. It books no time. Once it is done it goes from both.
+- **Late is said on the board only,** in red. The calendar shows days, and a countdown has nothing left to count.
+- No order by day: a board is in the order it was put in.
+- No reminder yet. An event with one does that today.
+
 ## A colour for each subject (29 December 2026)
 
 Every timetable app colours each subject, and the author's semester, with work in the same file, came in one colour. An event can now have a `color` of its own in the schedule format, picked in its box, and "A colour for each subject" in a calendar's options gives all of them one.

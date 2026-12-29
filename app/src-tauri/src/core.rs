@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use backlith_core::{
-    build_week, check_schedule, coming, counted_down, day_name, decide_redraw, due_reminders, expand_schedule, first_run_layout, ics_to_schedule, llm_prompt, load_json, next_change, plan_icons, read_ics,
+    build_week, check_schedule, coming, counted_down, day_name, decide_redraw, due_cards, due_reminders, expand_schedule, first_run_layout, ics_to_schedule, llm_prompt, load_json, next_change, plan_icons, read_ics,
     same_days, save_json, secret_key, settings_version, shown_days, validate_layout, Base, BoardColumn, CalendarSource, CalendarToolSettings, ComingEvent, DateRange, DesktopIcon, IcsError,
     IconGrid, IconPlan, ItemKind, Layout, Occurrence, RectPx, RedrawDecision, RedrawState, RenderInput, Repeat, same_picture, ScheduleEvent, ScheduleFile, Settings, SettingsError, SourceKind, Times,
     UndoRecord, WeekView, When, ZoneOverflow,
@@ -413,6 +413,7 @@ impl AppCore {
             .iter()
             .filter(|s| s.enabled && (tool.calendar_ids.is_empty() || tool.calendar_ids.contains(&s.id)))
             .flat_map(|s| self.occurrences(s, &range))
+            .chain(due_cards(&state.settings.layout))
             .collect();
         WeekView { events_version: state.events_version, ..build_week(&occurrences, now, &tool.week, ahead) }
     }
@@ -425,10 +426,10 @@ impl AppCore {
         coming(on.flat_map(|s| self.occurrences(s, &week)).filter(|o| !o.all_day).collect(), now)
     }
 
-    /// What is counted down to in the calendars in Backlith's own format: in the others, nothing can say that it should be.
+    /// What is counted down to: the cards that are due, and in the calendars in Backlith's own format what says so. In the others, nothing can.
     fn counted(&self, state: &CoreState, now: NaiveDateTime) -> Vec<ComingEvent> {
         let days = state.settings.calendars.iter().filter(|s| s.enabled).filter_map(|s| Some(counted_down(&self.schedule(s)?, &s.id, self.tz, now)));
-        coming(days.flatten().collect(), now)
+        coming(days.flatten().chain(due_cards(&state.settings.layout)).collect(), now)
     }
 
     /// The file of a calendar in Backlith's own format. None for another, or when it can't be read.

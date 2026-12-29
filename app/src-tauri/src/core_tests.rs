@@ -753,6 +753,23 @@ fn countdown_shows_the_days_to_deadlines_and_to_what_says_so() {
 }
 
 #[test]
+fn a_card_that_is_due_shows_on_the_calendar_and_the_countdown_until_it_is_done() {
+    let e = env();
+    let mut layout = e.core.settings().layout;
+    layout.items.retain(|i| matches!(i.item, ItemKind::IconZone(_)));
+    let cards = |doing: &[&str], done: &[&str]| ItemKind::Board(BoardSettings { name: "Internship".into(), columns: vec![column("Doing", doing), column("Done", done)] });
+    for (id, y, item) in [("cal", 0.0, ItemKind::Calendar(CalendarToolSettings::default())), ("count", 0.5, ItemKind::Countdown), ("board", 0.75, cards(&["Report (due 2026-11-27)", "Slides (due 2026-11-24)", "Email"], &["Contract (due 2026-11-27)"]))] {
+        layout.items.push(LayoutItem { id: id.into(), rect: RectF { x: 0.5, y, w: 0.5, h: 0.25 }, item });
+    }
+    e.core.save_layout(layout).unwrap();
+    let input = drawn(&e);
+    let on: Vec<(&str, &str, &str)> = input.week.days.iter().flat_map(|d| d.all_day.iter().map(move |a| (d.date.as_str(), a.title.as_str(), a.calendar_id.as_str()))).collect();
+    assert_eq!(on, [("2026-11-24", "Slides", "board"), ("2026-11-27", "Report", "board")]);
+    // What is late is on its board; there is nothing left to count to.
+    assert_eq!(input.counted.iter().map(|c| (c.title.as_str(), c.in_days, &c.event)).collect::<Vec<_>>(), [("Report", 2, &None)]);
+}
+
+#[test]
 fn the_wallpaper_is_redrawn_the_minute_something_in_up_next_starts() {
     let e = env();
     e.core.save_planned_events(None, vec![planned("Gym", "2026-11-25", "13:42", "13:44")]).unwrap();

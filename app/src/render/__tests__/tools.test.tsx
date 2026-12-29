@@ -17,7 +17,7 @@ function said(item: LayoutItem["item"], events: ComingEvent[], w = 300, h = 300,
   const input = { ...structuredClone(fixture as unknown as RenderInput), layout: { version: 1, base: { kind: "color" as const, hex: "#000000" }, items: [{ id: "it", rect: { x: 0, y: 0, w: 1, h: 1 }, item }, ...more] }, coming: events, counted: events, screen: area, workArea: area, scale: 1 };
   const { unmount } = render(<Wallpaper input={input} locale="en-GB" />);
   const texts: string[] = [];
-  const walk = document.createTreeWalker(screen.getByTestId({ upNext: "up-next", countdown: "countdown" }[item.kind as "upNext"] ?? "note-it"), NodeFilter.SHOW_TEXT);
+  const walk = document.createTreeWalker(screen.getByTestId({ upNext: "up-next", countdown: "countdown", board: "board-it" }[item.kind as "upNext"] ?? "note-it"), NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) texts.push(walk.currentNode.textContent!);
   unmount();
   return texts.join(" | ");
@@ -67,6 +67,14 @@ test("what events are is told nowhere when the calendar hides it", () => {
   const hiding = [{ ...calendar, item: { ...calendar.item, showTitles: false } as LayoutItem["item"] }];
   expect(said({ kind: "upNext" }, [LECTURE, TUTORIAL, event("Essay", 0, 1020)], 300, 300, hiding)).toBe("Now | Busy | Until 11:40 | Next | Busy | 13:00 – 14:30 | Due 17:00 | Deadline");
   expect(said({ kind: "countdown" }, [event("Essay", 3, 1020), event("Rome", 5)], 300, 300, hiding)).toBe("3 | days | Sat 28 Nov | Mon 30 Nov | 5 days");
+});
+
+test("a board shows when a card is due, and that one is late, but not of those that are done", () => {
+  vi.useFakeTimers({ now: new Date("2026-11-25T13:40"), toFake: ["Date"] });
+  const cards = ["Report (due 2026-11-25)", "Rent (due 2026-11-20)", "Email"];
+  const board: LayoutItem["item"] = { kind: "board", name: "House", columns: [{ name: "To do", cards }, { name: "Done", cards: ["Bins (due 2026-11-20)"] }] };
+  expect(said(board, [])).toBe("House | To do | 3 | Report | Today | Rent | 20 Nov | Email | Done | 1 | Bins");
+  vi.useRealTimers();
 });
 
 test("a note shows its heading and its text", () => {

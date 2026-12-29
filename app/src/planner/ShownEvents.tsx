@@ -54,7 +54,7 @@ export function ShownEvents({ kind, events, colors, locale, onOpen, onRemove, ch
                       <span className="caption">{kind === "countdown" ? dateLabel(e.date, locale) + (e.startMinute === null ? "" : `, ${formatTime(e.startMinute, locale)}`) : placeOf(e)}</span>
                     </span>
                   </button>
-                  {kind === "countdown" && <Cross label={`Don't count down to ${e.title}`} title="Don't count down to it" onClick={() => onRemove(e)} />}
+                  {kind === "countdown" && e.event && <Cross label={`Don't count down to ${e.title}`} title="Don't count down to it" onClick={() => onRemove(e)} />}
                 </li>
               ))}
           </ul>
