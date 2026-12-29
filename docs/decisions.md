@@ -1719,6 +1719,10 @@ Checked: 385 interface tests (5 new), the Rust tests (1 new) on Linux, the type 
 
 **This and the columns are 1.6.1, not 1.7.0.** The author, offered to have `main` pushed and a draft of 1.7.0 prepared: "no next one isnt significant so it becomes 1.6.1". So little that is new raises only the last number, also when it is a feature. Pushed and tagged at that word; publishing the draft needs the author's.
 
+**1.6.1 was published at the author's word** ("publish it once the draft is ready", 29 December 2026, 18:42). Checked first, on the draft's own files: GitHub's tests on Linux and Windows on the tagged commit (`8da841e`), the checksums, both update signatures against the key in `tauri.conf.json` (a changed file is refused), and the version, signatures and addresses in `latest.json`. Not opened this time: the program inside the installers. Afterwards `releases/latest/download/latest.json` served 1.6.1, and both installers downloaded from the addresses in it had the checked sums. The release checklist was not run, and nothing new in 1.6.1 had run on Windows; the notes say so.
+
+**Still to see on the author's PC,** which had 1.5.0 that evening: the automatic update, straight to 1.6.1, and the new lines of `docs/windows-checklist.md` (another icon size, columns).
+
 ## Sources
 
 - MCP, read 28 December 2026: https://modelcontextprotocol.io/specification/2026-07-28/changelog, https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning, https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio, https://modelcontextprotocol.io/specification/2026-07-28/server/tools. Connecting it: https://code.claude.com/docs/en/mcp-quickstart, https://modelcontextprotocol.io/docs/develop/connect-local-servers
